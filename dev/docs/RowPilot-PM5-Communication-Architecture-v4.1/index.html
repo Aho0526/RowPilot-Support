@@ -51,7 +51,7 @@
     <a href="#communication-layer" class="sidebar-nav-link" style="font-size:0.82rem">1. Communication Layer</a>
     <a href="#transmission-architecture" class="sidebar-nav-link" style="font-size:0.82rem">2. Transmission Architecture</a>
     <a href="#v41-workflow" class="sidebar-nav-link" style="font-size:0.82rem">3. v4.1 Workflow</a>
-    <a href="#fault-tolerance" class="sidebar-nav-link" style="font-size:0.82rem">4. Fault Tolerance</a>
+    <a href="#fault-tolerance" class="sidebar-nav-link" style="font-size:0.82rem">4. Fault Tolerance &amp; Lifecycle</a>
     <a href="#data-acquisition" class="sidebar-nav-link" style="font-size:0.82rem">5. Data Acquisition</a>
     <a href="#ui-ux-philosophy" class="sidebar-nav-link" style="font-size:0.82rem">6. UI / UX Philosophy</a>
     <a href="#design-philosophy" class="sidebar-nav-link" style="font-size:0.82rem">7. Design Philosophy</a>
@@ -70,7 +70,7 @@
         <h1 class="doc-title">RowPilot PM5 Communication Architecture v4.1</h1>
         <p class="doc-overview">
           In v4.1, we have updated and refined the communication specification to match the actual implementation. The traditional communication method that relied on "fixed-time waiting" remains eliminated in favor of a <strong>State-Synchronized Architecture</strong> that proceeds while monitoring the actual state (Machine Status) of the PM5.
-          Each PM5 is managed as an independent state machine, and the architecture is designed so that a delay or communication error in a single unit does not halt the entire system.
+          Each PM5 is managed as an independent state machine, and the architecture is designed so that a delay or communication error in a single unit does not halt the entire system. This revision also explicitly documents ATT MTU handling, connection scalability limits, recovery boundaries, iOS lifecycle constraints, firmware behavior during <code>TERMINATE</code>, and telemetry deduplication rules.
         </p>
         <div class="doc-meta">
           <span class="doc-meta-item">
@@ -79,7 +79,7 @@
           </span>
           <span class="doc-meta-item">Version: 4.1</span>
           <span class="doc-meta-item">Author: Kaito Nakahira / Antigravity AI</span>
-          <span class="doc-meta-item">Date: 2026-07-02</span>
+          <span class="doc-meta-item">Date: 2026-11-24</span>
         </div>
       </div>
 
@@ -89,7 +89,7 @@
           <li><a href="#communication-layer">1. Communication Layer</a></li>
           <li><a href="#transmission-architecture">2. Transmission Architecture</a></li>
           <li><a href="#v41-workflow">3. v4.1 Workflow</a></li>
-          <li><a href="#fault-tolerance">4. Fault Tolerance</a></li>
+          <li><a href="#fault-tolerance">4. Fault Tolerance &amp; Lifecycle Boundaries</a></li>
           <li><a href="#data-acquisition">5. Data Acquisition</a></li>
           <li><a href="#ui-ux-philosophy">6. UI / UX Philosophy</a></li>
           <li><a href="#design-philosophy">7. Design Philosophy</a></li>
@@ -101,7 +101,7 @@
         <h2 id="communication-layer">1. Communication Layer</h2>
 
         <h3>Extended CSAFE Frame</h3>
-        <p>Prioritizing stability when multiple PM5s are connected, all communication is standardized to the <strong>Extended CSAFE Frame</strong>.</p>
+        <p>Prioritizing stability when multiple PM5s are connected, all communication in Manager Mode (<code>PM5ManagerViewModel</code>) is standardized to the <strong>Extended CSAFE Frame</strong>.</p>
 
         <h4>Structure: F0 [Destination] [Source] [Payload] [Checksum] F2</h4>
         <pre><code>F0 [Destination] [Source] [Payload] [Checksum] F2</code></pre>
@@ -119,6 +119,13 @@
           </table>
         </div>
 
+        <h3>ATT MTU &amp; Fragmentation Policy</h3>
+        <ul>
+          <li><strong>Transmit (<code>0x0021</code> Control Point)</strong>: Manager Mode writes complete Extended CSAFE frames directly via <code>CBPeripheral.writeValue(_:for:type:.withResponse)</code> without manual 20-byte chunking, delegating packet segmentation to CoreBluetooth ATT MTU negotiation. (By contrast, single-erg Practice Mode in <code>RowErgManager</code> manually splits frames into 20-byte BLE chunks via a FIFO queue.)</li>
+          <li><strong>Receive (<code>0x0022</code> Data Point)</strong>: The parser (<code>parseManagerDataPoint</code>) unstuffs <code>0xF3</code> escape sequences within each single BLE Notification and extracts the Status Byte from Extended (<code>0xF0</code>), Standard (<code>0xF1</code>), or raw frames. Because Phase 2 only queries <code>GETSTATUS</code> (<code>0x80</code>), whose response fits in a single notification, <strong>multi-notification chunk reassembly on <code>0x0022</code> is not implemented</strong> and is outside the current Phase 2 protocol scope.</li>
+          <li><strong>Builder Buffer Constraint</strong>: Multi-frame splitting in Variable Interval mode (max 2 intervals per frame) primarily addresses PM5 firmware input buffer limits (single frames with 5+ intervals silently fail on PM5) rather than ATT MTU limits alone.</li>
+        </ul>
+
         <hr>
 
         <!-- 2. Transmission Architecture -->
@@ -130,6 +137,13 @@
         <h3>Global Write Limiter</h3>
         <p>To prevent congestion in the CoreBluetooth internal queue, the number of concurrent BLE writes is limited globally.</p>
         <pre><code>maxConcurrentWrites = 3</code></pre>
+
+        <h3>Connection Scalability &amp; Sample Rate Control</h3>
+        <ul>
+          <li><strong>Enforced Connection Limits</strong>: <code>SubscriptionPlan.maxPM5Connections</code> enforces per-plan concurrent PM5 limits at <code>addDevice(_:)</code> (<code>Free</code>: 1 unit, <code>Pro</code>: 4 units, <code>Manager</code> / <code>Team</code> / <code>MAX</code>: <strong>10 units</strong>; overridable in Developer Mode).</li>
+          <li><strong>Sample Rate (<code>0x0034</code>)</strong>: Configured upon characteristic discovery and via <code>updateRetrievalSpeed(_:)</code> (<code>1 Hz</code> &rarr; <code>0</code> / 1s, <code>2 Hz</code> &rarr; <code>1</code> / 500ms default, <code>3&ndash;4 Hz</code> &rarr; <code>2</code> / 250ms).</li>
+          <li><strong>Limitation (No Dynamic Throttling)</strong>: Automatic sample-rate throttling based on connected peripheral count is <strong>not currently implemented</strong>. When connecting near the 10-device ceiling, coaches can manually lower retrieval speed to <code>1 Hz</code> (<code>1s</code>) in settings, while Phase 3 command writes remain bounded by <code>maxConcurrentWrites = 3</code>.</li>
+        </ul>
 
         <h3>Write Timeout &amp; Continuation Failsafe</h3>
         <p>Individual write operations have a dedicated timeout duration:</p>
@@ -168,9 +182,10 @@
         <h2 id="v41-workflow">3. v4.1 Workflow</h2>
 
         <h3>Phase 1 — TERMINATE</h3>
-        <p>Send a forced reset to all PM5s.</p>
+        <p>Send an unconditional forced reset to all PM5s at the start of the workflow.</p>
         <ul>
-          <li><strong>CSAFE command</strong>: <code>CSAFE_PM_SET_SCREENSTATE</code> with ScreenType = <code>WORKOUT</code> (<code>0x01</code>) and ScreenValue = <code>TERMINATE</code> (<code>0x02</code>).</li>
+          <li><strong>CSAFE command</strong>: <code>CSAFE_PM_SET_SCREENSTATE</code> (<code>0x76 0x04 0x13 0x02 0x01 0x02</code>) with ScreenType = <code>WORKOUT</code> (<code>0x01</code>) and ScreenValue = <code>TERMINATE</code> (<code>0x02</code>).</li>
+          <li><strong>Pre-Check &amp; Firmware Behavior</strong>: RowPilot does not query the PM5's current Operational State before sending <code>TERMINATE</code>, and <code>parseManagerDataPoint</code> inspects only <code>Machine State</code> (bits 3&ndash;0) and <code>Busy Flag</code> (bit 5) rather than CSAFE <code>Prev Frame Status</code> bits (e.g., <code>PREV_REJECT</code>). If a PM5 is already on the Main Menu, <code>TERMINATE</code> may produce <code>PREV_REJECT</code> at the CSAFE layer while still succeeding at the BLE GATT <code>.withResponse</code> layer; Phase 2 then verifies actual convergence to <code>Ready</code> across firmware variations.</li>
           <li><strong>Purpose</strong>:
             <ul>
               <li>End the current workout</li>
@@ -181,13 +196,14 @@
         </ul>
 
         <h3>Phase 2 — Machine Status Polling</h3>
-        <p>After TERMINATE, monitor PM5 status via <strong>4Hz polling</strong>.</p>
+        <p>After TERMINATE, monitor PM5 status via <strong>4Hz polling</strong> (<code>GETSTATUS</code> <code>0x80</code>).</p>
 
         <h4>Polling Target</h4>
         <pre><code>Machine Status = Ready</code></pre>
 
         <h4>Timeout</h4>
-        <pre><code>baseTimeout = 9.0s</code></pre>
+        <pre><code>baseTimeout = 9.0s
+hardDeadline = 20.0s</code></pre>
 
         <h4>Dynamic Extension</h4>
         <p>If any of the following conditions are met:</p>
@@ -201,7 +217,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           </div>
           <div class="callout-body">
-            <strong>&rarr; Automatically extend the polling deadline:</strong> For example, reset timeout to <code>9.0s</code> on state changes, or extend by <code>2.0s</code> during busy operations.
+            <strong>&rarr; Automatically extend the polling deadline:</strong> Reset deadline to <code>9.0s</code> on state changes, or extend by <code>2.0s</code> during busy/transitional states, capped at the <code>20.0s</code> hard deadline.
           </div>
         </div>
 
@@ -210,7 +226,7 @@
         <ul>
           <li>Save operations</li>
           <li>Workout termination processing</li>
-          <li>State transition delays within the PM5</li>
+          <li>State transition delays across PM5 firmware versions</li>
         </ul>
 
         <h3>Phase 3 — CONFIG</h3>
@@ -219,9 +235,11 @@
           <table>
             <thead><tr><th>Opcode</th><th>Command Name</th><th>Description</th></tr></thead>
             <tbody>
-              <tr><td><code>Opcode 0x01</code></td><td>Set Workout Type</td><td>Configures target workout format (e.g. Fixed Time, Fixed Distance, Variable Interval)</td></tr>
-              <tr><td><code>Opcode 0x03</code></td><td>Set Workout Duration</td><td>Sets workout target time or distance limit</td></tr>
-              <tr><td><code>Opcode 0x05</code></td><td>Set Split Duration</td><td>Defines split intervals for pace tracking</td></tr>
+              <tr><td><code>Opcode 0x01</code></td><td>Set Workout Type</td><td>Configures target workout format (Fixed Distance/Time/Calorie, Interval, or Variable Interval)</td></tr>
+              <tr><td><code>Opcode 0x03</code></td><td>Set Workout Duration</td><td>Sets workout target time, distance, or calorie limit</td></tr>
+              <tr><td><code>Opcode 0x04</code></td><td>Set Rest Duration</td><td>Defines rest duration for Interval and Variable Interval workouts</td></tr>
+              <tr><td><code>Opcode 0x05</code></td><td>Set Split Duration</td><td>Defines split intervals for Fixed Distance/Time/Calorie pace tracking</td></tr>
+              <tr><td><code>Opcode 0x06</code></td><td>Set Target Pace Time</td><td>Sets target pace per 500m in Variable Interval workouts</td></tr>
               <tr><td><code>Opcode 0x14</code></td><td>Configure Workout</td><td>Appends/commits current interval builder configuration</td></tr>
               <tr><td><code>Opcode 0x13</code></td><td>Set Screen State</td><td>Switches PM5 display to Workout / Prepare to Row</td></tr>
             </tbody>
@@ -231,11 +249,11 @@
 
         <hr>
 
-        <!-- 4. Fault Tolerance -->
-        <h2 id="fault-tolerance">4. Fault Tolerance</h2>
+        <!-- 4. Fault Tolerance & Lifecycle Boundaries -->
+        <h2 id="fault-tolerance">4. Fault Tolerance &amp; Lifecycle Boundaries</h2>
 
         <h3>Healthy / Degraded Separation</h3>
-        <p>Only when communication stops (e.g., 2.0s write timeout) or the state stagnates:</p>
+        <p>Only when communication stops (e.g., 2.0s write timeout) or the state stagnates past Phase 2 deadlines:</p>
         <ul>
           <li>Transition to <code>Degraded</code> status.</li>
         </ul>
@@ -244,11 +262,19 @@
         <p>In the event of a failure on a single unit:</p>
         <ul>
           <li>Queue stop, workflow stop, and UI stop shall <strong>not</strong> occur.</li>
-          <li><strong>Degraded Device handling</strong>: Settings/control commands (except for <code>POLL_STATUS</code>) are automatically skipped to prevent the queue from stalling. The device is marked as <code>Degraded</code> in the UI while other connected devices continue normally.</li>
+          <li><strong>Degraded Device handling</strong>: In <code>CSAFECommandQueue</code>, settings/control commands other than <code>POLL_STATUS</code> and <code>TERMINATE*</code> are automatically skipped to prevent the queue from stalling. The device is marked as <code>.degraded</code> in the UI while other connected devices continue normally.</li>
+        </ul>
+
+        <h3>Recovery Protocol (Queue vs. Workflow Layer)</h3>
+        <ul>
+          <li><strong>Queue-Level Recovery</strong>: If an allowed <code>POLL_STATUS</code> or <code>TERMINATE*</code> write succeeds on a degraded peripheral, <code>CSAFECommandQueue</code> automatically restores that peripheral's queue state to <code>.healthy</code>.</li>
+          <li><strong>Workflow-Level Recovery (Manual Retry)</strong>: Once <code>PM5DeviceMetrics.configStatus</code> becomes <code>.degraded("Failed at ...")</code>, RowPilot <strong>does not automatically re-run Phase 1&ndash;3 in the background</strong>. Instead, the dashboard card displays a warning and a <strong>Retry</strong> button, allowing the coach to re-trigger <code>retryWorkflow(for:)</code> for that specific device only.</li>
+          <li><strong>BLE Disconnection Recovery</strong>: On unexpected <code>didDisconnectPeripheral</code> (when not in <code>ignoredDeviceIDs</code>), <code>commandQueue.removeDevice(for:)</code> clears pending continuations and degraded state, and <code>centralManager.connect</code> initiates automatic reconnection and service/notification re-discovery.</li>
+          <li><strong>No Cross-Boat Start-Time Compensation</strong>: If other boats have already begun rowing while a unit recovers, RowPilot does not offset or synchronize elapsed time across boats; each PM5 tracks its workout locally upon flywheel start.</li>
         </ul>
 
         <h3>Exponential Backoff Retry</h3>
-        <p>When sending Configuration packets (Phase 3), if a write fails, it is retried up to 2 times with exponential backoff:</p>
+        <p>When sending Phase 1 (<code>TERMINATE</code>) or Phase 3 (<code>CONFIG</code>) packets, if a write fails, it is retried up to 2 times with exponential backoff:</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Retry Attempt</th><th>Delay Duration</th></tr></thead>
@@ -259,59 +285,84 @@
           </table>
         </div>
 
+        <h3>iOS App Lifecycle &amp; Known Limitations</h3>
+        <div class="callout callout-note">
+          <div class="callout-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <div class="callout-body">
+            <strong>Scope Boundary:</strong> <code>RowPilot-Info.plist</code> declares <code>location</code> and <code>remote-notification</code> in <code>UIBackgroundModes</code>, but <strong>does not declare <code>bluetooth-central</code></strong>. <code>CBCentralManager</code> is initialized without <code>CBCentralManagerOptionRestoreIdentifierKey</code>, so CoreBluetooth State Restoration (<code>willRestoreState</code>) is <strong>not implemented</strong>. Furthermore, <code>centralManagerDidUpdateState(_:)</code> only updates <code>isBluetoothPoweredOn</code> and does not automatically rebuild or re-subscribe sessions after a Bluetooth radio toggle or OS suspension.
+          </div>
+        </div>
+
         <hr>
 
         <!-- 5. Data Acquisition -->
         <h2 id="data-acquisition">5. Data Acquisition</h2>
-        <p>RowPilot acquires precise telemetry from PM5 using standardized and proprietary CSAFE characteristics:</p>
+        <p>RowPilot acquires telemetry from PM5 using standardized and proprietary CSAFE characteristics (note: <code>0x0037</code> End of Workout is discovered but not subscribed for notifications):</p>
 
         <div class="table-wrap">
           <table>
-            <thead><tr><th>CSAFE Command</th><th>Acquired Telemetry</th></tr></thead>
+            <thead><tr><th>CSAFE / BLE Characteristic</th><th>Acquired Telemetry</th></tr></thead>
             <tbody>
               <tr>
-                <td><strong>General Status (0x31)</strong></td>
+                <td><strong>General Status (0x0031)</strong></td>
                 <td>
                   <ul>
-                    <li>Distance</li>
-                    <li>Elapsed Time</li>
-                    <li>Workout State (byte index 8)</li>
+                    <li>Distance &amp; Elapsed Time</li>
+                    <li>Interval Type (byte 7), Workout State (byte 8), Rowing State (byte 9)</li>
                   </ul>
                 </td>
               </tr>
               <tr>
-                <td><strong>Rowing Status (0x32)</strong></td>
+                <td><strong>Rowing Status (0x0032)</strong></td>
                 <td>
                   <ul>
-                    <li>Stroke Rate (SPM)</li>
-                    <li>Pace /500m</li>
+                    <li>Stroke Rate (SPM) &amp; Pace /500m</li>
+                    <li>Heart Rate (byte 6)</li>
                   </ul>
                 </td>
               </tr>
               <tr>
-                <td><strong>Additional Stroke Data (0x36)</strong></td>
+                <td><strong>Power Data (0x0033)</strong></td>
                 <td>
                   <ul>
-                    <li>Watts (Power output)</li>
+                    <li>Average Power (Watts, bytes 4&ndash;5)</li>
+                    <li>Total Calories (bytes 6&ndash;7)</li>
                   </ul>
                 </td>
               </tr>
               <tr>
-                <td><strong>Power Data (0x33)</strong></td>
+                <td><strong>Stroke Data (0x0035)</strong></td>
                 <td>
                   <ul>
-                    <li>Average Power (Watts, bytes 4–5)</li>
-                    <li>Total Calories (bytes 6–7)</li>
+                    <li>Raw stroke data bytes (debug inspection)</li>
                   </ul>
                 </td>
               </tr>
               <tr>
-                <td><strong>Data Point (0x22)</strong></td>
+                <td><strong>Additional Stroke Data (0x0036)</strong></td>
+                <td>
+                  <ul>
+                    <li>Instantaneous Watts (Power output)</li>
+                  </ul>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Data Point (0x0022)</strong></td>
                 <td>
                   <ul>
                     <li>CSAFE responses</li>
-                    <li>Machine Status (extracted from Status Byte Bits 3–0)</li>
+                    <li>Machine Status (extracted from Status Byte Bits 3&ndash;0)</li>
                     <li>Busy Flag (extracted from Status Byte Bit 5)</li>
+                  </ul>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>BLE Heart Rate (0x180D / 0x2A37)</strong></td>
+                <td>
+                  <ul>
+                    <li>Live Heart Rate when a heart rate service is exposed</li>
                   </ul>
                 </td>
               </tr>
@@ -319,12 +370,21 @@
           </table>
         </div>
 
+        <h3>Deduplication, Stale-Data Guards &amp; Packet Loss Policy</h3>
+        <p>Concept2 BLE notifications (<code>0x0031</code>&ndash;<code>0x0036</code>) carry instantaneous state snapshots without protocol sequence numbers or timestamps. RowPilot mitigates distortion through application-level guards:</p>
+        <ul>
+          <li><strong>Transition Isolation</strong>: While <code>configStatus</code> is <code>.resetting</code>, <code>.polling</code>, or <code>.configuring</code>, incoming <code>0x0031</code> updates are ignored to prevent prior-workout values from contaminating newly initialized metrics.</li>
+          <li><strong>Time/Distance Monotonicity Deduplication</strong>: The 0.5s <code>recordDataPoints()</code> sampler appends a <code>WorkoutDataPoint</code> only when <code>elapsedTime &gt; lastRecordedTimeOffset || distance &gt; lastRecordedDistance</code>, preventing duplicate notifications or stationary states from inflating sample counts.</li>
+          <li><strong>Inactivity / Rest Zeroing</strong>: <code>strokeRate</code> and <code>power</code> are reset to <code>0</code> during inactive/rest workout states (<code>0, 2, 3, 6&ndash;13</code>), <code>pause</code>/<code>finish</code> states, or if more than <code>5.0s</code> pass without active stroke updates (<code>lastActiveStrokeAt</code>).</li>
+          <li><strong>No Gap Interpolation</strong>: Missing BLE notification packets are not interpolated; instead, session summaries anchor to cumulative hardware totals wherever available.</li>
+        </ul>
+
         <h3>Workout Summary Metrics Calculation</h3>
         <p>When a workout record is stored, true session-wide averages are computed and persisted rather than the instantaneous values at completion:</p>
         <ul>
           <li><strong>Average Pace /500m</strong>: Computed from total distance and total elapsed time (<code>(elapsedTime / distance) * 500.0</code>), with fallback to the mean of valid data point paces.</li>
           <li><strong>Average Stroke Rate (SPM)</strong>: Filtered mean of valid active rowing samples (<code>spm &gt; 0</code>) recorded during the session.</li>
-          <li><strong>Average Power (Watts)</strong>: Extracted from hardware register <code>0x33</code> bytes 4–5, with secondary fallback to the arithmetic mean of positive power samples in the data point history.</li>
+          <li><strong>Average Power (Watts)</strong>: Extracted from hardware register <code>0x33</code> bytes 4&ndash;5, with secondary fallback to the arithmetic mean of positive power samples in the data point history.</li>
         </ul>
 
         <hr>
@@ -358,7 +418,7 @@
         <div class="doc-meta-footer" style="margin-top: 40px; padding: 20px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 12px; font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-2);">
           <div><strong>Version:</strong> 4.1</div>
           <div><strong>Author:</strong> Kaito Nakahira / Antigravity AI</div>
-          <div><strong>Date:</strong> 2026-07-02</div>
+          <div><strong>Date:</strong> 2026-11-24</div>
         </div>
 
         <!-- Navigation Buttons -->

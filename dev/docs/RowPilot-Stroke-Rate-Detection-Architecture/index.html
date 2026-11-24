@@ -50,8 +50,8 @@
     <div class="sidebar-section-label">On This Page</div>
     <a href="#physical-principle" class="sidebar-nav-link" style="font-size:0.82rem">1. Physical Principle</a>
     <a href="#sensor-configuration" class="sidebar-nav-link" style="font-size:0.82rem">2. Sensor Configuration</a>
-    <a href="#signal-processing" class="sidebar-nav-link" style="font-size:0.82rem">3. Signal Processing</a>
-    <a href="#catch-detection" class="sidebar-nav-link" style="font-size:0.82rem">4. Catch Detection FSM</a>
+    <a href="#signal-processing" class="sidebar-nav-link" style="font-size:0.82rem">3. Signal Processing &amp; Axis</a>
+    <a href="#catch-detection" class="sidebar-nav-link" style="font-size:0.82rem">4. Catch Detection &amp; Sensitivity</a>
     <a href="#spm-calculation" class="sidebar-nav-link" style="font-size:0.82rem">5. SPM Calculation</a>
     <a href="#system-summary" class="sidebar-nav-link" style="font-size:0.82rem">6. System Summary</a>
     <a href="#privacy-hardware" class="sidebar-nav-link" style="font-size:0.82rem">7. Privacy &amp; Hardware</a>
@@ -70,16 +70,16 @@
         <h1 class="doc-title">RowPilot Stroke Rate Detection Architecture</h1>
         <p class="doc-overview">
           RowPilot measures stroke rate (SPM &mdash; Strokes Per Minute) using the iPhone's built-in accelerometer, requiring no external hardware.
-          The algorithm is inspired by peer-reviewed rowing biomechanics research and established commercial implementations, and is designed to work regardless of how the phone is mounted on the boat.
+          The algorithm is inspired by peer-reviewed rowing biomechanics research and established commercial implementations, and is designed to work regardless of how the phone is mounted on the boat. It also supports user-adjustable motion sensitivity for adapting to different boat classes, water conditions, and rowing styles.
         </p>
         <div class="doc-meta">
           <span class="doc-meta-item">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             Source: docs/Stroke Rate Detection Architecture.md
           </span>
-          <span class="doc-meta-item">Version: 1.0</span>
+          <span class="doc-meta-item">Version: 1.1</span>
           <span class="doc-meta-item">Author: Kaito Nakahira / Antigravity AI</span>
-          <span class="doc-meta-item">Date: 2026-06-25</span>
+          <span class="doc-meta-item">Date: 2026-11-24</span>
         </div>
       </div>
 
@@ -88,8 +88,8 @@
         <ol class="toc-list">
           <li><a href="#physical-principle">1. Physical Principle</a></li>
           <li><a href="#sensor-configuration">2. Sensor Configuration</a></li>
-          <li><a href="#signal-processing">3. Signal Processing</a></li>
-          <li><a href="#catch-detection">4. Catch Detection &mdash; Finite State Machine</a></li>
+          <li><a href="#signal-processing">3. Signal Processing &amp; Dynamic Axis Selection</a></li>
+          <li><a href="#catch-detection">4. Catch Detection &mdash; Finite State Machine &amp; Sensitivity</a></li>
           <li><a href="#spm-calculation">5. SPM Calculation</a></li>
           <li><a href="#system-summary">6. System Summary</a></li>
           <li><a href="#privacy-hardware">7. Privacy &amp; Hardware Requirements</a></li>
@@ -135,25 +135,14 @@
           <li><strong>Data Type</strong>: <code>userAcceleration</code> &mdash; linear acceleration with 1G gravity mathematically removed.</li>
         </ul>
 
-        <h3>Dynamic Axis Selection</h3>
-        <p>Since the phone can be mounted in any orientation (horizontal, vertical, or angled on a foot stretcher), RowPilot does not assume a fixed axis. Instead, it continuously tracks the exponential moving average (EMA) of signal amplitude on all three axes and dynamically selects the most active one.</p>
-
-        <pre><code>α = 0.01  (time constant ≈ 2 seconds at 50 Hz)
-varianceX = varianceX × (1 − α) + |accel.x| × α
-varianceY = varianceY × (1 − α) + |accel.y| × α
-varianceZ = varianceZ × (1 − α) + |accel.z| × α
-
-activeAxis = argmax(varianceX, varianceY, varianceZ)</code></pre>
-
-        <p>This makes the detection robust to arbitrary phone mounting directions &mdash; landscape, portrait, flat, or tilted.</p>
-
         <hr>
 
-        <!-- 3. Signal Processing -->
-        <h2 id="signal-processing">3. Signal Processing</h2>
+        <!-- 3. Signal Processing & Dynamic Axis Selection -->
+        <h2 id="signal-processing">3. Signal Processing &amp; Dynamic Axis Selection</h2>
 
-        <h3>2nd-Order Butterworth Low-Pass Filter</h3>
+        <h3>Per-Axis 2nd-Order Butterworth Low-Pass Filter</h3>
         <p>Raw accelerometer data contains high-frequency noise from water chop, hull vibration, and rower seat movement. A 2nd-order Butterworth filter suppresses noise above 3 Hz while preserving the stroke-frequency signal (typical rowing: 0.3&ndash;1.5 Hz / 18&ndash;90 SPM).</p>
+        <p>Each axis (<code>x</code>, <code>y</code>, <code>z</code>) maintains its own independent filter state and is filtered continuously on every sample. Filtering all three axes in parallel prevents transient spikes whenever the active axis switches.</p>
 
         <h4>Filter Specification</h4>
         <div class="table-wrap">
@@ -184,22 +173,44 @@ activeAxis = argmax(varianceX, varianceY, varianceZ)</code></pre>
           </table>
         </div>
 
+        <h3>Dynamic Axis Selection with Hysteresis</h3>
+        <p>Since the phone can be mounted in any orientation (horizontal, vertical, or angled on a foot stretcher), RowPilot does not assume a fixed axis. Instead, it continuously tracks the exponential moving average (EMA) of the <strong>filtered</strong> signal amplitude across all three axes and switches to the most active axis only when it exceeds the current axis by a 5% hysteresis margin.</p>
+
+        <pre><code>α = 0.02  (time constant ≈ 1 second at 50 Hz)
+varianceX = varianceX × (1 − α) + |filtered.x| × α
+varianceY = varianceY × (1 − α) + |filtered.y| × α
+varianceZ = varianceZ × (1 − α) + |filtered.z| × α
+
+bestAxis = argmax(varianceX, varianceY, varianceZ)
+if bestAxis != activeAxis &amp;&amp; variance[bestAxis] &gt; variance[activeAxis] × 1.05:
+    activeAxis = bestAxis
+    reset strokePhase to Idle (and polarity candidate if unconfirmed)</code></pre>
+
+        <p>This makes detection stable against axis chatter while remaining responsive to phone rotation or arbitrary mounting directions &mdash; landscape, portrait, flat, or tilted.</p>
+
         <hr>
 
-        <!-- 4. Catch Detection — Finite State Machine -->
-        <h2 id="catch-detection">4. Catch Detection &mdash; Finite State Machine</h2>
+        <!-- 4. Catch Detection — Finite State Machine & Sensitivity -->
+        <h2 id="catch-detection">4. Catch Detection &mdash; Finite State Machine &amp; Sensitivity</h2>
 
-        <h3>Overview</h3>
-        <p>The filtered signal is processed by a 3-state finite state machine that tracks the stroke phase and identifies the catch event with sub-sample precision.</p>
+        <h3>Polarity Auto-Detection</h3>
+        <p>Depending on mounting orientation, the longitudinal drive impulse can appear as either a positive or negative value along the active axis. To prevent a single shock or wave spike from locking the wrong polarity, RowPilot requires <strong>3 consecutive filtered samples</strong> exceeding <code>catchThreshold</code> with the same sign to provisionally set <code>strokePolarity</code> (<code>+1.0</code> or <code>−1.0</code>).</p>
+        <ul>
+          <li>Once <strong>2 strokes</strong> are registered (<code>strokeCount &gt;= 2</code>), the session polarity is locked (<code>isPolarityConfirmed = true</code>).</li>
+          <li>If no stroke is confirmed within <strong>3.0 s</strong> before the first stroke (or <strong>6.5 s</strong> after a single stroke), polarity resets and re-evaluates.</li>
+        </ul>
+
+        <h3>Finite State Machine Overview</h3>
+        <p>The polarized filtered signal (<code>polarizedSignal = filteredActive &times; strokePolarity</code>) is processed by a 3-state finite state machine that tracks the stroke phase and identifies the catch event with sub-sample precision.</p>
 
         <div class="mermaid-wrap" style="padding: 24px; background: rgba(0,0,0,0.3); border-radius: 12px; margin: 20px 0; border: 1px solid var(--border);">
           <pre style="background:none;border:none;padding:0;color:var(--text-1);font-family:var(--font-mono);font-size:0.85rem;line-height:1.7;">
 [*] ──► Idle
-Idle ──────────────► InTrough   (when polarizedSignal &lt; −threshold)
-Idle ──────────────► InDrive    (when polarizedSignal &gt; +threshold)
-InTrough ──────────► InDrive    (zero-crossing −→+ : REGISTER CATCH)
-InTrough ──────────► Idle       (signal returns within threshold without crossing)
-InDrive ───────────► Idle       (signal &lt; zeroCrossHysteresis)</pre>
+Idle ──────────────► InTrough   (polarizedSignal &lt; −threshold)
+Idle ──────────────► InDrive    (polarizedSignal &gt; +threshold)
+InTrough ──────────► InDrive    (polarizedSignal &gt;= −zeroCrossHysteresis : REGISTER CATCH)
+InTrough ──────────► Idle       (|polarizedSignal| &lt; threshold for &gt; 4.0 s timeout)
+InDrive ───────────► Idle       (polarizedSignal &lt; zeroCrossHysteresis)</pre>
         </div>
 
         <h3>States</h3>
@@ -208,22 +219,24 @@ InDrive ───────────► Idle       (signal &lt; zeroCrossHy
             <thead><tr><th>State</th><th>Description</th></tr></thead>
             <tbody>
               <tr><td><code>Idle</code></td><td>Signal within threshold; no active stroke phase.</td></tr>
-              <tr><td><code>InTrough</code></td><td>Signal has entered the negative trough; tracking the absolute minimum point.</td></tr>
+              <tr><td><code>InTrough</code></td><td>Signal has entered the negative trough; tracking the absolute minimum value and timestamp.</td></tr>
               <tr><td><code>InDrive</code></td><td>Signal is in the positive drive phase.</td></tr>
             </tbody>
           </table>
         </div>
 
-        <h3>Polarity Auto-Detection</h3>
-        <p>The algorithm automatically determines whether the catch corresponds to a positive or negative acceleration peak depending on how the phone is mounted. The first significant threshold crossing establishes the polarity for the session.</p>
+        <h3>Parameters &amp; Configurable Motion Sensitivity</h3>
+        <p>Users can adjust <strong>Motion Sensitivity</strong> (<code>accelerationThreshold</code>) directly via the slider in RowMode display settings (<code>MotionSensitivitySliderView</code>). Changes are observed via Combine (<code>SettingsManager</code>) and applied to <code>MotionManager</code> in real time.</p>
 
-        <h3>Parameters</h3>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Parameter</th><th>Value</th><th>Description</th></tr></thead>
             <tbody>
-              <tr><td><strong>Catch Threshold</strong></td><td><code>0.06 G</code></td><td>Minimum acceleration magnitude required to enter a trough.</td></tr>
+              <tr><td><strong>Catch Threshold</strong> (<code>accelerationThreshold</code>)</td><td><code>0.10 G</code> (default)</td><td>Minimum acceleration magnitude required to enter a trough.</td></tr>
+              <tr><td><strong>Configurable Range</strong></td><td><code>0.03 G &ndash; 0.30 G</code> (step <code>0.01 G</code>)</td><td>Lower values detect lighter strokes; higher values filter out chop or body movement noise.</td></tr>
               <tr><td><strong>Zero-Cross Hysteresis</strong></td><td><code>threshold × 15%</code></td><td>Prevents false triggers and chatter near the zero line.</td></tr>
+              <tr><td><strong>Trough Timeout</strong></td><td><code>4.0 s</code></td><td>Exits <code>InTrough</code> to <code>Idle</code> if zero-crossing does not occur within threshold.</td></tr>
+              <tr><td><strong>Inactivity Timeout</strong></td><td><code>6.5 s</code></td><td>Resets <code>spm</code> to <code>0</code> and <code>strokePhase</code> to <code>Idle</code> when rowing stops.</td></tr>
             </tbody>
           </table>
         </div>
@@ -236,8 +249,15 @@ InDrive ───────────► Idle       (signal &lt; zeroCrossHy
         <h3>Catch Timestamp &mdash; Sub-Sample Precision</h3>
         <p>The catch is registered at the <strong>timestamp of the trough minimum</strong> (the most negative point), not the zero-crossing. This provides more accurate timing by anchoring directly to the physical event.</p>
 
+        <h3>Dynamic Debounce</h3>
+        <p>To prevent double-counting within a single stroke, a minimum inter-catch interval is enforced. On the initial catch (<code>spm == 0</code>), a fixed <strong>0.6 s</strong> debounce is used; afterward, the debounce window adapts dynamically to the current SPM:</p>
+        <pre><code>initialDebounce = 0.6 s  (when spm == 0)
+strokePeriod = 60.0 / currentSPM
+debounce = clamp(strokePeriod × 0.45, min: 0.4 s, max: 2.0 s)</code></pre>
+        <p>This allows the algorithm to accurately track high stroke rates (e.g., race starts at 40+ SPM) without false rejections. Catch timestamps older than <strong>30 s</strong> are pruned from the buffer.</p>
+
         <h3>Median of Recent Intervals</h3>
-        <p>SPM is computed from the <strong>median of the 3 most recent inter-catch intervals</strong>. The median is chosen over the mean because it is exceptionally robust to outlier intervals caused by missed strokes or false catches.</p>
+        <p>SPM is computed from the <strong>median of up to the 3 most recent inter-catch intervals</strong> (from the last 4 catch timestamps). The median is chosen over the mean because it is exceptionally robust to outlier intervals caused by missed strokes or false catches.</p>
 
         <pre><code>intervals = [t1→t2, t2→t3, t3→t4]    (from last 4 catch timestamps)
 medianInterval = median(intervals)
@@ -245,15 +265,9 @@ rawSPM = 60.0 / medianInterval</code></pre>
         <p>Valid interval range: <strong>0.5 s &ndash; 6.0 s</strong> (equivalent to 10&ndash;120 SPM).</p>
 
         <h3>Exponential Moving Average (EMA) Smoothing</h3>
-        <p>To prevent the displayed SPM from flickering while preserving fast feedback:</p>
+        <p>On the first valid SPM calculation (<code>spm == 0</code>), <code>rawSPM</code> is rounded and published immediately without lag. For subsequent strokes, EMA smoothing prevents the displayed SPM from flickering while preserving fast feedback:</p>
         <pre><code>smoothedSPM = 0.6 × rawSPM + 0.4 × previousSPM</code></pre>
         <p>The weight of 0.6 on the current value ensures fast response to genuine rate changes while dampening transient sensor jitter.</p>
-
-        <h3>Dynamic Debounce</h3>
-        <p>To prevent double-counting within a single stroke, a minimum inter-catch interval is enforced. The debounce window adapts dynamically to the current SPM:</p>
-        <pre><code>strokePeriod = 60.0 / currentSPM
-debounce = clamp(strokePeriod × 0.45, min: 0.4s, max: 2.0s)</code></pre>
-        <p>This allows the algorithm to accurately track high stroke rates (e.g., race starts at 40+ SPM) without false rejections.</p>
 
         <hr>
 
@@ -261,31 +275,35 @@ debounce = clamp(strokePeriod × 0.45, min: 0.4s, max: 2.0s)</code></pre>
         <h2 id="system-summary">6. System Summary</h2>
         <div class="mermaid-wrap" style="padding: 24px; background: rgba(0,0,0,0.3); border-radius: 12px; margin: 20px 0; border: 1px solid var(--border);">
           <pre style="background:none;border:none;padding:0;color:var(--text-1);font-family:var(--font-mono);font-size:0.85rem;line-height:1.6;">
-CMDeviceMotion (50 Hz)
+CMDeviceMotion (50 Hz, userAcceleration)
+        │
+        ▼
+  Per-Axis 2nd-Order Butterworth LPF
+  (fc = 3 Hz on X, Y, Z independently)
         │
         ▼
   Dynamic Axis Selection
-  (EMA-based, orientation-agnostic)
+  (EMA α = 0.02 on filtered amplitude + 5% hysteresis)
         │
         ▼
-  2nd-Order Butterworth LPF
-  (fc = 3 Hz, noise rejection)
+  Polarity Auto-Detection
+  (3 consecutive samples &gt; threshold, 2-stroke lock)
         │
         ▼
   3-State Finite State Machine
-  (Idle → InTrough → InDrive)
+  (Idle → InTrough → InDrive, configurable 0.03–0.30 G threshold)
         │
         ▼
   Catch Event (at trough minimum)
         │
         ▼
-  Dynamic Debounce Filter
+  Dynamic Debounce Filter (0.6 s initial, clamp(period × 0.45, 0.4–2.0 s))
         │
         ▼
   Median of Last 3 Intervals → EMA Smoothing
         │
         ▼
-  Published SPM (Int, rounded)</pre>
+  Published SPM (Int, rounded; 6.5 s inactivity reset → 0)</pre>
         </div>
 
         <hr>
@@ -308,9 +326,9 @@ CMDeviceMotion (50 Hz)
 
         <!-- Document Metadata Footer -->
         <div class="doc-meta-footer" style="margin-top: 40px; padding: 20px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 12px; font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-2);">
-          <div><strong>Version:</strong> 1.0</div>
+          <div><strong>Version:</strong> 1.1</div>
           <div><strong>Author:</strong> Kaito Nakahira / Antigravity AI</div>
-          <div><strong>Date:</strong> 2026-06-25</div>
+          <div><strong>Date:</strong> 2026-11-24</div>
         </div>
 
         <!-- Navigation Buttons -->

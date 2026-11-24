@@ -98,9 +98,9 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             Source: docs/PM5 BLE Connection Overview.md
           </span>
-          <span class="doc-meta-item">Version: 1.0</span>
+          <span class="doc-meta-item">Version: 1.1</span>
           <span class="doc-meta-item">Author: Kaito Nakahira / Antigravity AI</span>
-          <span class="doc-meta-item">Date: 2026-06-25</span>
+          <span class="doc-meta-item">Date: 2026-11-24</span>
         </div>
       </div>
 
@@ -124,7 +124,7 @@
         <h3>Multi-Device Support</h3>
         <p>RowPilot is designed for multi-boat environments such as crew training sessions. Multiple PM5 monitors can be connected and controlled simultaneously, with each unit managed as an independent state machine.</p>
         <ul>
-          <li><strong>Max Connections</strong>: Limited by iOS CoreBluetooth constraints (typically up to 8 peripherals)</li>
+          <li><strong>Max Connections</strong>: Enforced per subscription plan (<code>Free</code>: 1, <code>Pro</code>: 4, <code>Manager</code> / <code>Team</code> / <code>MAX</code>: up to 10 peripherals), subject to iOS CoreBluetooth stability constraints</li>
           <li><strong>Parallelism</strong>: Commands to separate PM5 units are dispatched in parallel</li>
           <li><strong>Isolation</strong>: A failure or delay on one unit does not halt communication with others</li>
         </ul>
@@ -152,22 +152,25 @@
         <h2 id="csafe-protocol">2. CSAFE Protocol</h2>
 
         <h3>Frame Format</h3>
-        <p>RowPilot uses the <strong>Extended CSAFE frame format</strong> for all communication to ensure compatibility when multiple PM5 units are connected.</p>
-        <pre><code>F0 [Destination] [Source] [Payload] [Checksum] F2</code></pre>
-        <ul>
-          <li><strong>Destination</strong>: <code>0xFD</code> (PM5)</li>
-          <li><strong>Source</strong>: <code>0x00</code> (Host device)</li>
-        </ul>
+        <p>RowPilot builds Standard CSAFE frames (<code>0xF1 ... 0xF2</code>) in Practice Mode and Extended CSAFE frames (<code>0xF0 [Dest] [Src] ... 0xF2</code>) in multi-device Manager Mode, with XOR checksums and byte stuffing.</p>
+        <pre><code>Standard: F1 [Stuffed(Payload + Checksum)] F2
+Extended: F0 [Stuffed(Dest + Src + Payload + Checksum)] F2</code></pre>
 
         <h3>Byte Stuffing</h3>
-        <p>Control bytes in the range <code>0xF0</code>–<code>0xF3</code> within the payload are escaped in accordance with the CSAFE specification to prevent framing collisions.</p>
+        <p>Control bytes <code>0xF0</code>, <code>0xF1</code>, <code>0xF2</code>, and <code>0xF3</code> within the payload or checksum are byte-stuffed as <code>0xF3, (byte &amp; 0x03)</code> on transmit and unstuffed on receive in accordance with the Concept2 PM5 CSAFE specification.</p>
+
+        <h3>ATT MTU Handling</h3>
+        <ul>
+          <li><strong>Manager Mode (<code>PM5ManagerViewModel</code>)</strong>: Transmits full Extended CSAFE frames over BLE ATT MTU without manual 20-byte chunking, letting iOS CoreBluetooth negotiate packet segmentation cleanly.</li>
+          <li><strong>Practice Mode (<code>RowErgManager</code>)</strong>: Serializes 20-byte chunked writes via a sequential FIFO queue (<code>pendingCSAFEQueue</code>) with inter-chunk spacing.</li>
+        </ul>
 
         <div class="callout callout-spec">
           <div class="callout-icon">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#67e8f9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           </div>
           <div class="callout-body">
-            <strong>Extended Frame Required:</strong> Standard CSAFE frames are insufficient for multi-device environments. RowPilot standardizes on the extended frame format across all connections.
+            <strong>Extended Frame for Multi-Device:</strong> Standard CSAFE frames are insufficient for multi-device environments. RowPilot standardizes on the Extended Frame format across all Manager Mode connections.
           </div>
         </div>
 
@@ -175,21 +178,25 @@
 
         <!-- 3. Key Data Streams -->
         <h2 id="key-data-streams">3. Key Data Streams</h2>
-        <p>RowPilot reads the following data from each PM5 during an active workout session.</p>
+        <p>RowPilot subscribes to Concept2 notifications (and optionally pairs a standard BLE Heart Rate sensor <code>0x180D</code>/<code>0x2A37</code>) during active sessions.</p>
 
         <div class="table-wrap">
           <table>
-            <thead><tr><th>CSAFE Command</th><th>Data Acquired</th></tr></thead>
+            <thead><tr><th>Stream / Characteristic</th><th>Data Acquired</th></tr></thead>
             <tbody>
-              <tr><td><code>0x31</code> General Status</td><td>Distance (m), Elapsed Time</td></tr>
-              <tr><td><code>0x32</code> Rowing Status</td><td>Stroke Rate (SPM), Pace (/500m)</td></tr>
-              <tr><td><code>0x22</code> Data Point</td><td>Machine Status, CSAFE response status</td></tr>
+              <tr><td><code>0x0031</code> General Status</td><td>Elapsed Time, Distance (m), Workout State, Interval Type</td></tr>
+              <tr><td><code>0x0032</code> Additional Status 1</td><td>Stroke Rate (SPM), Pace (/500m), Heart Rate (<code>1..&lt;255</code> valid; <code>255</code> invalid/absent ignored)</td></tr>
+              <tr><td><code>0x0033</code> Additional Status 2</td><td>Interval / Average Power (Watts), Total Calories</td></tr>
+              <tr><td><code>0x0035</code> Stroke Data</td><td>Projected Distance/Time, Stroke Count (debug inspection in Manager Mode)</td></tr>
+              <tr><td><code>0x0036</code> Additional Stroke Data</td><td>Instantaneous Power (Watts)</td></tr>
+              <tr><td><code>0x180D / 0x2A37</code> BLE Heart Rate</td><td>Live Heart Rate (directly from PM5 HRS or dedicated iPhone-paired chest/arm strap via <code>HeartRateSensorManager</code>)</td></tr>
+              <tr><td><code>0x0022</code> CSAFE Data Point</td><td>Machine Status (<code>0x80</code>&ndash;<code>0x8F</code>), CSAFE response status &amp; unstuffed frames</td></tr>
             </tbody>
           </table>
         </div>
 
-        <h3>Polling Interval</h3>
-        <p>Data is polled at <strong>4 Hz</strong> during an active workout, providing smooth real-time updates to the RowPilot dashboard without saturating the BLE bandwidth.</p>
+        <h3>Polling / Sampling Interval</h3>
+        <p>PM5 sample rates can be configured via <code>0x0034</code> (<code>1 Hz</code>, <code>2 Hz</code>, or <code>4 Hz</code>), and workout timeline data points (<code>WorkoutDataPoint</code>) are recorded alongside optional heart rate values.</p>
 
         <hr>
 
@@ -265,9 +272,9 @@
 
         <!-- Document Metadata Footer -->
         <div class="doc-meta-footer" style="margin-top: 40px; padding: 20px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 12px; font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-2);">
-          <div><strong>Version:</strong> 1.0</div>
+          <div><strong>Version:</strong> 1.1</div>
           <div><strong>Author:</strong> Kaito Nakahira / Antigravity AI</div>
-          <div><strong>Date:</strong> 2026-06-25</div>
+          <div><strong>Date:</strong> 2026-11-24</div>
         </div>
 
         <!-- Page Nav -->
