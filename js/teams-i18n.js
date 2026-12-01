@@ -1693,14 +1693,14 @@
     const prefix = lang === "ja" ? "" : "/" + lang;
     const teamsHref = lang === "ja" ? "/teams/" : "/teams/?lang=" + lang;
     return {
-      home: prefix + "/index.html",
-      rootHome: lang === "ja" ? "/" : "/" + lang + "/index.html",
-      news: prefix + "/news/index.html",
-      support: prefix + "/support/index.html",
-      supportFaq: prefix + "/support/index.html#faq-team-web",
-      privacy: prefix + "/privacy-policy/index.html",
-      terms: prefix + "/terms/index.html",
-      dev: "/dev/",
+      home: prefix + "/",
+      rootHome: lang === "ja" ? "/" : "/" + lang + "/",
+      news: prefix + "/news/",
+      support: prefix + "/support/",
+      supportFaq: prefix + "/support/#faq-team-web",
+      privacy: prefix + "/privacy-policy/",
+      terms: prefix + "/terms/",
+      dev: lang === "ja" ? "/dev/" : "/" + lang + "/dev/",
       teams: teamsHref
     };
   }

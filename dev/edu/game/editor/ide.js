@@ -2877,7 +2877,7 @@ const STAGES = [
 
                 showToast('ステージを保存しました！ゲームへ移動します...', 'success');
                 setTimeout(() => {
-                    window.location.href = '../index.html?mode=custom';
+                    window.location.href = '../?mode=custom';
                 }, 250);
             });
         }

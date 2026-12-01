@@ -506,7 +506,7 @@
     const seg0 = (location.pathname.split('/').filter(Boolean)[0] || '').toLowerCase();
     if (I18N_404[seg0]) {
       const t = I18N_404[seg0];
-      const homeHref = '/' + seg0 + '/index.html';
+      const homeHref = '/' + seg0 + '/';
       window.__homeHref = homeHref;
       document.documentElement.lang = t.htmlLang;
       document.title = '404 — ' + t.title + ' | RowPilot';
