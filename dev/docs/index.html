@@ -1,15 +1,25 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
+  <link rel="icon" href="/pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Research Docs — RowPilot Docs</title>
+  <title>技術設計ドキュメント — RowPilot Docs</title>
   <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="https://rowpilot.jp/dev/docs/">
+  <link rel="alternate" hreflang="ja" href="https://rowpilot.jp/dev/docs/">
+  <link rel="alternate" hreflang="en" href="https://rowpilot.jp/en/dev/docs/">
+  <link rel="alternate" hreflang="de" href="https://rowpilot.jp/de/dev/docs/">
+  <link rel="alternate" hreflang="fr" href="https://rowpilot.jp/fr/dev/docs/">
+  <link rel="alternate" hreflang="es" href="https://rowpilot.jp/es/dev/docs/">
+  <link rel="alternate" hreflang="it" href="https://rowpilot.jp/it/dev/docs/">
+  <link rel="alternate" hreflang="zh" href="https://rowpilot.jp/zh/dev/docs/">
+  <link rel="alternate" hreflang="ko" href="https://rowpilot.jp/ko/dev/docs/">
+  <link rel="alternate" hreflang="x-default" href="https://rowpilot.jp/en/dev/docs/">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="docs.css">
+  <link rel="stylesheet" href="/dev/docs/docs.css">
   <style>
     .docs-index-grid {
       display: grid;
@@ -91,6 +101,22 @@
       <span class="crumb-current">docs</span>
     </div>
     <div class="header-spacer"></div>
+    <div class="docs-lang-switch" id="docs-lang-switch">
+      <button type="button" class="docs-lang-btn" id="docs-lang-btn" aria-haspopup="true" aria-expanded="false">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span>JA</span>
+      </button>
+      <div class="docs-lang-menu" role="menu">
+        <a href="/dev/docs/" class="docs-lang-item active"><span>日本語</span><span class="docs-lang-code">JA</span></a>
+        <a href="/en/dev/docs/" class="docs-lang-item"><span>English</span><span class="docs-lang-code">EN</span></a>
+        <a href="/de/dev/docs/" class="docs-lang-item"><span>Deutsch</span><span class="docs-lang-code">DE</span></a>
+        <a href="/fr/dev/docs/" class="docs-lang-item"><span>Français</span><span class="docs-lang-code">FR</span></a>
+        <a href="/es/dev/docs/" class="docs-lang-item"><span>Español</span><span class="docs-lang-code">ES</span></a>
+        <a href="/it/dev/docs/" class="docs-lang-item"><span>Italiano</span><span class="docs-lang-code">IT</span></a>
+        <a href="/zh/dev/docs/" class="docs-lang-item"><span>简体中文</span><span class="docs-lang-code">ZH</span></a>
+        <a href="/ko/dev/docs/" class="docs-lang-item"><span>한국어</span><span class="docs-lang-code">KO</span></a>
+      </div>
+    </div>
     <a href="https://github.com/Aho0526/RowPilot/tree/main/docs" target="_blank" rel="noopener" class="header-github-link">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg>
       View on GitHub
@@ -99,16 +125,16 @@
 
   <!-- Sidebar -->
   <nav class="sidebar">
-    <div class="sidebar-section-label">Navigate</div>
+    <div class="sidebar-section-label">ナビゲーション</div>
     <a href="/dev/" class="sidebar-nav-link">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-      Dev Portal
+      開発ポータル
     </a>
     <div class="sidebar-divider"></div>
-    <div class="sidebar-section-label">Research Docs</div>
+    <div class="sidebar-section-label">技術設計ドキュメント</div>
     <a href="/dev/docs/" class="sidebar-nav-link active">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-      All Documents
+      ドキュメント一覧
     </a>
     <a href="/dev/docs/RowPilot-PM5-BLE-Connection-Overview/" class="sidebar-nav-link">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
@@ -137,17 +163,16 @@
     <div class="doc-wrapper">
       <div class="doc-header">
         <div class="doc-chips">
-          <span class="chip chip-doc">Research Docs</span>
+          <span class="chip chip-doc">技術設計ドキュメント</span>
         </div>
         <h1 class="doc-title">RowPilot Architecture Documents</h1>
         <p class="doc-overview">
-          RowPilotの内部設計・通信プロトコル・アルゴリズムに関する研究ドキュメントの一覧です。
-          GitHubリポジトリの <code>docs/</code> ディレクトリを元に生成されています。
+          RowPilotの内部設計・通信プロトコル・アルゴリズムに関する技術ドキュメントの一覧です。GitHubリポジトリの <code>docs/</code> を元に生成されています。各ドキュメントは英語で記述されており、画面右上の Human / AI ボタンでMarkdown表示に切り替えられます。
         </p>
         <div class="doc-meta">
           <span class="doc-meta-item">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-            5 Documents
+            5 ドキュメント
           </span>
           <span class="doc-meta-item">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -228,5 +253,24 @@
     </div>
   </main>
 </div>
+<script>
+  (function () {
+    try {
+      sessionStorage.setItem("rowpilot_docs_index_path", "/dev/docs/");
+    } catch (_) {}
+    const sw = document.getElementById("docs-lang-switch");
+    const btn = document.getElementById("docs-lang-btn");
+    if (!sw || !btn) return;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = sw.classList.toggle("open");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    document.addEventListener("click", () => {
+      sw.classList.remove("open");
+      btn.setAttribute("aria-expanded", "false");
+    });
+  })();
+</script>
 </body>
 </html>

@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <link rel="icon" href="/pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RowPilot 개발 포털</title>
+  <meta name="description" content="RowPilot 개인 개발 프로젝트 및 기술 문서 허브">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="https://rowpilot.jp/ko/dev/">
+  <link rel="alternate" hreflang="ja" href="https://rowpilot.jp/dev/">
+  <link rel="alternate" hreflang="en" href="https://rowpilot.jp/en/dev/">
+  <link rel="alternate" hreflang="de" href="https://rowpilot.jp/de/dev/">
+  <link rel="alternate" hreflang="fr" href="https://rowpilot.jp/fr/dev/">
+  <link rel="alternate" hreflang="es" href="https://rowpilot.jp/es/dev/">
+  <link rel="alternate" hreflang="it" href="https://rowpilot.jp/it/dev/">
+  <link rel="alternate" hreflang="zh" href="https://rowpilot.jp/zh/dev/">
+  <link rel="alternate" hreflang="ko" href="https://rowpilot.jp/ko/dev/">
+  <link rel="alternate" hreflang="x-default" href="https://rowpilot.jp/en/dev/">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+
+  <link rel="stylesheet" href="/dev/style.css">
+</head>
+
+<body>
+  <div class="container">
+    <header class="dev-header">
+      <div class="brand">
+        <a href="/ko/" class="back-link" title="RowPilot 홈">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+          <span>RowPilot 홈</span>
+        </a>
+        <div class="badge">개발 포털</div>
+        <div class="brand-spacer"></div>
+        <div class="dev-lang-switch" id="dev-lang-switch">
+          <button type="button" class="dev-lang-btn" id="dev-lang-btn" aria-haspopup="true" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span>KO</span>
+          </button>
+          <div class="dev-lang-menu" role="menu">
+            <a href="/dev/" class="dev-lang-item"><span>日本語</span><span class="dev-lang-code">JA</span></a>
+            <a href="/en/dev/" class="dev-lang-item"><span>English</span><span class="dev-lang-code">EN</span></a>
+            <a href="/de/dev/" class="dev-lang-item"><span>Deutsch</span><span class="dev-lang-code">DE</span></a>
+            <a href="/fr/dev/" class="dev-lang-item"><span>Français</span><span class="dev-lang-code">FR</span></a>
+            <a href="/es/dev/" class="dev-lang-item"><span>Español</span><span class="dev-lang-code">ES</span></a>
+            <a href="/it/dev/" class="dev-lang-item"><span>Italiano</span><span class="dev-lang-code">IT</span></a>
+            <a href="/zh/dev/" class="dev-lang-item"><span>简体中文</span><span class="dev-lang-code">ZH</span></a>
+            <a href="/ko/dev/" class="dev-lang-item active"><span>한국어</span><span class="dev-lang-code">KO</span></a>
+          </div>
+        </div>
+      </div>
+      <h1 class="page-title">개인 개발 프로젝트</h1>
+      <p class="page-desc">RowPilot 개인 개발 프로젝트 허브입니다. 확인할 기술 문서, 게임 또는 도구를 선택하세요.</p>
+    </header>
+
+    <main class="projects-grid">
+      <!-- Research Docs -->
+      <article class="project-card card-featured">
+        <div class="card-content">
+          <div class="card-featured-inner">
+            <div class="card-featured-main">
+              <div class="card-header-compact">
+                <div class="icon-wrap">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+                  </svg>
+                </div>
+                <span class="path-badge">/ko/dev/docs</span>
+                <span class="type-badge">기술 문서</span>
+                <div class="status-indicator">
+                  <span class="status-dot"></span>
+                  <span>5개 문서</span>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <h2 class="project-title">기술 설계 문서</h2>
+                <p class="project-description">
+                  BLE 통신, 스트로크 레이트 검출, 조석 정보, Variable Interval 프로토콜 등 RowPilot 내부 설계 문서.
+                </p>
+
+                <div class="doc-tags">
+                  <span class="doc-tag">BLE 통신</span>
+                  <span class="doc-tag">스트로크 검출</span>
+                  <span class="doc-tag">조석 정보</span>
+                  <span class="doc-tag">Variable Interval</span>
+                  <span class="doc-tag">아키텍처 v4.1</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-featured-action">
+              <a href="/ko/dev/docs/" class="btn btn-primary btn-featured" id="btn-open-docs">
+                <span>문서 보기</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </a>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Education Portal -->
+      <article class="project-card card-featured">
+        <div class="card-content">
+          <div class="card-featured-inner">
+            <div class="card-featured-main">
+              <div class="card-header-compact">
+                <div class="icon-wrap">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                    <path d="M6 12v5c3 3 9 3 12 0v-5" />
+                  </svg>
+                </div>
+                <span class="path-badge">/dev/edu</span>
+                <span class="type-badge">교육 허브</span>
+                <div class="status-indicator">
+                  <span class="status-dot"></span>
+                  <span>2개 프로젝트</span>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <h2 class="project-title">교육용 포털</h2>
+                <p class="project-description">
+                  체험 수업용 인베이더 개조 게임과 하코 퍼즐 설계를 통합한 교육 포털. 웹 에디터, 23개 스테이지, 기술 사양서 <code>/dev/edu/game/tech-doc</code> 포함.
+                </p>
+
+                <div class="doc-tags">
+                  <a href="/dev/edu/trial-admission/" class="edu-tag">체험 수업 게임</a>
+                  <a href="/dev/edu/game/" class="edu-tag">하코 게임 교육용</a>
+                  <a href="/dev/edu/game/tech-doc.html" class="edu-tag">기술 사양서</a>
+                  <span class="doc-tag">웹 에디터</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-featured-action">
+              <a href="/dev/edu/" class="btn btn-primary btn-featured" id="btn-open-edu-portal">
+                <span>교육용 포털 열기</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </a>
+              <div class="card-edu-quick-links">
+                <a href="/dev/edu/trial-admission/" class="btn-edu-quick">체험 수업</a>
+                <a href="/dev/edu/game/" class="btn-edu-quick">하코 게임</a>
+                <a href="/dev/edu/game/tech-doc.html" class="btn-edu-quick">기술 사양</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Section: Games -->
+      <div class="section-header-block">
+        <div class="section-title-group">
+          <h2 class="section-title-text">웹 게임 및 교재</h2>
+          <span class="section-count">3개 앱</span>
+        </div>
+        <p class="section-desc-text">브라우저에서 바로 실행되는 웹 게임 및 체험형 교재</p>
+      </div>
+
+      <!-- Crime Avoiding Game -->
+      <article class="project-card">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+            </div>
+            <span class="type-badge">예방 시뮬레이션</span>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="path-badge">/dev/crime-avoiding-game</span>
+            </div>
+            <h2 class="project-title">범죄 예방 시뮬레이션</h2>
+            <p class="project-description">
+              선택지를 통해 불법 아르바이트와 온라인 범죄의 함정을 배우고 회피하는 체험 게임.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <a href="/dev/crime-avoiding-game/" class="btn btn-primary" id="btn-open-crime-game">
+              <span>게임 실행</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Hako Game -->
+      <article class="project-card">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="6" width="20" height="12" rx="2" />
+                <path d="M6 12h4m-2-2v4m7-2h.01m3 0h.01" />
+              </svg>
+            </div>
+            <span class="type-badge">퍼즐</span>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="path-badge">/dev/edu/game</span>
+            </div>
+            <h2 class="project-title">하코 게임</h2>
+            <p class="project-description">
+              그리드 위에 블록을 배치해 클리어하는 총 23개 스테이지 퍼즐.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <a href="/dev/edu/game/" class="btn btn-primary" id="btn-open-game">
+              <span>게임 실행</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Trial Admission Game -->
+      <article class="project-card">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="6" width="20" height="12" rx="3" />
+                <path d="M6 12h4M8 10v4M15 13h.01M18 11h.01" />
+              </svg>
+            </div>
+            <span class="type-badge">체험 교재</span>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="path-badge">/dev/edu/trial-admission</span>
+            </div>
+            <h2 class="project-title">체험 학생용 게임</h2>
+            <p class="project-description">
+              <code>config.js</code>와 <code>style.css</code>를 수정해 색상, 속도, 적 배치를 바꾸며 배우는 인베이더형 교재.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <a href="/dev/edu/trial-admission/" class="btn btn-primary" id="btn-open-trial-game">
+              <span>게임 실행</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Section: Utilities -->
+      <div class="section-header-block">
+        <div class="section-title-group">
+          <h2 class="section-title-text">개발 유틸리티</h2>
+          <span class="section-count">1개 도구</span>
+        </div>
+        <p class="section-desc-text">개발 및 검증 작업을 위한 단독 웹 유틸리티</p>
+      </div>
+
+      <!-- QR Manual Fixer -->
+      <article class="project-card">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" />
+                <rect x="14" y="3" width="7" height="7" />
+                <rect x="3" y="14" width="7" height="7" />
+                <path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 21h1M21 14h0" />
+              </svg>
+            </div>
+            <span class="type-badge">유틸리티</span>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="path-badge">/dev/qr-fixer</span>
+            </div>
+            <h2 class="project-title">QR 코드 수동 복원 도구</h2>
+            <p class="project-description">
+              왜곡되어 인식되지 않는 QR 코드를 그리드에서 수동 복원하고 실시간 디코딩 및 PNG로 내보냅니다.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <a href="/dev/qr-fixer/" class="btn btn-primary" id="btn-open-qr-fixer">
+              <span>도구 열기</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Section: Campus & Internal Tools -->
+      <div class="section-header-block">
+        <div class="section-title-group">
+          <h2 class="section-title-text">교내 및 운영 도구</h2>
+          <span class="section-count paused">3개 중지됨</span>
+        </div>
+        <p class="section-desc-text">교내 첨삭 지원 및 행사 운영 도구, 현재 이용 중지됨</p>
+      </div>
+
+      <!-- Statement of Purpose -->
+      <article class="project-card card-paused">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+            </div>
+            <div class="status-indicator paused">
+              <span class="status-dot"></span>
+              <span>중지됨</span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="type-badge">첨삭 도구</span>
+            </div>
+            <h2 class="project-title">지원동기서 첨삭 도구</h2>
+            <p class="project-description">
+              학생과 지도교사 모드를 전환하며 지원동기서 피드백을 주고받는 에디터.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <button type="button" class="btn btn-primary btn-suspended" id="btn-open-sop">
+              <span>도구 열기</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Document Review -->
+      <article class="project-card card-paused">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                <path d="M8 7h8m-8 4h8" />
+              </svg>
+            </div>
+            <div class="status-indicator paused">
+              <span class="status-dot"></span>
+              <span>중지됨</span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="type-badge">논문 첨삭</span>
+            </div>
+            <h2 class="project-title">과제 논문 첨삭 도구</h2>
+            <p class="project-description">
+              과제 논문 구성과 교사 리뷰 코멘트, 문장 점검을 지원하는 웹 도구.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <button type="button" class="btn btn-primary btn-suspended" id="btn-open-doc">
+              <span>도구 열기</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Festival Counter -->
+      <article class="project-card card-paused">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </div>
+            <div class="status-indicator paused">
+              <span class="status-dot"></span>
+              <span>중지됨</span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="type-badge">행사 집계</span>
+            </div>
+            <h2 class="project-title">축제 카운트 시스템</h2>
+            <p class="project-description">
+              부스 방문객 수와 매출을 실시간 집계하며 Cloudflare D1 동기화를 지원합니다.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <button type="button" class="btn btn-primary btn-suspended" id="btn-open-count">
+              <span>카운터 열기</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <footer class="dev-footer">
+      <div class="footer-info">
+        <span>RowPilot 개발 포털</span>
+        <span class="footer-separator">•</span>
+        <span>개발 및 검증 환경 전용</span>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const langSwitch = document.getElementById('dev-lang-switch');
+      const langBtn = document.getElementById('dev-lang-btn');
+      if (langSwitch && langBtn) {
+        langBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const open = langSwitch.classList.toggle('open');
+          langBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        document.addEventListener('click', () => {
+          langSwitch.classList.remove('open');
+          langBtn.setAttribute('aria-expanded', 'false');
+        });
+      }
+
+      const toastContainer = document.getElementById('toast-container');
+      let activeToastTimeout = null;
+
+      function showAccessDeniedNotice() {
+        if (!toastContainer) return;
+
+        toastContainer.innerHTML = '';
+        if (activeToastTimeout) {
+          clearTimeout(activeToastTimeout);
+        }
+
+        const toast = document.createElement('div');
+        toast.className = 'toast-notification';
+        toast.innerHTML = `
+          <div class="toast-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+            </svg>
+          </div>
+          <span class="toast-message">관리자에 의해 이 기능에 대한 접근이 중지되었습니다.</span>
+        `;
+
+        toastContainer.appendChild(toast);
+
+        activeToastTimeout = setTimeout(() => {
+          toast.classList.add('hide');
+          setTimeout(() => {
+            if (toast.parentNode === toastContainer) {
+              toastContainer.removeChild(toast);
+            }
+          }, 250);
+        }, 3500);
+      }
+
+      document.querySelectorAll('.btn-suspended').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          btn.classList.add('btn-shake');
+          setTimeout(() => btn.classList.remove('btn-shake'), 350);
+          showAccessDeniedNotice();
+        });
+      });
+    });
+  </script>
+</body>
+
+</html>

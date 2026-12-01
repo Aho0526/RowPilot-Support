@@ -275,23 +275,6 @@
               </div>
             </div>
 
-            <!-- レースビューデモ -->
-            <div class="visual-card-video">
-              <div class="card-header">
-                <div class="card-header-left">
-                  <span class="dot active-purple"></span>
-                  <span>デモ映像：レースビュー</span>
-                </div>
-              </div>
-              <div class="video-container">
-                <video src="pictures/RaceView.MP4" autoplay loop muted playsinline></video>
-              </div>
-              <div class="video-caption">
-                <span>バーチャル水上で走行距離を並走表示し、競争を可視化</span>
-                <span class="badge-max">MAXプラン限定</span>
-              </div>
-            </div>
-
             <div class="video-disclaimer">
               ※動画は開発中のテスト時の映像です。実際の挙動とは異なる場合があります。
             </div>
@@ -299,6 +282,27 @@
         </div>
       </div>
     </div>
+  </section>
+
+  <!-- ── RACE VIEW REVEAL ─────────────────────────────── -->
+  <section class="rv-reveal" id="race-view" aria-label="レースビュー">
+    <div class="rv-pin">
+      <div class="rv-stage" id="rv-stage">
+        <div class="rv-video-frame" id="rv-frame">
+          <video src="pictures/RaceView.MP4" autoplay loop muted playsinline preload="auto"></video>
+          <div class="rv-veil" id="rv-veil"></div>
+        </div>
+        <div class="rv-mask" id="rv-mask" aria-hidden="true">
+          <h2 class="rv-title" id="rv-title">レースを<br class="rv-br">可視化しよう</h2>
+        </div>
+        <div class="rv-caption" id="rv-caption">
+          <span class="sec-label">レースビュー</span>
+          <p>バーチャル水上で走行距離を並走表示し、競争を可視化<span class="badge-max">MAXプラン限定</span></p>
+          <small>※動画は開発中のテスト時の映像です。実際の挙動とは異なる場合があります。</small>
+        </div>
+      </div>
+    </div>
+    <h2 class="rv-sr">レースを可視化しよう</h2>
   </section>
 
   <!-- ── PREMIUM ─────────────────────────────── -->
@@ -459,8 +463,12 @@
           <a href="/dev/">開発</a>
           <a href="/teams/">チーム</a>
         </div>
-        <div class="footer-copy">&copy; 2026 RowPilot. All rights reserved.</div>
       </div>
+      <p class="footer-disclaimer">
+        &copy; 2026 RowPilot<br>
+        RowPilot は独立したアプリであり、他の&quot;RowPilot&quot;の名前を有するアプリ、Concept2, Inc.、または Cloudflare, Inc. と提携、承認、後援の関係はありません。<br>
+        Concept2、RowErg、PM5、Cloudflare はそれぞれの所有者の商標です。
+      </p>
     </footer>
 
     <!-- ── PLAN DETAIL MODAL ───────────────────── -->
@@ -578,6 +586,66 @@
       overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
       document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
     </script>
+    <script>
+      (function () {
+        const sec = document.getElementById('race-view');
+        if (!sec) return;
+        const frame = document.getElementById('rv-frame');
+        const mask = document.getElementById('rv-mask');
+        const title = document.getElementById('rv-title');
+        const caption = document.getElementById('rv-caption');
+        const veil = document.getElementById('rv-veil');
+        const video = frame.querySelector('video');
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+        const ease = t => t * t * (3 - 2 * t);
+        let ticking = false;
+
+        function update() {
+          ticking = false;
+          if (reduce.matches) return;
+          const vh = window.innerHeight, vw = window.innerWidth;
+          const rect = sec.getBoundingClientRect();
+          const total = rect.height - vh;
+          const p = clamp(-rect.top / total, 0, 1);
+
+          // 0.00-0.18 文字から動画が見える / 0.18-0.65 文字が上へ移動し動画のみに / 0.65- 説明表示
+          const t = ease(clamp((p - 0.18) / 0.47, 0, 1));
+          const fw = frame.offsetWidth, fh = frame.offsetHeight;
+          const cover = Math.max(vw / fw, vh / fh) * 1.02;
+          const scale = cover + (1 - cover) * t;
+
+          veil.style.opacity = 1 - ease(clamp((p - 0.05) / 0.13, 0, 1));
+          video.style.opacity = clamp((p - 0.04) / 0.14, 0, 1);
+          frame.style.transform = 'scale(' + scale + ')';
+          frame.style.borderRadius = (28 * t) + 'px';
+          mask.style.setProperty('--t', t);
+          title.style.transform = 'translateY(' + (-t * (vh * 0.75)) + 'px)';
+          title.style.opacity = 1 - clamp((t - 0.6) / 0.4, 0, 1);
+          mask.style.visibility = t >= 1 ? 'hidden' : 'visible';
+
+          const c = ease(clamp((p - 0.7) / 0.2, 0, 1));
+          caption.style.opacity = c;
+          caption.style.transform = 'translateY(' + ((1 - c) * 24) + 'px)';
+        }
+
+        function onScroll() {
+          if (!ticking) { ticking = true; requestAnimationFrame(update); }
+        }
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll);
+        if (reduce.matches) sec.classList.add('rv-static');
+        update();
+
+        if ('IntersectionObserver' in window) {
+          new IntersectionObserver(entries => {
+            entries.forEach(e => { e.isIntersecting ? video.play().catch(() => {}) : video.pause(); });
+          }, { threshold: 0 }).observe(sec);
+        }
+      })();
+    </script>
+    <script src="js/home-fx.js"></script>
     <script src="js/lang-dropdown.js"></script>
 </body>
 

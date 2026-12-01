@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+  <link rel="icon" href="/pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RowPilot 开发门户</title>
+  <meta name="description" content="RowPilot 个人开发项目与技术文档入口">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="https://rowpilot.jp/zh/dev/">
+  <link rel="alternate" hreflang="ja" href="https://rowpilot.jp/dev/">
+  <link rel="alternate" hreflang="en" href="https://rowpilot.jp/en/dev/">
+  <link rel="alternate" hreflang="de" href="https://rowpilot.jp/de/dev/">
+  <link rel="alternate" hreflang="fr" href="https://rowpilot.jp/fr/dev/">
+  <link rel="alternate" hreflang="es" href="https://rowpilot.jp/es/dev/">
+  <link rel="alternate" hreflang="it" href="https://rowpilot.jp/it/dev/">
+  <link rel="alternate" hreflang="zh" href="https://rowpilot.jp/zh/dev/">
+  <link rel="alternate" hreflang="ko" href="https://rowpilot.jp/ko/dev/">
+  <link rel="alternate" hreflang="x-default" href="https://rowpilot.jp/en/dev/">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+
+  <link rel="stylesheet" href="/dev/style.css">
+</head>
+
+<body>
+  <div class="container">
+    <header class="dev-header">
+      <div class="brand">
+        <a href="/zh/" class="back-link" title="返回 RowPilot 首页">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+          <span>返回 RowPilot 首页</span>
+        </a>
+        <div class="badge">开发门户</div>
+        <div class="brand-spacer"></div>
+        <div class="dev-lang-switch" id="dev-lang-switch">
+          <button type="button" class="dev-lang-btn" id="dev-lang-btn" aria-haspopup="true" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span>ZH</span>
+          </button>
+          <div class="dev-lang-menu" role="menu">
+            <a href="/dev/" class="dev-lang-item"><span>日本語</span><span class="dev-lang-code">JA</span></a>
+            <a href="/en/dev/" class="dev-lang-item"><span>English</span><span class="dev-lang-code">EN</span></a>
+            <a href="/de/dev/" class="dev-lang-item"><span>Deutsch</span><span class="dev-lang-code">DE</span></a>
+            <a href="/fr/dev/" class="dev-lang-item"><span>Français</span><span class="dev-lang-code">FR</span></a>
+            <a href="/es/dev/" class="dev-lang-item"><span>Español</span><span class="dev-lang-code">ES</span></a>
+            <a href="/it/dev/" class="dev-lang-item"><span>Italiano</span><span class="dev-lang-code">IT</span></a>
+            <a href="/zh/dev/" class="dev-lang-item active"><span>简体中文</span><span class="dev-lang-code">ZH</span></a>
+            <a href="/ko/dev/" class="dev-lang-item"><span>한국어</span><span class="dev-lang-code">KO</span></a>
+          </div>
+        </div>
+      </div>
+      <h1 class="page-title">个人开发项目</h1>
+      <p class="page-desc">RowPilot 个人开发项目入口。请选择需要查看的技术文档、游戏或工具。</p>
+    </header>
+
+    <main class="projects-grid">
+      <!-- Research Docs -->
+      <article class="project-card card-featured">
+        <div class="card-content">
+          <div class="card-featured-inner">
+            <div class="card-featured-main">
+              <div class="card-header-compact">
+                <div class="icon-wrap">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+                  </svg>
+                </div>
+                <span class="path-badge">/zh/dev/docs</span>
+                <span class="type-badge">架构文档库</span>
+                <div class="status-indicator">
+                  <span class="status-dot"></span>
+                  <span>5 篇文档</span>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <h2 class="project-title">技术架构文档</h2>
+                <p class="project-description">
+                  涵盖 BLE 通信、桨频检测、潮汐信息与 Variable Interval 协议的 RowPilot 内部架构技术文档。
+                </p>
+
+                <div class="doc-tags">
+                  <span class="doc-tag">BLE 通信</span>
+                  <span class="doc-tag">桨频检测</span>
+                  <span class="doc-tag">潮汐信息</span>
+                  <span class="doc-tag">Variable Interval</span>
+                  <span class="doc-tag">架构 v4.1</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-featured-action">
+              <a href="/zh/dev/docs/" class="btn btn-primary btn-featured" id="btn-open-docs">
+                <span>查看文档</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </a>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Education Portal -->
+      <article class="project-card card-featured">
+        <div class="card-content">
+          <div class="card-featured-inner">
+            <div class="card-featured-main">
+              <div class="card-header-compact">
+                <div class="icon-wrap">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                    <path d="M6 12v5c3 3 9 3 12 0v-5" />
+                  </svg>
+                </div>
+                <span class="path-badge">/dev/edu</span>
+                <span class="type-badge">教育门户</span>
+                <div class="status-indicator">
+                  <span class="status-dot"></span>
+                  <span>2 个项目</span>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <h2 class="project-title">教育版门户</h2>
+                <p class="project-description">
+                  整合体验课太空侵略者改造游戏与箱子拼图设计的教育门户，包含 Web 编辑器、23 个关卡以及技术规范 <code>/dev/edu/game/tech-doc</code>。
+                </p>
+
+                <div class="doc-tags">
+                  <a href="/dev/edu/trial-admission/" class="edu-tag">体验课游戏</a>
+                  <a href="/dev/edu/game/" class="edu-tag">箱子游戏 教育版</a>
+                  <a href="/dev/edu/game/tech-doc.html" class="edu-tag">技术规范</a>
+                  <span class="doc-tag">Web 编辑器</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-featured-action">
+              <a href="/dev/edu/" class="btn btn-primary btn-featured" id="btn-open-edu-portal">
+                <span>打开教育版门户</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </a>
+              <div class="card-edu-quick-links">
+                <a href="/dev/edu/trial-admission/" class="btn-edu-quick">体验课</a>
+                <a href="/dev/edu/game/" class="btn-edu-quick">箱子游戏</a>
+                <a href="/dev/edu/game/tech-doc.html" class="btn-edu-quick">技术规范</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Section: Games -->
+      <div class="section-header-block">
+        <div class="section-title-group">
+          <h2 class="section-title-text">互动游戏与教材</h2>
+          <span class="section-count">3 个应用</span>
+        </div>
+        <p class="section-desc-text">可直接在浏览器中运行的网页游戏与互动教学教材</p>
+      </div>
+
+      <!-- Crime Avoiding Game -->
+      <article class="project-card">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+            </div>
+            <span class="type-badge">反诈模拟</span>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="path-badge">/dev/crime-avoiding-game</span>
+            </div>
+            <h2 class="project-title">反诈防犯罪模拟游戏</h2>
+            <p class="project-description">
+              通过心理博弈与选项学习识别并规避网络诈骗和非法兼职陷阱的防犯罪体验游戏。
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <a href="/dev/crime-avoiding-game/" class="btn btn-primary" id="btn-open-crime-game">
+              <span>启动游戏</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Hako Game -->
+      <article class="project-card">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="6" width="20" height="12" rx="2" />
+                <path d="M6 12h4m-2-2v4m7-2h.01m3 0h.01" />
+              </svg>
+            </div>
+            <span class="type-badge">益智拼图</span>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="path-badge">/dev/edu/game</span>
+            </div>
+            <h2 class="project-title">箱子拼图游戏</h2>
+            <p class="project-description">
+              在网格中合理摆放方块通关的 23 关益智游戏，与教育版门户及技术规范联动。
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <a href="/dev/edu/game/" class="btn btn-primary" id="btn-open-game">
+              <span>启动游戏</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Trial Admission Game -->
+      <article class="project-card">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="6" width="20" height="12" rx="3" />
+                <path d="M6 12h4M8 10v4M15 13h.01M18 11h.01" />
+              </svg>
+            </div>
+            <span class="type-badge">体验教材</span>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="path-badge">/dev/edu/trial-admission</span>
+            </div>
+            <h2 class="project-title">体验课学生用游戏</h2>
+            <p class="project-description">
+              学生可通过编辑 <code>config.js</code> 与 <code>style.css</code> 调整配色、速度和敌机布局的编程体验教材。
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <a href="/dev/edu/trial-admission/" class="btn btn-primary" id="btn-open-trial-game">
+              <span>启动游戏</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Section: Utilities -->
+      <div class="section-header-block">
+        <div class="section-title-group">
+          <h2 class="section-title-text">开发实用工具</h2>
+          <span class="section-count">1 个工具</span>
+        </div>
+        <p class="section-desc-text">面向开发与调试的独立网页小工具</p>
+      </div>
+
+      <!-- QR Manual Fixer -->
+      <article class="project-card">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" />
+                <rect x="14" y="3" width="7" height="7" />
+                <rect x="3" y="14" width="7" height="7" />
+                <path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 21h1M21 14h0" />
+              </svg>
+            </div>
+            <span class="type-badge">实用工具</span>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="path-badge">/dev/qr-fixer</span>
+            </div>
+            <h2 class="project-title">二维码手动修复工具</h2>
+            <p class="project-description">
+              在网格上手动修正畸变无法识别的二维码，支持实时解码与 PNG 导出。
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <a href="/dev/qr-fixer/" class="btn btn-primary" id="btn-open-qr-fixer">
+              <span>打开工具</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Section: Campus & Internal Tools -->
+      <div class="section-header-block">
+        <div class="section-title-group">
+          <h2 class="section-title-text">校内与活动工具</h2>
+          <span class="section-count paused">3 个已暂停</span>
+        </div>
+        <p class="section-desc-text">校内文书批改与活动运营工具，目前暂停使用</p>
+      </div>
+
+      <!-- Statement of Purpose -->
+      <article class="project-card card-paused">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+            </div>
+            <div class="status-indicator paused">
+              <span class="status-dot"></span>
+              <span>已暂停</span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="type-badge">文书批改</span>
+            </div>
+            <h2 class="project-title">志愿理由书批改工具</h2>
+            <p class="project-description">
+              支持学生与教师模式切换的志愿理由书批改与评论反馈编辑器。
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <button type="button" class="btn btn-primary btn-suspended" id="btn-open-sop">
+              <span>打开工具</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Document Review -->
+      <article class="project-card card-paused">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                <path d="M8 7h8m-8 4h8" />
+              </svg>
+            </div>
+            <div class="status-indicator paused">
+              <span class="status-dot"></span>
+              <span>已暂停</span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="type-badge">论文批改</span>
+            </div>
+            <h2 class="project-title">课题论文批改工具</h2>
+            <p class="project-description">
+              辅助论文结构梳理、教师评语与文本检查的网页审阅工具。
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <button type="button" class="btn btn-primary btn-suspended" id="btn-open-doc">
+              <span>打开工具</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Festival Counter -->
+      <article class="project-card card-paused">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </div>
+            <div class="status-indicator paused">
+              <span class="status-dot"></span>
+              <span>已暂停</span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="type-badge">活动计数</span>
+            </div>
+            <h2 class="project-title">学园祭计数系统</h2>
+            <p class="project-description">
+              实时统计摊位访客人数、游玩次数与营收，支持 Cloudflare D1 自动记录与同步。
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <button type="button" class="btn btn-primary btn-suspended" id="btn-open-count">
+              <span>打开计数器</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <footer class="dev-footer">
+      <div class="footer-info">
+        <span>RowPilot 内部开发门户</span>
+        <span class="footer-separator">•</span>
+        <span>开发与测试环境专用</span>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const langSwitch = document.getElementById('dev-lang-switch');
+      const langBtn = document.getElementById('dev-lang-btn');
+      if (langSwitch && langBtn) {
+        langBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const open = langSwitch.classList.toggle('open');
+          langBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        document.addEventListener('click', () => {
+          langSwitch.classList.remove('open');
+          langBtn.setAttribute('aria-expanded', 'false');
+        });
+      }
+
+      const toastContainer = document.getElementById('toast-container');
+      let activeToastTimeout = null;
+
+      function showAccessDeniedNotice() {
+        if (!toastContainer) return;
+
+        toastContainer.innerHTML = '';
+        if (activeToastTimeout) {
+          clearTimeout(activeToastTimeout);
+        }
+
+        const toast = document.createElement('div');
+        toast.className = 'toast-notification';
+        toast.innerHTML = `
+          <div class="toast-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+            </svg>
+          </div>
+          <span class="toast-message">管理员已暂停对该功能的访问。</span>
+        `;
+
+        toastContainer.appendChild(toast);
+
+        activeToastTimeout = setTimeout(() => {
+          toast.classList.add('hide');
+          setTimeout(() => {
+            if (toast.parentNode === toastContainer) {
+              toastContainer.removeChild(toast);
+            }
+          }, 250);
+        }, 3500);
+      }
+
+      document.querySelectorAll('.btn-suspended').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          btn.classList.add('btn-shake');
+          setTimeout(() => btn.classList.remove('btn-shake'), 350);
+          showAccessDeniedNotice();
+        });
+      });
+    });
+  </script>
+</body>
+
+</html>

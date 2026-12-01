@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+  <link rel="icon" href="/pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portale Sviluppo RowPilot</title>
+  <meta name="description" content="Hub di accesso ai progetti di sviluppo e alla documentazione tecnica di RowPilot">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="https://rowpilot.jp/it/dev/">
+  <link rel="alternate" hreflang="ja" href="https://rowpilot.jp/dev/">
+  <link rel="alternate" hreflang="en" href="https://rowpilot.jp/en/dev/">
+  <link rel="alternate" hreflang="de" href="https://rowpilot.jp/de/dev/">
+  <link rel="alternate" hreflang="fr" href="https://rowpilot.jp/fr/dev/">
+  <link rel="alternate" hreflang="es" href="https://rowpilot.jp/es/dev/">
+  <link rel="alternate" hreflang="it" href="https://rowpilot.jp/it/dev/">
+  <link rel="alternate" hreflang="zh" href="https://rowpilot.jp/zh/dev/">
+  <link rel="alternate" hreflang="ko" href="https://rowpilot.jp/ko/dev/">
+  <link rel="alternate" hreflang="x-default" href="https://rowpilot.jp/en/dev/">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+
+  <link rel="stylesheet" href="/dev/style.css">
+</head>
+
+<body>
+  <div class="container">
+    <header class="dev-header">
+      <div class="brand">
+        <a href="/it/" class="back-link" title="Home RowPilot">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+          <span>Home RowPilot</span>
+        </a>
+        <div class="badge">SVILUPPO</div>
+        <div class="brand-spacer"></div>
+        <div class="dev-lang-switch" id="dev-lang-switch">
+          <button type="button" class="dev-lang-btn" id="dev-lang-btn" aria-haspopup="true" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span>IT</span>
+          </button>
+          <div class="dev-lang-menu" role="menu">
+            <a href="/dev/" class="dev-lang-item"><span>日本語</span><span class="dev-lang-code">JA</span></a>
+            <a href="/en/dev/" class="dev-lang-item"><span>English</span><span class="dev-lang-code">EN</span></a>
+            <a href="/de/dev/" class="dev-lang-item"><span>Deutsch</span><span class="dev-lang-code">DE</span></a>
+            <a href="/fr/dev/" class="dev-lang-item"><span>Français</span><span class="dev-lang-code">FR</span></a>
+            <a href="/es/dev/" class="dev-lang-item"><span>Español</span><span class="dev-lang-code">ES</span></a>
+            <a href="/it/dev/" class="dev-lang-item active"><span>Italiano</span><span class="dev-lang-code">IT</span></a>
+            <a href="/zh/dev/" class="dev-lang-item"><span>简体中文</span><span class="dev-lang-code">ZH</span></a>
+            <a href="/ko/dev/" class="dev-lang-item"><span>한국어</span><span class="dev-lang-code">KO</span></a>
+          </div>
+        </div>
+      </div>
+      <h1 class="page-title">Progetti di sviluppo</h1>
+      <p class="page-desc">Hub di accesso ai progetti di sviluppo di RowPilot. Seleziona un documento, un gioco o uno strumento.</p>
+    </header>
+
+    <main class="projects-grid">
+      <!-- Research Docs -->
+      <article class="project-card card-featured">
+        <div class="card-content">
+          <div class="card-featured-inner">
+            <div class="card-featured-main">
+              <div class="card-header-compact">
+                <div class="icon-wrap">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+                  </svg>
+                </div>
+                <span class="path-badge">/it/dev/docs</span>
+                <span class="type-badge">Archivio tecnico</span>
+                <div class="status-indicator">
+                  <span class="status-dot"></span>
+                  <span>5 documenti</span>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <h2 class="project-title">Documenti di architettura</h2>
+                <p class="project-description">
+                  Documentazione di architettura interna su comunicazione BLE, rilevamento cadenza, maree e protocolli Variable Interval.
+                </p>
+
+                <div class="doc-tags">
+                  <span class="doc-tag">Connessione BLE</span>
+                  <span class="doc-tag">Rilevamento cadenza</span>
+                  <span class="doc-tag">Maree</span>
+                  <span class="doc-tag">Variable Interval</span>
+                  <span class="doc-tag">Architettura v4.1</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-featured-action">
+              <a href="/it/dev/docs/" class="btn btn-primary btn-featured" id="btn-open-docs">
+                <span>Apri documenti</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </a>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Education Portal -->
+      <article class="project-card card-featured">
+        <div class="card-content">
+          <div class="card-featured-inner">
+            <div class="card-featured-main">
+              <div class="card-header-compact">
+                <div class="icon-wrap">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                    <path d="M6 12v5c3 3 9 3 12 0v-5" />
+                  </svg>
+                </div>
+                <span class="path-badge">/dev/edu</span>
+                <span class="type-badge">Hub educativo</span>
+                <div class="status-indicator">
+                  <span class="status-dot"></span>
+                  <span>2 progetti</span>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <h2 class="project-title">Portale Educativo</h2>
+                <p class="project-description">
+                  Portale che integra il workshop Space Invaders e il puzzle Hako con editor web, 23 livelli e specifiche su <code>/dev/edu/game/tech-doc</code>.
+                </p>
+
+                <div class="doc-tags">
+                  <a href="/dev/edu/trial-admission/" class="edu-tag">Gioco Workshop</a>
+                  <a href="/dev/edu/game/" class="edu-tag">Hako Edu</a>
+                  <a href="/dev/edu/game/tech-doc.html" class="edu-tag">Specifiche</a>
+                  <span class="doc-tag">Editor Web</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-featured-action">
+              <a href="/dev/edu/" class="btn btn-primary btn-featured" id="btn-open-edu-portal">
+                <span>Apri portale educativo</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </a>
+              <div class="card-edu-quick-links">
+                <a href="/dev/edu/trial-admission/" class="btn-edu-quick">Workshop</a>
+                <a href="/dev/edu/game/" class="btn-edu-quick">Hako</a>
+                <a href="/dev/edu/game/tech-doc.html" class="btn-edu-quick">Specifiche</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Section: Games -->
+      <div class="section-header-block">
+        <div class="section-title-group">
+          <h2 class="section-title-text">Giochi interattivi</h2>
+          <span class="section-count">3 app</span>
+        </div>
+        <p class="section-desc-text">Giochi web e materiali interattivi eseguibili nel browser</p>
+      </div>
+
+      <!-- Crime Avoiding Game -->
+      <article class="project-card">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+            </div>
+            <span class="type-badge">Simulazione</span>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="path-badge">/dev/crime-avoiding-game</span>
+            </div>
+            <h2 class="project-title">Gioco di prevenzione</h2>
+            <p class="project-description">
+              Simulazione interattiva per riconoscere ed evitare truffe online e offerte illecite tramite scelte.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <a href="/dev/crime-avoiding-game/" class="btn btn-primary" id="btn-open-crime-game">
+              <span>Avvia gioco</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Hako Game -->
+      <article class="project-card">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="6" width="20" height="12" rx="2" />
+                <path d="M6 12h4m-2-2v4m7-2h.01m3 0h.01" />
+              </svg>
+            </div>
+            <span class="type-badge">Puzzle</span>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="path-badge">/dev/edu/game</span>
+            </div>
+            <h2 class="project-title">Gioco Hako</h2>
+            <p class="project-description">
+              Puzzle di posizionamento blocchi in 23 livelli collegato al portale educativo.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <a href="/dev/edu/game/" class="btn btn-primary" id="btn-open-game">
+              <span>Avvia gioco</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Trial Admission Game -->
+      <article class="project-card">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="6" width="20" height="12" rx="3" />
+                <path d="M6 12h4M8 10v4M15 13h.01M18 11h.01" />
+              </svg>
+            </div>
+            <span class="type-badge">Workshop</span>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="path-badge">/dev/edu/trial-admission</span>
+            </div>
+            <h2 class="project-title">Gioco Workshop Studenti</h2>
+            <p class="project-description">
+              Workshop Space Invaders in cui gli studenti modificano <code>config.js</code> e <code>style.css</code> per personalizzare il gioco.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <a href="/dev/edu/trial-admission/" class="btn btn-primary" id="btn-open-trial-game">
+              <span>Avvia gioco</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Section: Utilities -->
+      <div class="section-header-block">
+        <div class="section-title-group">
+          <h2 class="section-title-text">Strumenti di sviluppo</h2>
+          <span class="section-count">1 strumento</span>
+        </div>
+        <p class="section-desc-text">Utility web autonome per sviluppo e verifica</p>
+      </div>
+
+      <!-- QR Manual Fixer -->
+      <article class="project-card">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" />
+                <rect x="14" y="3" width="7" height="7" />
+                <rect x="3" y="14" width="7" height="7" />
+                <path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 21h1M21 14h0" />
+              </svg>
+            </div>
+            <span class="type-badge">Utility</span>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="path-badge">/dev/qr-fixer</span>
+            </div>
+            <h2 class="project-title">Ricostruttore QR manuale</h2>
+            <p class="project-description">
+              Ricostruisci manualmente codici QR distorti su una griglia con decodifica in tempo reale ed esportazione PNG.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <a href="/dev/qr-fixer/" class="btn btn-primary" id="btn-open-qr-fixer">
+              <span>Apri strumento</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Section: Campus & Internal Tools -->
+      <div class="section-header-block">
+        <div class="section-title-group">
+          <h2 class="section-title-text">Strumenti interni</h2>
+          <span class="section-count paused">3 in pausa</span>
+        </div>
+        <p class="section-desc-text">Strumenti scolastici e di gestione eventi, attualmente sospesi</p>
+      </div>
+
+      <!-- Statement of Purpose -->
+      <article class="project-card card-paused">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+            </div>
+            <div class="status-indicator paused">
+              <span class="status-dot"></span>
+              <span>In pausa</span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="type-badge">Revisione</span>
+            </div>
+            <h2 class="project-title">Revisione lettera motivazionale</h2>
+            <p class="project-description">
+              Editor con modalità studente e docente per gestire i commenti di revisione.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <button type="button" class="btn btn-primary btn-suspended" id="btn-open-sop">
+              <span>Apri strumento</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Document Review -->
+      <article class="project-card card-paused">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                <path d="M8 7h8m-8 4h8" />
+              </svg>
+            </div>
+            <div class="status-indicator paused">
+              <span class="status-dot"></span>
+              <span>In pausa</span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="type-badge">Saggi</span>
+            </div>
+            <h2 class="project-title">Revisione saggi e tesi</h2>
+            <p class="project-description">
+              Strumento web per strutturare e revisionare elaborati con note dei docenti.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <button type="button" class="btn btn-primary btn-suspended" id="btn-open-doc">
+              <span>Apri strumento</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Festival Counter -->
+      <article class="project-card card-paused">
+        <div class="card-content">
+          <div class="card-header">
+            <div class="icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </div>
+            <div class="status-indicator paused">
+              <span class="status-dot"></span>
+              <span>In pausa</span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="project-meta">
+              <span class="type-badge">Evento</span>
+            </div>
+            <h2 class="project-title">Contatore festival</h2>
+            <p class="project-description">
+              Conteggio in tempo reale di visitatori e incassi con sincronizzazione Cloudflare D1.
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <button type="button" class="btn btn-primary btn-suspended" id="btn-open-count">
+              <span>Apri contatore</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <footer class="dev-footer">
+      <div class="footer-info">
+        <span>Portale Sviluppo RowPilot</span>
+        <span class="footer-separator">•</span>
+        <span>Ambiente di sviluppo e test</span>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const langSwitch = document.getElementById('dev-lang-switch');
+      const langBtn = document.getElementById('dev-lang-btn');
+      if (langSwitch && langBtn) {
+        langBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const open = langSwitch.classList.toggle('open');
+          langBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        document.addEventListener('click', () => {
+          langSwitch.classList.remove('open');
+          langBtn.setAttribute('aria-expanded', 'false');
+        });
+      }
+
+      const toastContainer = document.getElementById('toast-container');
+      let activeToastTimeout = null;
+
+      function showAccessDeniedNotice() {
+        if (!toastContainer) return;
+
+        toastContainer.innerHTML = '';
+        if (activeToastTimeout) {
+          clearTimeout(activeToastTimeout);
+        }
+
+        const toast = document.createElement('div');
+        toast.className = 'toast-notification';
+        toast.innerHTML = `
+          <div class="toast-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+            </svg>
+          </div>
+          <span class="toast-message">L'accesso a questa funzione è stato sospeso dall'amministratore.</span>
+        `;
+
+        toastContainer.appendChild(toast);
+
+        activeToastTimeout = setTimeout(() => {
+          toast.classList.add('hide');
+          setTimeout(() => {
+            if (toast.parentNode === toastContainer) {
+              toastContainer.removeChild(toast);
+            }
+          }, 250);
+        }, 3500);
+      }
+
+      document.querySelectorAll('.btn-suspended').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          btn.classList.add('btn-shake');
+          setTimeout(() => btn.classList.remove('btn-shake'), 350);
+          showAccessDeniedNotice();
+        });
+      });
+    });
+  </script>
+</body>
+
+</html>
