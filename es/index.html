@@ -230,7 +230,10 @@
               <div class="bullet-icon">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                  <path d="M17 2l4 4-4 4"></path>
+                  <path d="M3 6h18"></path>
+                  <path d="M7 22l-4-4 4-4"></path>
+                  <path d="M21 18H3"></path>
                 </svg>
               </div>
               <div>
@@ -243,11 +246,10 @@
               <div class="bullet-icon">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                  <line x1="9" y1="3" x2="9" y2="21"></line>
-                  <line x1="15" y1="3" x2="15" y2="21"></line>
-                  <line x1="3" y1="9" x2="21" y2="9"></line>
-                  <line x1="3" y1="15" x2="21" y2="15"></line>
+                  <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                  <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                  <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                  <rect x="3" y="16" width="7" height="5" rx="1"></rect>
                 </svg>
               </div>
               <div>
@@ -260,9 +262,8 @@
               <div class="bullet-icon">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                  <polyline points="2 17 12 22 22 17"></polyline>
-                  <polyline points="2 12 12 17 22 12"></polyline>
+                  <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+                  <line x1="4" y1="22" x2="4" y2="15"></line>
                 </svg>
               </div>
               <div>
@@ -275,39 +276,6 @@
         </div>
         <div class="manager-feature-visual">
           <div class="manager-feature-visual-grid">
-            <!-- Demostración envío simultáneo -->
-            <div class="visual-card-video">
-              <div class="card-header">
-                <div class="card-header-left">
-                  <span class="dot active-orange"></span>
-                  <span>Vídeo demo: envío simultáneo de menús</span>
-                </div>
-              </div>
-              <div class="video-container">
-                <video src="../pictures/SimultaneousTransmission.MP4" autoplay loop muted playsinline></video>
-              </div>
-              <div class="video-caption">
-                <span>Envía el entrenamiento e inicia la sincronización en todos los ergómetros conectados a la vez</span>
-              </div>
-            </div>
-
-            <!-- Demostración vista de regata -->
-            <div class="visual-card-video">
-              <div class="card-header">
-                <div class="card-header-left">
-                  <span class="dot active-purple"></span>
-                  <span>Vídeo demo: Vista de Regata</span>
-                </div>
-              </div>
-              <div class="video-container">
-                <video src="../pictures/RaceView.MP4" autoplay loop muted playsinline></video>
-              </div>
-              <div class="video-caption">
-                <span>Visualiza la competición mostrando en paralelo la distancia recorrida en una pista virtual</span>
-                <span class="badge-max">Plan MAX o superior</span>
-              </div>
-            </div>
-
             <div class="video-disclaimer">
               * Los vídeos corresponden a pruebas realizadas durante el desarrollo. El comportamiento final puede variar.
             </div>
@@ -316,6 +284,28 @@
       </div>
     </div>
   </section>
+
+  <!-- ── RACE VIEW REVEAL ─────────────────────────────── -->
+  <section class="rv-reveal" id="race-view" aria-label="Vista de Regata">
+    <div class="rv-pin">
+      <div class="rv-stage" id="rv-stage">
+        <div class="rv-video-frame" id="rv-frame">
+          <video src="../pictures/RaceView.MP4" autoplay loop muted playsinline preload="auto"></video>
+          <div class="rv-veil" id="rv-veil"></div>
+        </div>
+        <div class="rv-mask" id="rv-mask" aria-hidden="true">
+          <h2 class="rv-title" id="rv-title">Visualiza<br class="rv-br"> la regata</h2>
+        </div>
+        <div class="rv-caption" id="rv-caption">
+          <span class="sec-label">Vista de Regata</span>
+          <p>Visualiza la competición mostrando en paralelo la distancia recorrida en una pista virtual<span class="badge-max">Plan MAX o superior</span></p>
+          <small>* Los vídeos corresponden a pruebas realizadas durante el desarrollo. El comportamiento final puede variar.</small>
+        </div>
+      </div>
+    </div>
+    <h2 class="rv-sr">Visualiza la regata</h2>
+  </section>
+
 
   <!-- ── PREMIUM ─────────────────────────────── -->
   <section id="premium" class="premium-sec">
@@ -608,6 +598,65 @@
     overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
   </script>
+    <script>
+    (function () {
+      const sec = document.getElementById('race-view');
+      if (!sec) return;
+      const frame = document.getElementById('rv-frame');
+      const mask = document.getElementById('rv-mask');
+      const title = document.getElementById('rv-title');
+      const caption = document.getElementById('rv-caption');
+      const veil = document.getElementById('rv-veil');
+      const video = frame.querySelector('video');
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+      const ease = t => t * t * (3 - 2 * t);
+      let ticking = false;
+
+      function update() {
+        ticking = false;
+        if (reduce.matches) return;
+        const vh = window.innerHeight, vw = window.innerWidth;
+        const rect = sec.getBoundingClientRect();
+        const total = rect.height - vh;
+        const p = clamp(-rect.top / total, 0, 1);
+
+        const t = ease(clamp((p - 0.18) / 0.47, 0, 1));
+        const fw = frame.offsetWidth, fh = frame.offsetHeight;
+        const cover = Math.max(vw / fw, vh / fh) * 1.02;
+        const scale = cover + (1 - cover) * t;
+
+        veil.style.opacity = 1 - ease(clamp((p - 0.05) / 0.13, 0, 1));
+        video.style.opacity = clamp((p - 0.04) / 0.14, 0, 1);
+        frame.style.transform = 'scale(' + scale + ')';
+        frame.style.borderRadius = (28 * t) + 'px';
+        mask.style.setProperty('--t', t);
+        title.style.transform = 'translateY(' + (-t * (vh * 0.75)) + 'px)';
+        title.style.opacity = 1 - clamp((t - 0.6) / 0.4, 0, 1);
+        mask.style.visibility = t >= 1 ? 'hidden' : 'visible';
+
+        const c = ease(clamp((p - 0.7) / 0.2, 0, 1));
+        caption.style.opacity = c;
+        caption.style.transform = 'translateY(' + ((1 - c) * 24) + 'px)';
+      }
+
+      function onScroll() {
+        if (!ticking) { ticking = true; requestAnimationFrame(update); }
+      }
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      if (reduce.matches) sec.classList.add('rv-static');
+      update();
+
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(entries => {
+          entries.forEach(e => { e.isIntersecting ? video.play().catch(() => {}) : video.pause(); });
+        }, { threshold: 0 }).observe(sec);
+      }
+    })();
+  </script>
+  <script src="../js/home-fx.js"></script>
   <script src="../js/lang-dropdown.js"></script>
 </body>
 

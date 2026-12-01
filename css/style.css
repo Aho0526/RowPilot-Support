@@ -1888,6 +1888,9 @@ footer {
     will-change: transform, opacity;
 }
 .rv-br { display: none; }
+html:not([lang="ja"]):not([lang="zh"]):not([lang="ko"]) .rv-title {
+    font-size: min(8.2vw, 8.2rem);
+}
 .rv-caption {
     position: absolute;
     left: 0;
@@ -1973,8 +1976,6 @@ footer {
     background-clip: text;
     animation: shimmer 6s linear infinite;
 }
-.bullet-item .bullet-icon { transition: transform 0.3s var(--ease), background 0.3s, box-shadow 0.3s; }
-.bullet-item:hover .bullet-icon { transform: scale(1.12) rotate(-5deg); background: rgba(77,203,255,0.16); box-shadow: 0 0 22px rgba(77,203,255,0.3); }
 
 /* footer legal disclaimer */
 .footer-disclaimer {
