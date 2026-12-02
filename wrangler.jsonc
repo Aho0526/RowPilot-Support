@@ -24,7 +24,10 @@
       "/zh/teams",
       "/zh/teams/*",
       "/ko/teams",
-      "/ko/teams/*"
+      "/ko/teams/*",
+      "/pictures/*.MP4",
+      "/pictures/*.mp4",
+      "/pictures/*.webm"
     ]
   }
 }
