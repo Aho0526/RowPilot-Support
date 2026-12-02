@@ -4,6 +4,27 @@
   "compatibility_date": "2026-06-21",
   "assets": {
     "directory": ".",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/teams",
+      "/teams/*",
+      "/teams-portal",
+      "/teams-portal/*",
+      "/en/teams",
+      "/en/teams/*",
+      "/de/teams",
+      "/de/teams/*",
+      "/fr/teams",
+      "/fr/teams/*",
+      "/es/teams",
+      "/es/teams/*",
+      "/it/teams",
+      "/it/teams/*",
+      "/zh/teams",
+      "/zh/teams/*",
+      "/ko/teams",
+      "/ko/teams/*"
+    ]
   }
 }

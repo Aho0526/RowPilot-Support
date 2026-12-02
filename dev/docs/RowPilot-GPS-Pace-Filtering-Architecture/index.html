@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="icon" href="../../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GPS Pace Filtering &amp; Turn Protection Architecture — RowPilot Docs</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<div class="layout">
+  <!-- Header -->
+  <header class="top-header">
+    <a href="/" class="header-logo-area">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      RowPilot
+    </a>
+    <span class="header-sep">/</span>
+    <div class="header-breadcrumb">
+      <a href="/dev/">Dev</a>
+      <span class="crumb-sep">/</span>
+      <a href="/dev/docs/">docs</a>
+      <span class="crumb-sep">/</span>
+      <span class="crumb-current">GPS-Pace-Filtering-Architecture</span>
+    </div>
+    <div class="header-spacer"></div>
+    <div id="doc-mode-switch" class="mode-switch" role="group" aria-label="View mode">
+      <button type="button" class="mode-btn active" data-mode="human" aria-pressed="true">Human</button>
+      <button type="button" class="mode-btn" data-mode="ai" aria-pressed="false">AI</button>
+    </div>
+    <a href="https://github.com/Aho0526/RowPilot/blob/main/docs/GPS%20Pace%20Filtering%20Architecture.md" target="_blank" rel="noopener" class="header-github-link">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg>
+      View on GitHub
+    </a>
+  </header>
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-section-label">Navigate</div>
+    <a href="/dev/" class="sidebar-nav-link"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>Dev Portal</a>
+    <a href="/dev/docs/" class="sidebar-nav-link"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>All Documents</a>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">Research Docs</div>
+    <a href="/dev/docs/RowPilot-PM5-BLE-Connection-Overview/" class="sidebar-nav-link"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>PM5 BLE Connection Overview</a>
+    <a href="/dev/docs/RowPilot-PM5-Communication-Architecture-v4.1/" class="sidebar-nav-link"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>Communication Architecture v4.1</a>
+    <a href="/dev/docs/RowPilot-Stroke-Rate-Detection-Architecture/" class="sidebar-nav-link"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Stroke Rate Detection</a>
+    <a href="/dev/docs/RowPilot-Tide-Information-Architecture/" class="sidebar-nav-link"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Tide Information Architecture</a>
+    <a href="/dev/docs/RowPilot-Variable-Interval-Communication-Architecture/" class="sidebar-nav-link"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4m8.49-8.49-2.83 2.83M6.34 6.34 3.51 3.51M20.49 3.51l-2.83 2.83M6.34 17.66l-2.83 2.83"/></svg>Variable Interval Comm.</a>
+    <a href="/dev/docs/RowPilot-GPS-Pace-Filtering-Architecture/" class="sidebar-nav-link active"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>GPS Pace Filtering</a>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">On This Page</div>
+    <a href="#problem-statement" class="sidebar-nav-link" style="font-size:0.82rem">1. Problem Statement &amp; Physics</a>
+    <a href="#sensor-configuration" class="sidebar-nav-link" style="font-size:0.82rem">2. Sensor &amp; Location Config</a>
+    <a href="#speed-validation" class="sidebar-nav-link" style="font-size:0.82rem">3. Multi-Stage Validation</a>
+    <a href="#turn-detection" class="sidebar-nav-link" style="font-size:0.82rem">4. Turn Detection &amp; Recovery</a>
+    <a href="#staleness-guarantee" class="sidebar-nav-link" style="font-size:0.82rem">5. Staleness &amp; Non-Stopping</a>
+    <a href="#system-summary" class="sidebar-nav-link" style="font-size:0.82rem">6. System Summary</a>
+    <a href="#privacy-hardware" class="sidebar-nav-link" style="font-size:0.82rem">7. Privacy &amp; Hardware</a>
+  </nav>
+
+  <!-- Content -->
+  <main class="content-area">
+    <div class="doc-wrapper">
+      <div class="doc-header">
+        <div class="doc-chips">
+          <span class="chip chip-tide">CoreLocation</span>
+          <span class="chip chip-algo">CoreMotion Fusion</span>
+          <span class="chip chip-protocol">1 Hz Velocity</span>
+          <span class="chip chip-doc">Turn Protection</span>
+        </div>
+        <h1 class="doc-title">RowPilot GPS Pace Filtering &amp; Turn Protection Architecture</h1>
+        <p class="doc-overview">
+          RowPilot computes real-time 500m pace and distance in RowMode using the iPhone's built-in GPS (<code>CLLocationManager</code>) fused with 3-axis gyroscope and gravity data (<code>CMMotionManager</code>). By decoupling continuous 1 Hz speed estimation from distance accumulation and fusing vertical-axis yaw rate for immediate turn detection, RowPilot eliminates implausible post-turn pace spikes and recovers cleanly without ever automatically stopping or pausing an active session.
+        </p>
+        <div class="doc-meta">
+          <span class="doc-meta-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Source: docs/GPS Pace Filtering Architecture.md
+          </span>
+          <span class="doc-meta-item">Version: 1.0</span>
+          <span class="doc-meta-item">Author: Kaito Nakahira / Antigravity AI</span>
+          <span class="doc-meta-item">Date: 2026-12-02</span>
+        </div>
+      </div>
+
+      <div class="toc-box">
+        <div class="toc-title">Table of Contents</div>
+        <ol class="toc-list">
+          <li><a href="#problem-statement">1. Problem Statement &amp; Rowing Physics</a></li>
+          <li><a href="#sensor-configuration">2. Sensor &amp; Location Configuration</a></li>
+          <li><a href="#speed-validation">3. Multi-Stage Speed Validation (<code>PaceSpeedFilter</code>)</a></li>
+          <li><a href="#turn-detection">4. Turn Detection &amp; Clean Post-Turn Recovery</a></li>
+          <li><a href="#staleness-guarantee">5. Staleness Protection, Pace Formatting &amp; Non-Stopping Guarantee</a></li>
+          <li><a href="#system-summary">6. System Summary</a></li>
+          <li><a href="#privacy-hardware">7. Privacy &amp; Hardware Requirements</a></li>
+        </ol>
+      </div>
+
+      <div class="doc-body">
+        <!-- 1. Problem Statement & Rowing Physics -->
+        <h2 id="problem-statement">1. Problem Statement &amp; Rowing Physics</h2>
+
+        <h3>Why Unfiltered GPS Fails During Turns</h3>
+        <ol>
+          <li><strong>Extreme Low-Speed Divergence</strong>: When a shell pivots in place, boat speed drops near zero while GPS Doppler noise yields small positive residuals (<code>0.05&ndash;0.5 m/s</code>), converting to <code>16:40&ndash;166:40 /500m</code>. Conversely, transient position jumps create unrealistic spikes (<code>0:20 /500m</code>).</li>
+          <li><strong><code>distanceFilter</code> Update Stalls</strong>: With a distance-based filter (e.g., <code>5 m</code>), a slow or turning boat does not emit location updates until it translates linearly by <code>5 m</code>, freezing the last corrupted pace on screen for up to 10+ seconds.</li>
+          <li><strong>Post-Turn Kalman Lag &amp; EMA Drag</strong>: After a 180-degree reversal, iOS's internal velocity estimator takes 1&ndash;3 seconds to re-converge along the new heading. Feeding those noisy transitional values into an exponential moving average (EMA) drags down the displayed pace after straight rowing resumes.</li>
+        </ol>
+
+        <hr>
+
+        <!-- 2. Sensor & Location Configuration -->
+        <h2 id="sensor-configuration">2. Sensor &amp; Location Configuration</h2>
+
+        <h3>Continuous Velocity vs. Throttled Distance Pipelines</h3>
+        <p>During active RowMode tracking (<code>LocationManager.isTracking == true</code>), RowPilot separates speed calculation from distance and track recording:</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Pipeline</th><th>Purpose</th><th>Update Strategy</th><th>Minimum Threshold</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Velocity Pipeline</strong></td><td>Real-time 500m Pace</td><td>Continuous 1 Hz (<code>kCLLocationAccuracyBestForNavigation</code>, <code>kCLDistanceFilterNone</code>, <code>.fitness</code>)</td><td>4.0 s staleness timeout</td></tr>
+              <tr><td><strong>Distance / Route Pipeline</strong></td><td><code>totalDistance</code> &amp; <code>routePoints</code></td><td>Distance-anchored thinning</td><td><code>5.0 m</code> straight / <code>max(10.0, horizontalAccuracy)</code> during turns or stops</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ul>
+          <li><strong>Idle Power Saving</strong>: Outside active workouts (<code>isTracking == false</code>), <code>LocationManager</code> reverts to <code>kCLLocationAccuracyHundredMeters</code>, <code>distanceFilter = 500</code>, and <code>activityType = .other</code>.</li>
+          <li><strong>Tide / Weather Protection</strong>: <code>previousLocation</code> only updates on initial fix or valid distance-anchor advances (not at 1 Hz), and <code>TideManager.findNearestStation</code> skips re-sorting the 239 stations within 500 m of the prior lookup.</li>
+        </ul>
+
+        <h3>Orientation-Independent Yaw Rate Extraction</h3>
+        <p><code>MotionManager</code> reuses its existing 50 Hz <code>CMDeviceMotion</code> stream (no additional sensor power overhead) to project the 3-axis angular velocity <code>rotationRate</code> onto the normalized <code>gravity</code> vector:</p>
+
+        <pre><code>|g| = sqrt(gx² + gy² + gz²)
+yawRate_rad = (rx·gx + ry·gy + rz·gz) / |g|
+yawRate_deg = yawRate_rad × (180 / π)</code></pre>
+
+        <ul>
+          <li>Because the projection uses the gravity unit vector, horizontal-plane turn detection works regardless of how the phone is mounted or tilted in the boat.</li>
+          <li>Samples are averaged in batches of <strong>5</strong> (downsampled from <strong>50 Hz &rarr; 10 Hz</strong>) and delivered via a non-<code>@Published</code> callback (<code>onYawRateUpdated</code>) so SwiftUI views do not re-render at sensor rate.</li>
+        </ul>
+
+        <hr>
+
+        <!-- 3. Multi-Stage Speed Validation -->
+        <h2 id="speed-validation">3. Multi-Stage Speed Validation (<code>PaceSpeedFilter</code>)</h2>
+        <p>Each incoming GPS fix is evaluated chronologically before updating displayed speed:</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Stage</th><th>Condition / Rule</th><th>Action on Failure</th></tr></thead>
+            <tbody>
+              <tr><td><strong>1. Timestamp &amp; Validity</strong></td><td><code>abs(age) &lt; 10 s</code>, <code>horizontalAccuracy &gt;= 0</code></td><td>Ignore fix (<code>currentGPSAccuracy = nil</code>); keep session running</td></tr>
+              <tr><td><strong>2. Horizontal Accuracy</strong></td><td><code>horizontalAccuracy &lt;= 20.0 m</code></td><td>Reject speed update; preserve previous valid speed</td></tr>
+              <tr><td><strong>3. Plausible Speed Bounds</strong></td><td><code>0 &lt;= speedMps &lt;= 9.0 m/s</code> (&approx; <code>0:55 /500m</code>)</td><td>Reject speed spike; preserve previous valid speed</td></tr>
+              <tr><td><strong>4. Speed Accuracy</strong></td><td><code>speedAccuracyMps &lt;= 2.5 m/s</code> (if <code>&lt; 0</code>, coordinate-implied speed over <code>0.4&ndash;3.5 s</code> must match within <code>max(1.0, speedMps × 0.25)</code>)</td><td>Reject unreliable velocity</td></tr>
+              <tr><td><strong>5. Coordinate Cross-Check</strong></td><td>When <code>speedMps &gt; 2.0 m/s</code> and <code>0.4 &lt;= dt &lt;= 3.5 s</code>, <code>|speedMps - impliedSpeed| &lt;= max(2.5, speedMps × 0.6)</code></td><td>Reject Doppler divergence</td></tr>
+              <tr><td><strong>6. Acceleration Spike Guard</strong></td><td>Steady-state <code>|Δv| / Δt &lt;= 3.5 m/s²</code> (unless confirmed by 2 consecutive consistent samples within <code>1.0 m/s</code>)</td><td>Hold previous speed for 1 sample</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Low-Speed Cutoff &amp; EMA Smoothing</h3>
+        <ul>
+          <li><strong>Low-Speed Cutoff</strong>: Speeds below <code>minDisplaySpeedMps = 500.0 / 599.0</code> (<code>&approx; 0.835 m/s</code>, slower than <code>9:59 /500m</code>) reset <code>smoothedSpeedMps</code> to <code>nil</code> and output <code>0.0 m/s</code> (<code>--:--</code>).</li>
+          <li><strong>Steady-State EMA</strong>: Valid straight-line speeds are smoothed with <code>α = 0.4</code> (<code>v_smoothed = 0.4 · v_raw + 0.6 · v_prev</code>) to dampen intra-stroke velocity oscillation while keeping response crisp.</li>
+        </ul>
+
+        <hr>
+
+        <!-- 4. Turn Detection & Clean Post-Turn Recovery -->
+        <h2 id="turn-detection">4. Turn Detection &amp; Clean Post-Turn Recovery</h2>
+
+        <h3>Gyroscope Vertical-Axis Turn Detector</h3>
+        <ol>
+          <li><strong>Deadzone</strong>: <code>|yawRate| &lt; 3.0 °/s</code> is zeroed to reject stationary sensor bias.</li>
+          <li><strong>1st-Order Low-Pass Filter</strong>: <code>τ = 0.5 s</code>, <code>α = dt / (τ + dt)</code> suppresses wave slap and seat-slam transients.</li>
+          <li><strong>Turn Entry</strong>: Filtered <code>|yawRate| &gt;= 15.0 °/s</code> sustained for <code>&gt;= 0.5 s</code>, <strong>OR</strong> net signed yaw integration over a <code>4.0 s</code> sliding window <code>&gt;= 45.0°</code>.</li>
+          <li><strong>Gentle River Curve Rejection</strong>: A typical rowing shell rounding a <code>30&ndash;50 m</code> river bend at <code>4.0 m/s</code> experiences <code>4.6&ndash;7.6 °/s</code> (<code>~18&ndash;30°</code> over 4 s), remaining well below both thresholds so pace stays visible.</li>
+          <li><strong>Turn Exit</strong>: Filtered <code>|yawRate| &lt; 6.0 °/s</code> sustained for <code>&gt;= 1.2 s</code> clears <code>isGyroTurning</code> and resets the yaw history window.</li>
+        </ol>
+
+        <h3>GPS Course Backup &amp; Gyro-Bias Override</h3>
+        <ul>
+          <li><strong>Course Backup</strong>: For devices or states without gyro excitation, valid GPS courses (<code>0 &lt;= course &lt; 360</code>, <code>courseAccuracy &lt; 0 || &lt;= 30°</code>, <code>speed &gt;= minDisplaySpeedMps</code>) trigger <code>isGpsTurning</code> if course rate <code>&gt;= 15.0 °/s</code> at speeds <code>&lt; 2.5 m/s</code>, or cumulative signed heading change over <code>4.0 s &gt;= 60.0°</code>.</li>
+          <li><strong>Anti-Stuck Gyro Override</strong>: If <code>isGyroTurning</code> remains active while GPS reports steady speed <code>&gt;= 2.5 m/s</code> and heading change <code>&lt; 12.0°</code> continuously for <code>&gt;= 3.0 s</code>, <code>isGyroTurning</code> is overridden (<code>isGyroOverrideActive = true</code>) until speed drops or heading changes.</li>
+        </ul>
+
+        <h3>Clean Post-Turn Seeding (No EMA Drag)</h3>
+        <ul>
+          <li>On turn entry, <code>smoothedSpeedMps</code> is cleared to <code>nil</code>, displayed pace becomes <code>--:--</code>, and <code>awaitingPostTurnRecovery</code> is armed. Both pre-turn and exit GPS heading histories are flushed so a 180-degree reversal cannot falsely re-trigger turn detection.</li>
+          <li>After exiting the turn, noisy transitional samples are held back until the <strong>first clean sample</strong> satisfies <code>speedAccuracyMps</code> in <code>0...1.5 m/s</code> (or coordinate-implied speed matches within <code>1.0 m/s</code>) <strong>AND</strong> course change <code>&lt; 20.0°</code>.</li>
+          <li>That first clean sample <strong>directly seeds</strong> <code>smoothedSpeedMps = sample.speedMps</code>, eliminating drag from turn-phase speeds.</li>
+          <li><strong>Recovery Timeout Failsafe</strong>: If no strictly high-accuracy sample arrives within <code>3.0 s</code> of turn exit, <code>awaitingPostTurnRecovery</code> expires and seeds on the next valid sample so pace display never deadlocks at <code>--:--</code>.</li>
+        </ul>
+
+        <hr>
+
+        <!-- 5. Staleness Protection, Pace Formatting & Non-Stopping Guarantee -->
+        <h2 id="staleness-guarantee">5. Staleness Protection, Pace Formatting &amp; Non-Stopping Guarantee</h2>
+
+        <h3>4-Second Staleness Timer</h3>
+        <p>While <code>LocationManager.isTracking == true</code>, a 1.0-second <code>RunLoop.main</code> <code>.common</code>-mode timer calls <code>paceSpeedFilter.checkStaleness(at:)</code>. If <code>&gt;= 4.0 s</code> elapse without an accepted speed update (e.g., passing under a bridge or stopping), <code>smoothedSpeedMps</code> clears and <code>currentSpeed</code> resets to <code>0.0</code> (<code>--:--</code>).</p>
+
+        <h3>Shared Bounds Guard (<code>PaceFormatter</code>)</h3>
+        <p>Both <code>PortraitView</code> and <code>LandscapeView</code> format instantaneous and average pace through <code>PaceFormatter</code>:</p>
+        <ul>
+          <li>Valid displayed 500m pace range: <strong><code>0:50</code> (<code>50.0 s</code>) to <code>9:59</code> (<code>599.0 s</code>)</strong>. Out-of-range, <code>NaN</code>, or infinite values render <code>--:--</code>.</li>
+          <li>Average pace requires <code>distanceMeters &gt;= 10.0 m</code> and <code>elapsedTime &gt; 0</code> before displaying a numeric value.</li>
+        </ul>
+
+        <h3>Non-Stopping Session Guarantee</h3>
+        <p>RowPilot strictly avoids automatic workout pause or termination on GPS anomalies. Poor accuracy, lost fixes, speed spikes, turns, and staleness timeouts only gate pace display and distance increments; <code>AppViewModel.isSessionActive</code>, <code>AppViewModel.isRecording</code>, <code>elapsedTime</code>, and <code>LocationManager.isTracking</code> continue uninterrupted until the user explicitly taps Pause or Stop.</p>
+
+        <hr>
+
+        <!-- 6. System Summary -->
+        <h2 id="system-summary">6. System Summary</h2>
+        <div class="mermaid-wrap" style="padding: 24px; background: rgba(0,0,0,0.3); border-radius: 12px; margin: 20px 0; border: 1px solid var(--border);">
+          <pre style="background:none;border:none;padding:0;color:var(--text-1);font-family:var(--font-mono);font-size:0.85rem;line-height:1.6;">
+CMDeviceMotion (50 Hz)                         CLLocationManager (1 Hz, .bestForNavigation, .fitness)
+  rotationRate · gravity/|gravity|               speed, speedAccuracy, horizontalAccuracy, course
+        │                                                  │
+        ▼ (5-sample avg → 10 Hz)                           ▼
+  Vertical Yaw Rate (deg/s)                   Multi-Stage Validation (accuracy, bounds, Doppler/pos check)
+        │                                                  │
+        └──────────────┬───────────────────────────────────┘
+                       ▼
+                 Turn Detector (Gyro LPF ≥15°/s or ≥45°/4s | GPS Course Backup)
+                       │
+         ┌─────────────┴─────────────┐
+         │ Turning                   │ Straight
+         ▼                           ▼
+  Clear EMA buffer            Post-turn? ──Yes──► Wait clean sample (acc ≤1.5 m/s or pos match, ≤3s failsafe)
+  Output 0.0 (--:--)                 │                     │
+                                     No                    ▼
+                                     │              Direct Seed (no drag)
+                                     ▼                     │
+                            Steady EMA (α=0.4) ◄───────────┘
+                                     │
+         4.0 s Staleness Timer ──────┤
+                                     ▼
+                         PaceFormatter (0:50 – 9:59) ──► PortraitView / LandscapeView
+
+  [Independent Distance Pipeline] 5m straight / max(10m, acc) turning → totalDistance &amp; routePoints</pre>
+        </div>
+
+        <hr>
+
+        <!-- 7. Privacy & Hardware Requirements -->
+        <h2 id="privacy-hardware">7. Privacy &amp; Hardware Requirements</h2>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Item</th><th>Detail</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Hardware Required</strong></td><td>iPhone built-in GPS &amp; gyroscope/accelerometer (<code>CoreLocation</code> + <code>CoreMotion</code>)</td></tr>
+              <tr><td><strong>External Sensor</strong></td><td>Not required</td></tr>
+              <tr><td><strong>Network Connection</strong></td><td>Not required for pace filtering or turn detection</td></tr>
+              <tr><td><strong>Session Continuity</strong></td><td>GPS errors or turns never stop or pause active workout recording</td></tr>
+              <tr><td><strong>Data Processing</strong></td><td>All filtering and turn detection run strictly on-device</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Document Metadata Footer -->
+        <div class="doc-meta-footer" style="margin-top: 40px; padding: 20px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 12px; font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-2);">
+          <div><strong>Version:</strong> 1.0</div>
+          <div><strong>Author:</strong> Kaito Nakahira / Antigravity AI</div>
+          <div><strong>Date:</strong> 2026-12-02</div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <nav class="page-nav" aria-label="Document navigation">
+          <a href="/dev/docs/RowPilot-Variable-Interval-Communication-Architecture/" class="page-nav-btn prev">
+            <span class="page-nav-label">&larr; Previous</span>
+            <span class="page-nav-title">Variable Interval Communication Architecture</span>
+          </a>
+          <span></span>
+        </nav>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../docs-mode.js"></script>
+</body>
+</html>

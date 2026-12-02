@@ -50,6 +50,7 @@
     <a href="/dev/docs/RowPilot-Stroke-Rate-Detection-Architecture/" class="sidebar-nav-link active"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Stroke Rate Detection</a>
     <a href="/dev/docs/RowPilot-Tide-Information-Architecture/" class="sidebar-nav-link"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Tide Information Architecture</a>
     <a href="/dev/docs/RowPilot-Variable-Interval-Communication-Architecture/" class="sidebar-nav-link"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4m8.49-8.49-2.83 2.83M6.34 6.34 3.51 3.51M20.49 3.51l-2.83 2.83M6.34 17.66l-2.83 2.83"/></svg>Variable Interval Comm.</a>
+    <a href="/dev/docs/RowPilot-GPS-Pace-Filtering-Architecture/" class="sidebar-nav-link"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>GPS Pace Filtering</a>
     <div class="sidebar-divider"></div>
     <div class="sidebar-section-label">On This Page</div>
     <a href="#physical-principle" class="sidebar-nav-link" style="font-size:0.82rem">1. Physical Principle</a>
@@ -81,9 +82,9 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             Source: docs/Stroke Rate Detection Architecture.md
           </span>
-          <span class="doc-meta-item">Version: 1.1</span>
+          <span class="doc-meta-item">Version: 1.2</span>
           <span class="doc-meta-item">Author: Kaito Nakahira / Antigravity AI</span>
-          <span class="doc-meta-item">Date: 2026-11-24</span>
+          <span class="doc-meta-item">Date: 2026-12-02</span>
         </div>
       </div>
 
@@ -136,7 +137,12 @@
         <p>RowPilot uses Apple's <code>CMMotionManager</code> with device motion updates (gravity-corrected acceleration) rather than raw accelerometer data.</p>
         <ul>
           <li><strong>Sampling Rate</strong>: <strong>50 Hz</strong> (20ms interval)</li>
-          <li><strong>Data Type</strong>: <code>userAcceleration</code> &mdash; linear acceleration with 1G gravity mathematically removed.</li>
+          <li><strong>Data Types</strong>:
+            <ul>
+              <li><code>userAcceleration</code> &mdash; linear acceleration with 1G gravity mathematically removed (used for stroke detection).</li>
+              <li><code>rotationRate</code> &amp; <code>gravity</code> &mdash; shared from the same 50 Hz stream to compute vertical-axis yaw angular velocity <code>(rotationRate &middot; gravity) / |gravity|</code>, downsampled to <strong>10 Hz</strong> (5-sample average) and forwarded to <code>LocationManager</code> / <code>PaceSpeedFilter</code> via the non-<code>@Published</code> <code>onYawRateUpdated</code> callback for turn detection without extra sensor overhead.</li>
+            </ul>
+          </li>
         </ul>
 
         <hr>
@@ -330,9 +336,9 @@ CMDeviceMotion (50 Hz, userAcceleration)
 
         <!-- Document Metadata Footer -->
         <div class="doc-meta-footer" style="margin-top: 40px; padding: 20px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 12px; font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-2);">
-          <div><strong>Version:</strong> 1.1</div>
+          <div><strong>Version:</strong> 1.2</div>
           <div><strong>Author:</strong> Kaito Nakahira / Antigravity AI</div>
-          <div><strong>Date:</strong> 2026-11-24</div>
+          <div><strong>Date:</strong> 2026-12-02</div>
         </div>
 
         <!-- Navigation Buttons -->
