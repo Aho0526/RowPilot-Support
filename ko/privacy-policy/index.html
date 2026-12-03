@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>개인정보처리방침 — RowPilot</title>
-    <meta name="description" content="RowPilot 개인정보처리방침. 위치 정보, Bluetooth, 클라우드 동기화, 결제 처리 등 앱이 다루는 모든 데이터와 보호 방침을 상세히 설명합니다.">
+    <meta name="description" content="RowPilot 개인정보처리방침. 위치 정보, Bluetooth, NFC, 클라우드 동기화, 웹 팀 포털, 외부 API 연동 및 결제 처리 등 데이터 보호 방침을 안내합니다.">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
   <link rel="canonical" href="https://rowpilot.jp/ko/privacy-policy/">
@@ -74,23 +74,23 @@
 
     <div class="policy-wrap" style="animation: fadeUp 0.7s both;">
         <div class="policy-hero">
-            <div class="policy-badge">개인정보처리방침</div>
+            <div class="policy-badge">Privacy Policy</div>
             <h1>개인정보처리방침</h1>
             <p class="policy-lead">
-                RowPilot은 데이터 처리 방식을 단순하고 투명하게 유지하는 것을 기본 원칙으로 설계되었습니다. 이 페이지에서는 앱이 사용하는 권한, 데이터의 종류, 저장 위치 및 제3자 제공 방침에 대해 설명합니다.</p>
-            <p class="policy-updated">최종 업데이트일: 2026년 6월 28일</p>
+                RowPilot은 데이터를 단순하고 투명하게 다루도록 설계되었습니다. 본 페이지에서는 앱과 웹 팀 포털이 사용하는 권한, 데이터 종류, 저장 위치, 외부 서비스 연동 및 삭제 방법을 안내합니다.</p>
+            <p class="policy-updated">최종 업데이트일: 2026년 12월 3일</p>
         </div>
 
         <nav class="policy-toc">
             <p class="policy-toc-title">목차</p>
             <ol>
                 <li><a href="#section-1">개발자의 데이터 접근에 대하여</a></li>
-                <li><a href="#section-2">요청하는 권한과 이용 목적</a></li>
+                <li><a href="#section-2">수집·이용하는 권한과 목적</a></li>
                 <li><a href="#section-3">데이터의 저장 위치 및 관리</a></li>
                 <li><a href="#section-4">사용자 간 데이터 공유</a></li>
-                <li><a href="#section-5">팀 요금제의 서버 동기화</a></li>
+                <li><a href="#section-5">팀 요금제 서버 동기화 및 웹 포털</a></li>
                 <li><a href="#section-6">구매 및 결제 처리에 대하여</a></li>
-                <li><a href="#section-7">제3자 서비스 연동</a></li>
+                <li><a href="#section-7">제3자 서비스 및 외부 API 연동</a></li>
                 <li><a href="#section-8">본 방침의 변경에 대하여</a></li>
                 <li><a href="#section-9">준거법 및 관할</a></li>
                 <li><a href="#section-10">문의 및 투명성 확보</a></li>
@@ -100,314 +100,131 @@
         <div class="policy-content">
 
             <h2 id="section-1">1. 개발자의 데이터 접근에 대하여</h2>
-            <p>RowPilot은 온디바이스 처리를 기본 설계로 하며, 사용자의 훈련 데이터와 설정 등은 기기 내부 또는 사용자 본인의 클라우드 영역에서 관리됩니다.</p>
-            <p>훈련 기록, 위치 정보, 설정 정보, 연락처는 기기 내부(로컬 저장소) 보관을 기본으로 합니다. 팀 동기화 기능을 제외하고 개발자가 열람할 수 있는 서버로 데이터를 자동 전송하지 않습니다.</p>
+            <p>RowPilot은 온디바이스 처리를 기본 설계로 하며, 개인 훈련 데이터와 설정은 기기 내 또는 사용자 본인의 iCloud 영역에서 관리됩니다.</p>
+            <p>팀 동기화, 문의 전송, 기상·조류 데이터 조회 등 본 방침에 명시된 기능을 제외하고 개발자가 열람할 수 있는 서버로 자동 전송하지 않습니다.</p>
             <div class="policy-callout policy-callout-green">
-                <span class="policy-callout-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                        class="feather feather-lock">
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                    </svg>
-                </span>
-                <span>RowPilot의 소스코드는 오픈소스로 GitHub에 공개되어 있어 구현의 투명성을 보장합니다.</span>
+                <span class="policy-callout-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-lock"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
+                <span>RowPilot의 소스 코드는 투명성과 보안 검증을 위해 GitHub에 공개되어 있습니다(열람·참조 전용 라이선스).</span>
             </div>
 
-            <h2 id="section-2">2. 요청하는 권한과 이용 목적</h2>
-            <p>RowPilot은 다음 권한을 iOS에 요청합니다. 각각의 권한은 명시된 목적 이외에는 사용되지 않습니다.</p>
+            <h2 id="section-2">2. 수집·이용하는 권한과 목적</h2>
+            <p>RowPilot은 명시된 목적에 한하여 다음 권한과 정보를 사용합니다.</p>
 
             <div class="policy-permission-list">
                 <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-map-pin">
-                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                                <circle cx="12" cy="10" r="3"></circle>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>위치 정보 (GPS)</strong>
-                        </div>
-                    </div>
-                    <p>RowMode에서의 속도 산출·이동 궤적 기록 및 SOS 기능에서의 긴급 메시지 작성에 사용합니다. GPS 좌표는 훈련 세션 중에만 수집되며 백그라운드에서 상시 추적하지 않습니다.</p>
+                    <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-map-pin"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></span><div><strong>위치 정보(GPS)</strong></div></div>
+                    <p>RowMode 속도 산출 및 경로 기록(운동 측정 중 백그라운드 업데이트 포함), 가장 가까운 조류 관측소 및 현재 지명 표시, 날씨 예보 조회, SOS 메시지 작성, 문의 시 선택적 첨부에 사용합니다.</p>
                     <ul>
-                        <li>수집 시점: RowMode 훈련 세션 중에만 수집</li>
-                        <li>저장 위치: 기기 내부</li>
-                        <li>SOS 전송 시: SMS를 통해 사전에 설정한 긴급 연락처로 직접 전송</li>
+                        <li>수집 시점: RowMode 측정 중 고정밀 경로 기록, 조류·날씨 확인 시 저전력 현재 위치 확인</li>
+                        <li>저장·전송 대상: 개인 이용 시 기기 및 개인 iCloud / 날씨 조회 시 Open-Meteo API로 위도·경도 전송 / 팀 동기화 시 간추려진 경로를 Cloudflare D1에 저장</li>
+                        <li>SOS 발신 시: 사전 등록된 긴급 연락처로 SMS 직접 전송</li>
                     </ul>
                 </div>
 
                 <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-bluetooth">
-                                <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>Bluetooth</strong>
-                        </div>
-                    </div>
-                    <p>Concept2 PM5 에르고미터와의 무선 연결에 사용합니다. 통신은 사용자의 iPhone과 PM5 기기 사이에서만 완결됩니다.</p>
+                    <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-bluetooth"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline></svg></span><div><strong>Bluetooth</strong></div></div>
+                    <p>Concept2 PM5 에르고미터 및 표준 BLE 심박 센서(Heart Rate Service 0x180D)와의 무선 연결에 사용하며 기기와 장치 간 직접 통신합니다.</p>
                     <ul>
-                        <li>연결 대상: Concept2 PM5 전용</li>
-                        <li>수집 데이터: 거리, 시간, 스트로크 레이트, 페이스 등 훈련 수치</li>
+                        <li>연결 대상: Concept2 PM5 및 호환 BLE 심박 센서</li>
+                        <li>수집 데이터: 거리, 시간, 스트로크 레이트, 페이스, 파워, 심박수 등</li>
                     </ul>
                 </div>
 
                 <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-activity">
-                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>모션 및 피트니스 센서</strong>
-                        </div>
-                    </div>
-                    <p>RowMode에서의 스트로크 레이트 감지에 사용합니다. 센서 데이터는 계측 처리에만 이용됩니다.</p>
-                    <ul>
-                        <li>수집 시점: RowMode 훈련 세션 중에만 수집</li>
-                    </ul>
+                    <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-smartphone"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></span><div><strong>NFC</strong></div></div>
+                    <p>호환 Concept2 PM5 모니터와의 근접 원터치 연결 보조 용도로만 사용합니다.</p>
                 </div>
 
                 <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-cloud">
-                                <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>클라우드 동기화</strong>
-                        </div>
-                    </div>
-                    <p>Team 이상 요금제에서 팀이 생성되고 해당 팀에 가입한 사용자가 팀 동기화를 활성화한 경우, 팀의 훈련 수치 데이터가 개발자가 관리하는 외부 서버(Cloudflare D1)에 저장됩니다. 저장되는 데이터에 대한 자세한 내용은 제5절을 참조해 주세요.</p>
-                    <ul>
-                        <li>대상 사용자: Team·MAX 요금제의 팀에 소속된 사용자</li>
-                        <li>저장 내용: 훈련 수치 통계 및 앱 내 사용자 ID</li>
-                    </ul>
+                    <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-activity"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></span><div><strong>모션 및 피트니스 센서</strong></div></div>
+                    <p>RowMode 활성 세션 중 스트로크 레이트(SPM) 및 선회 상태 감지를 위해 기기 내에서만 처리합니다.</p>
                 </div>
 
                 <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-alert-triangle">
-                                <path
-                                    d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z">
-                                </path>
-                                <line x1="12" y1="9" x2="12" y2="13"></line>
-                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>SOS 연락처</strong>
-                        </div>
-                    </div>
-                    <p>사용자가 수동으로 등록한 긴급 연락처(전화번호·사용자 이름)는 기기 내부에 저장됩니다. SOS 메시지 전송에는 메시지 앱(SMS/MMS)을 사용합니다.</p>
+                    <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-shield"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></span><div><strong>Face ID / 생체 인증</strong></div></div>
+                    <p>StoreKit 인앱 구독 결제 확인 시 OS 인증으로 요구될 수 있으며 생체 정보는 OS 내에서만 처리되어 개발자가 접근하지 않습니다.</p>
+                </div>
+
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-cloud"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg></span><div><strong>클라우드 동기화(팀 기능)</strong></div></div>
+                    <p>Team 이상 요금제에서 팀 동기화를 활성화하면 Cloudflare D1 서버에 저장됩니다. 자세한 내용은 제5절을 참조하세요.</p>
+                </div>
+
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-alert-triangle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span><div><strong>SOS 연락처 및 문의 정보</strong></div></div>
+                    <p>긴급 연락처는 기기 내에 저장되고 SOS는 메시지 앱(SMS/MMS)으로 전송됩니다. 앱 내 문의 양식 이용 시 문의 내용, 선택적 이메일, 구독 플랜 및 사용자가 켠 경우에만 현재 좌표가 전송됩니다.</p>
                 </div>
             </div>
 
             <h2 id="section-3">3. 데이터의 저장 위치 및 관리</h2>
-            <p>RowPilot이 다루는 데이터의 저장 위치는 다음과 같습니다:</p>
             <div class="policy-table-wrap">
                 <table class="policy-table">
-                    <thead>
-                        <tr>
-                            <th>데이터 종류</th>
-                            <th>저장 위치</th>
-                            <th>개발자 접근</th>
-                        </tr>
-                    </thead>
+                    <thead><tr><th>데이터 종류</th><th>저장 위치</th><th>개발자 접근</th></tr></thead>
                     <tbody>
-                        <tr>
-                            <td>훈련 기록 (수상)</td>
-                            <td>기기 내부 / 개인 iCloud</td>
-                            <td class="td-no">불가</td>
-                        </tr>
-                        <tr>
-                            <td>훈련 기록 (에르고미터)</td>
-                            <td>기기 내부 / 개인 iCloud</td>
-                            <td class="td-no">불가</td>
-                        </tr>
-                        <tr>
-                            <td>GPS 궤적·위치 좌표</td>
-                            <td>기기 내부 / 개인 iCloud</td>
-                            <td class="td-no">불가</td>
-                        </tr>
-                        <tr>
-                            <td>SOS 연락처</td>
-                            <td>기기 내부</td>
-                            <td class="td-no">불가</td>
-                        </tr>
-                        <tr>
-                            <td>앱 설정</td>
-                            <td>기기 내부 / 개인 iCloud</td>
-                            <td class="td-no">불가</td>
-                        </tr>
-                        <tr>
-                            <td>팀 관리 데이터 (Team 이상)</td>
-                            <td>Cloudflare D1 (수치만)</td>
-                            <td class="td-partial">수치만※</td>
-                        </tr>
+                        <tr><td>훈련 기록(수상 및 에르고)</td><td>기기 내 / 개인 iCloud</td><td class="td-no">불가</td></tr>
+                        <tr><td>GPS 경로·좌표(개인 이용)</td><td>기기 내 / 개인 iCloud</td><td class="td-no">불가</td></tr>
+                        <tr><td>SOS 연락처 및 Bluetooth 설정</td><td>기기 내</td><td class="td-no">불가</td></tr>
+                        <tr><td>앱 설정</td><td>기기 내 / 개인 iCloud</td><td class="td-no">불가</td></tr>
+                        <tr><td>팀 관리·공유 데이터(Team 이상)</td><td>Cloudflare D1</td><td class="td-partial">운영·유지보수 목적*</td></tr>
+                        <tr><td>문의 접수 데이터</td><td>Google Apps Script 경유 개발자 관리 영역</td><td class="td-partial">문의 응대 목적만 가능</td></tr>
                     </tbody>
                 </table>
             </div>
-            <p style="font-size:0.8rem; color: var(--text-3);">※ 팀 요금제의 동기화 서버에 저장되는 것은 훈련 수치(거리·시간·스트로크 레이트 등)뿐입니다. GPS 좌표나 이동 궤적은 포함되지 않습니다. 자세한 내용은 제5절을 참조해 주세요.</p>
+            <p style="font-size:0.8rem; color: var(--text-3);">* 수치 통계, 심박수, 체중, RPE, 메모, 크루 정보, 간추려진 GPS 경로, 날씨/조류 스냅샷, 피드백, 과제 정보가 포함됩니다. 설정에서 서버 계정·공유 데이터 삭제 또는 iCloud 데이터 삭제가 가능합니다.</p>
 
             <h2 id="section-4">4. 사용자 간 데이터 공유</h2>
-            <p>RowPilot에는 사용자 간에 훈련 데이터를 공유하는 기능이 있습니다. 공유는 Apple의 <strong>AirDrop(기기 간 P2P 직접 통신)</strong>을 통해 이루어집니다. 중계 서버를 거치지 않으므로 제3자 서버에 불필요한 데이터가 보관되지 않습니다.
-            </p>
-            <p>AirDrop 통신은 Apple이 제공하는 종단간 암호화로 보호되며, 데이터를 수신할지 여부는 사용자가 매번 명시적으로 승인합니다.</p>
+            <p><code>.rowpilot</code> 파일 형식을 사용해 Apple <strong>AirDrop(P2P 직접 통신)</strong> 또는 시스템 공유 시트로 전송하며 RowPilot 서버를 거치지 않고 수신자의 명시적 승인을 거쳐 공유됩니다.</p>
 
-            <h2 id="section-5">5. 팀 요금제의 서버 동기화</h2>
-            <p>Team·MAX 요금제에서는 여러 멤버의 데이터를 동기화하기 위해 개발자가 관리하는 외부 서버(Cloudflare D1)를 사용합니다.</p>
+            <h2 id="section-5">5. 팀 요금제 서버 동기화 및 웹 포털</h2>
+            <p>Team·MAX 요금제에서는 Cloudflare Workers / D1 및 웹 팀 포털(<code>rowpilot.jp/teams/</code>)을 사용합니다.</p>
             <p><strong>서버에 기록되는 데이터:</strong></p>
             <ul>
-                <li>훈련 수치 (거리, 시간, 스트로크 레이트, 페이스, 파워 등)</li>
-                <li>팀 멤버 식별 정보 (앱 내 사용자 ID 및 표시 이름)</li>
-                <li>웹 코치 초대 기능을 이용하는 경우에 한하여, 팀 관리자가 명시적으로 등록한 웹 코치의 로그인용 이메일 주소 및 인증 해시</li>
+                <li>훈련 수치 통계(거리, 시간, 레이트, 페이스, 와트, 칼로리, 스플릿, 시계열 등)</li>
+                <li>신체·주관 데이터(심박수, 체중, RPE), 메모, 태그, 크루 정보, 날씨/조류 스냅샷</li>
+                <li>항적 지도 표시용으로 간추려진 GPS 이동 경로(동기화 해제 또는 삭제로 제외 가능)</li>
+                <li>팀원 식별 정보(앱 내 ID, 표시 이름, 역할), 코치 피드백(댓글, 스탬프), 팀 과제</li>
+                <li>웹 코치 초대 시 관리자가 등록한 이메일 주소 및 비밀번호 해시·솔트</li>
+                <li>웹 로그인 세션 토큰, 6자리 임시 인증 코드, 속도 제한(부정 접근 방지)용 IP 주소(만료 후 자동 삭제)</li>
             </ul>
-            <p><strong>서버에 기록되지 않는 데이터:</strong></p>
-            <ul>
-                <li>GPS 좌표·이동 궤적 (수상 훈련 위치 정보)</li>
-                <li>SOS 연락처</li>
-                <li>일반 멤버의 Apple ID나 이메일 주소 등 개인 식별 정보</li>
-            </ul>
+            <p><strong>기록되지 않는 데이터:</strong> SOS 연락처, 일반 멤버의 Apple ID, 카드 번호, 기기 내 원본 전체 파일.</p>
+            <p><strong>웹 포털 브라우저 저장소:</strong> 로그인 상태 유지를 위해 <code>HttpOnly</code> 세션 쿠키와 브라우저 <code>localStorage</code>·<code>sessionStorage</code>를 사용합니다.</p>
+            <p><strong>보관 기간 및 삭제:</strong> 팀 요금제 만료·하향 조정 후 원칙적으로 30일의 유예 기간을 거쳐 읽기 전용 보관 전환 또는 초과 멤버 자동 정리가 이루어집니다.</p>
 
             <h2 id="section-6">6. 구매 및 결제 처리에 대하여</h2>
-            <p>RowPilot Premium 정기 구독은 Apple의 StoreKit 2를 통해 처리됩니다.</p>
-            <ul>
-                <li>결제 정보(신용카드 번호 등)는 Apple이 보호·관리하며 개발자에게는 일절 공유되지 않습니다</li>
-                <li>개발자가 전달받는 정보는 ‘구매 성사 여부’뿐입니다</li>
-                <li>구독 관리 및 해지는 App Store 구독 설정에서 직접 진행하실 수 있습니다</li>
-                <li>인앱 결제 관련 문의 및 환불 요청은 Apple 지원으로 문의해 주세요</li>
-            </ul>
+            <p>유료 요금제(Pro, Manager, Team, MAX)는 Apple StoreKit 2로 처리되며 결제 정보는 Apple만 관리합니다. 서버에는 구독 상태 검증(Apple JWS 및 알림)을 위해 사용자 ID, <code>original_transaction_id</code>, 제품 ID, 만료 시각 및 상태만 보관합니다.</p>
 
-            <h2 id="section-7">7. 제3자 서비스 연동</h2>
-            <p>현재 시점에 RowPilot이 사용하는 제3자 서비스는 다음과 같습니다:</p>
+            <h2 id="section-7">7. 제3자 서비스 및 외부 API 연동</h2>
             <div class="policy-permission-list">
-                <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round">
-                                <path
-                                    d="M2 12c.6.5 1.2 1 2.5 1 1.3 0 2.5-2 5-2 2.5 0 3.7 2 5 2 1.3 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>일본 기상청 조석 데이터 API</strong>
-                        </div>
-                    </div>
-                    <p>조석 탭의 조석 그래프 표시를 위해 일본 기상청이 공개하는 조석 예측 데이터를 가져옵니다. 이 API 호출에는 사용자의 개인정보가 일절 포함되지 않습니다.</p>
-                </div>
-                <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-database">
-                                <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
-                                <path d="M3 5V19A9 3 0 0 0 21 19V5"></path>
-                                <path d="M3 12A9 3 0 0 0 21 12"></path>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>Cloudflare, Inc. (Cloudflare D1)</strong>
-                        </div>
-                    </div>
-                    <p>Team·MAX 요금제에서의 팀 데이터 동기화를 위해 Cloudflare사의 D1(서버리스 데이터베이스)을 사용합니다. 동기화되는 데이터에 대한 자세한 내용은 제5절을 참조해 주세요.
-                    </p>
-                </div>
-                <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-share-2">
-                                <circle cx="18" cy="5" r="3"></circle>
-                                <circle cx="6" cy="12" r="3"></circle>
-                                <circle cx="18" cy="19" r="3"></circle>
-                                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>Strava 연동 (준비 중)</strong>
-                        </div>
-                    </div>
-                    <p>향후 Strava와의 훈련 데이터 연동 기능을 제공할 예정입니다. 이 기능은 명시적인 사용자 인증(OAuth)이 필요하며, 사용자의 동의 없이 데이터가 연동되는 일은 없습니다. 구현 시 본 방침을 업데이트할 예정입니다.
-                    </p>
-                </div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c.6.5 1.2 1 2.5 1 1.3 0 2.5-2 5-2 2.5 0 3.7 2 5 2 1.3 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg></span><div><strong>일본 기상청 조류 데이터 API</strong></div></div><p>공개된 조류 예측 데이터를 가져오며 개인정보는 포함되지 않습니다.</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-cloud"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg></span><div><strong>Open-Meteo API</strong></div></div><p>현재 위도·경도를 전송해 날씨, 기온, 강수 확률을 조회하며 사용자 식별 정보는 전송하지 않습니다.</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-map"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg></span><div><strong>Apple MapKit</strong></div></div><p>지도 표시 및 역지오코딩을 통한 현재 지역명 표시에 사용합니다.</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-database"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path></svg></span><div><strong>Cloudflare, Inc. (Cloudflare Workers / D1)</strong></div></div><p>팀 데이터 동기화, 구독 검증 및 웹 팀 포털 호스팅·API 처리에 사용합니다.</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-mail"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg></span><div><strong>Resend</strong></div></div><p>웹 코치 초대 및 비밀번호 재설정 이메일 발송에 사용합니다.</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-message-square"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span><div><strong>Google Apps Script(문의 양식)</strong></div></div><p>앱 내 문의 기능으로 사용자가 직접 전송한 내용, 선택적 이메일, 플랜, 선택적 좌표를 접수합니다.</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-globe"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg></span><div><strong>Google Fonts / jsDelivr CDN(웹 포털)</strong></div></div><p>웹 팀 포털의 폰트 및 로그인 QR 코드 생성 라이브러리 로드에 사용합니다.</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-share-2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg></span><div><strong>Strava 연동(준비 중)</strong></div></div><p>향후 명시적 OAuth 동의를 기반으로 제공 예정이며 도입 시 본 방침을 갱신합니다.</p></div>
             </div>
-            <p>광고 SDK나 행동 추적을 위한 외부 라이브러리(Google Analytics, Firebase Analytics 등)는 사용하지 않습니다. 사용자의 행동 데이터를 추적하거나 분석하지 않습니다.</p>
+            <p>광고 SDK나 행동 추적 라이브러리(Google Analytics, Firebase Analytics 등)는 일절 사용하지 않습니다.</p>
 
             <h2 id="section-8">8. 본 방침의 변경에 대하여</h2>
-            <p>RowPilot의 기능 추가나 법령 변경에 따라 본 개인정보처리방침을 업데이트할 수 있습니다.</p>
-            <ul>
-                <li>변경 시에는 페이지 상단의 ‘최종 업데이트일’을 갱신합니다</li>
-                <li>사용자의 데이터 처리에 큰 영향을 미치는 변경의 경우 앱 내 알림 또는 고객지원 페이지를 통해 안내합니다</li>
-                <li>변경 후에도 계속해서 앱을 이용하시는 경우 변경된 방침에 동의한 것으로 간주합니다</li>
-            </ul>
+            <p>기능 추가 및 법령 변경에 따라 갱신될 수 있으며, 상단 날짜 수정 및 앱·지원 페이지 공지를 통해 안내합니다.</p>
 
             <h2 id="section-9">9. 준거법 및 관할</h2>
-            <p>본 개인정보처리방침은 일본국 법률에 준거하여 해석됩니다. 본 방침과 관련하여 분쟁이 발생한 경우 개발자의 주소지를 관할하는 법원을 제1심 전속적 합의 관할 법원으로 합니다.</p>
+            <p>일본국법을 준거법으로 하며, 분쟁 시 개발자 주소지 관할 법원을 전속 합의 관할 법원으로 합니다.</p>
 
             <h2 id="section-10">10. 문의 및 투명성 확보</h2>
-            <p>본 방침이나 데이터 처리에 관한 질문, 버그 제보 등은 아래 창구로 연락해 주세요:</p>
+            <p>문의나 버그 제보는 아래로 연락해 주세요.</p>
             <div class="policy-contact-block">
-                <div class="policy-contact-item">
-                    <span class="policy-contact-icon">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                            class="feather feather-mail">
-                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z">
-                            </path>
-                            <polyline points="22,6 12,13 2,6"></polyline>
-                        </svg>
-                    </span>
-                    <div>
-                        <div class="policy-contact-label">이메일 (권장)</div>
-                        <a href="mailto:rowpilot.jp@gmail.com" class="policy-contact-link">rowpilot.jp@gmail.com</a>
-                    </div>
-                </div>
-                <div class="policy-contact-item">
-                    <span class="policy-contact-icon">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                            class="feather feather-github">
-                            <path
-                                d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22">
-                            </path>
-                        </svg>
-                    </span>
-                    <div>
-                        <div class="policy-contact-label">GitHub Issues</div>
-                        <a href="https://github.com/Aho0526/RowPilot" target="_blank" rel="noopener noreferrer"
-                            class="policy-contact-link">github.com/Aho0526/RowPilot</a>
-                    </div>
-                </div>
+                <div class="policy-contact-item"><span class="policy-contact-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-mail"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg></span><div><div class="policy-contact-label">이메일 (권장)</div><a href="mailto:rowpilot.jp@gmail.com" class="policy-contact-link">rowpilot.jp@gmail.com</a></div></div>
+                <div class="policy-contact-item"><span class="policy-contact-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-github"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg></span><div><div class="policy-contact-label">GitHub Issues</div><a href="https://github.com/Aho0526/RowPilot" target="_blank" rel="noopener noreferrer" class="policy-contact-link">github.com/Aho0526/RowPilot</a></div></div>
             </div>
-            <p>RowPilot은 데이터 처리의 투명성을 확보하기 위해 앱의 소스코드를 오픈소스로 공개하고 있습니다. 구체적인 동작을 확인하고 싶으신 경우 GitHub 저장소를 참조해 주세요.</p>
-            <p style="font-size: 0.82rem; color: var(--text-3); margin-top: 1rem;">※ 공개된 소스코드의 모든 저작권은 개발자에게 귀속됩니다. 보안 검증 및 개발 프로세스의 투명성 확보를 목적으로 공개하고 있으며, 무단 복제·수정·재배포 및 유사 앱 제작 등 2차 이용을 엄격히 금지합니다.
-            </p>
+            <p>RowPilot은 투명성 확보를 위해 GitHub에 소스 코드를 공개하고 있습니다.</p>
+            <p style="font-size: 0.82rem; color: var(--text-3); margin-top: 1rem;">※ 공개된 소스 코드의 저작권은 개발자에게 있으며, 무단 복제·개변·재배포 및 유사 앱 제작 등 2차 이용은 엄격히 금지됩니다.</p>
 
         </div>
     </div>
+
+
 
     <footer>
         <div class="footer-inner">

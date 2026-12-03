@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Datenschutzerklärung — RowPilot</title>
-    <meta name="description" content="Datenschutzerklärung von RowPilot. Ausführliche Informationen zu Standortdaten, Bluetooth, Cloud-Synchronisation, Zahlungsabwicklung und dem Schutz Ihrer Trainingsdaten.">
+    <meta name="description" content="Datenschutzerklärung von RowPilot. Informationen zu Berechtigungen, Standortdaten, Bluetooth, NFC, Cloud-Synchronisation, Web-Team-Portal, externen APIs und Kaufabwicklung.">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
   <link rel="canonical" href="https://rowpilot.jp/de/privacy-policy/">
@@ -74,24 +74,24 @@
 
     <div class="policy-wrap" style="animation: fadeUp 0.7s both;">
         <div class="policy-hero">
-            <div class="policy-badge">Datenschutzerklärung</div>
+            <div class="policy-badge">Privacy Policy</div>
             <h1>Datenschutzerklärung</h1>
             <p class="policy-lead">
-                RowPilot ist nach dem Grundsatz größtmöglicher Datensparsamkeit und Transparenz konzipiert. Auf dieser Seite erläutern wir, welche Systemberechtigungen die App anfordert, welche Datenarten verarbeitet werden, wo diese gespeichert werden und nach welchen Grundsätzen eine Weitergabe erfolgt.</p>
-            <p class="policy-updated">Zuletzt aktualisiert: 28. Juni 2026</p>
+                RowPilot ist auf einen einfachen und transparenten Umgang mit Ihren Daten ausgelegt. Diese Seite erläutert verwendete Berechtigungen, Datentypen, Speicherorte, Drittanbieterdienste und Löschmöglichkeiten für App und Web-Team-Portal.</p>
+            <p class="policy-updated">Zuletzt aktualisiert: 3. Dezember 2026</p>
         </div>
 
         <nav class="policy-toc">
             <p class="policy-toc-title">Inhaltsverzeichnis</p>
             <ol>
                 <li><a href="#section-1">Datenzugriff durch den Entwickler</a></li>
-                <li><a href="#section-2">Angeforderte Berechtigungen und Verwendungszweck</a></li>
+                <li><a href="#section-2">Verwendete Berechtigungen und Informationen</a></li>
                 <li><a href="#section-3">Speicherorte und Datenverwaltung</a></li>
                 <li><a href="#section-4">Datenaustausch zwischen Nutzern</a></li>
-                <li><a href="#section-5">Server-Synchronisation in Team-Tarifen</a></li>
+                <li><a href="#section-5">Team-Synchronisation und Web-Portal</a></li>
                 <li><a href="#section-6">Kauf- und Zahlungsabwicklung</a></li>
-                <li><a href="#section-7">Einbindung von Drittanbieterdiensten</a></li>
-                <li><a href="#section-8">Änderungen dieser Datenschutzerklärung</a></li>
+                <li><a href="#section-7">Dienste von Drittanbietern und externe APIs</a></li>
+                <li><a href="#section-8">Änderungen dieser Erklärung</a></li>
                 <li><a href="#section-9">Anwendbares Recht und Gerichtsstand</a></li>
                 <li><a href="#section-10">Kontakt und Transparenz</a></li>
             </ol>
@@ -100,310 +100,168 @@
         <div class="policy-content">
 
             <h2 id="section-1">1. Datenzugriff durch den Entwickler</h2>
-            <p>RowPilot basiert auf lokaler Datenverarbeitung auf dem Endgerät (On-Device-Verarbeitung). Ihre Trainingsdaten und Einstellungen werden direkt auf Ihrem Gerät oder in Ihrem persönlichen Cloud-Speicher verwaltet.</p>
-            <p>Trainingsaufzeichnungen, Standortdaten, Einstellungen und Notfallkontakte werden standardmäßig lokal auf dem Gerät gespeichert. Mit Ausnahme der optionalen Team-Synchronisation findet keinerlei automatische Übertragung an Server statt, auf die der Entwickler Zugriff hat.</p>
+            <p>RowPilot basiert auf lokaler Verarbeitung. Persönliche Trainingsdaten und Einstellungen werden auf Ihrem Gerät oder in Ihrer eigenen iCloud verwaltet.</p>
+            <p>Persönliche Aufzeichnungen, GPS-Routen, Einstellungen und Notfallkontakte verbleiben standardmäßig lokal. Mit Ausnahme der ausdrücklich genannten Funktionen wie Teamsynchronisation, Kontaktformular sowie Wetter- und Gezeitenabruf erfolgt keine Übertragung an vom Entwickler einsehbare Server.</p>
             <div class="policy-callout policy-callout-green">
-                <span class="policy-callout-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                        class="feather feather-lock">
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                    </svg>
-                </span>
-                <span>Der Quellcode von RowPilot ist als Open Source auf GitHub veröffentlicht, um höchste Transparenz bei der technischen Umsetzung zu gewährleisten.</span>
+                <span class="policy-callout-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-lock"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
+                <span>Der Quellcode von RowPilot ist zur Transparenz und Sicherheitsüberprüfung auf GitHub einsehbar (reine Ansichtslizenz).</span>
             </div>
 
-            <h2 id="section-2">2. Angeforderte Berechtigungen und Verwendungszweck</h2>
-            <p>RowPilot fordert unter iOS die nachfolgenden Systemberechtigungen an. Jede Berechtigung wird ausschließlich für den jeweils angegebenen Zweck verwendet.</p>
+            <h2 id="section-2">2. Verwendete Berechtigungen und Informationen</h2>
+            <p>RowPilot nutzt folgende Berechtigungen und Daten ausschließlich zu den genannten Zwecken:</p>
 
             <div class="policy-permission-list">
                 <div class="policy-permission-item">
                     <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-map-pin">
-                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                                <circle cx="12" cy="10" r="3"></circle>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>Standortdaten (GPS)</strong>
-                        </div>
+                        <span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-map-pin"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></span>
+                        <div><strong>Standortdienste (GPS)</strong></div>
                     </div>
-                    <p>Wird zur Geschwindigkeitsberechnung und Streckenaufzeichnung im RowMode sowie zum Erstellen von Notfallnachrichten über die SOS-Funktion genutzt. GPS-Koordinaten werden ausschließlich während aktiver Trainingseinheiten erfasst; eine dauerhafte Hintergrundortung findet nicht statt.</p>
+                    <p>Für Geschwindigkeits- und Routenaufzeichnung in RowMode (einschließlich Hintergrundaktualisierung während aktiver Einheiten), Ermittlung der nächsten Gezeitenstation und des Ortsnamens, Wettervorhersage, SOS-Nachrichten sowie optionale Übermittlung bei Support-Anfragen.</p>
                     <ul>
-                        <li>Zeitpunkt der Erfassung: Ausschließlich während aktiver RowMode-Trainingseinheiten</li>
-                        <li>Speicherort: Lokal auf dem Gerät</li>
-                        <li>Bei SOS-Auslösung: Direkter Versand per SMS an vorab hinterlegte Notfallkontakte</li>
+                        <li>Zeitpunkt: Präzise Routenaufzeichnung während aktiver RowMode-Einheiten; stromsparende Abfrage bei Nutzung von Gezeiten- oder Wetterfunktionen</li>
+                        <li>Speicher-/Zielort: Lokal und persönliche iCloud im Einzelgebrauch; Koordinaten an Open-Meteo API für Wetter; reduzierte Routen in Cloudflare D1 bei aktivierter Teamsynchronisation</li>
+                        <li>Bei SOS: Direkter SMS-Versand an registrierte Notfallkontakte</li>
                     </ul>
                 </div>
 
                 <div class="policy-permission-item">
                     <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-bluetooth">
-                                <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>Bluetooth</strong>
-                        </div>
+                        <span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-bluetooth"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline></svg></span>
+                        <div><strong>Bluetooth</strong></div>
                     </div>
-                    <p>Dient der drahtlosen Verbindung mit Concept2-PM5-Ruderergometern. Die Datenübertragung erfolgt ausschließlich direkt zwischen Ihrem iPhone und dem PM5-Monitor.</p>
+                    <p>Für die drahtlose Verbindung mit Concept2 PM5-Ergometern und standardmäßigen BLE-Herzfrequenzsensoren (Heart Rate Service 0x180D). Die Kommunikation erfolgt direkt zwischen Gerät und Hardware.</p>
                     <ul>
-                        <li>Zielgerät: Ausschließlich Concept2 PM5</li>
-                        <li>Abgerufene Daten: Trainingskennzahlen wie Distanz, Zeit, Schlagzahl (SPM) und Pace</li>
+                        <li>Verbundene Geräte: Concept2 PM5 und kompatible BLE-Herzfrequenzsensoren</li>
+                        <li>Erfasste Daten: Distanz, Zeit, Schlagzahl, Pace, Leistung und Herzfrequenz</li>
                     </ul>
                 </div>
 
                 <div class="policy-permission-item">
                     <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-activity">
-                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>Bewegungs- &amp; Fitnesssensoren</strong>
-                        </div>
+                        <span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-smartphone"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></span>
+                        <div><strong>NFC</strong></div>
                     </div>
-                    <p>Wird zur Erkennung der Schlagzahl (SPM) im RowMode eingesetzt. Die Sensordaten dienen ausschließlich der Echtzeit-Messverarbeitung.</p>
+                    <p>Dient ausschließlich der komfortablen Kopplung per Berührung mit unterstützten Concept2 PM5-Monitoren. Andere Daten werden nicht ausgelesen.</p>
+                </div>
+
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-activity"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></span>
+                        <div><strong>Bewegungs- und Fitnesssensoren</strong></div>
+                    </div>
+                    <p>Erkennt Schlagzahl (SPM) und Wenden im RowMode. Sensordaten werden ausschließlich lokal verarbeitet.</p>
+                    <ul><li>Zeitpunkt: Nur während aktiver RowMode-Einheiten</li></ul>
+                </div>
+
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-shield"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></span>
+                        <div><strong>Face ID / Biometrie</strong></div>
+                    </div>
+                    <p>Kann vom Betriebssystem zur Bestätigung von App-Store-Abonnementkäufen über StoreKit angefordert werden. Biometrische Daten verbleiben im Betriebssystem und sind für den Entwickler nicht zugänglich.</p>
+                </div>
+
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-cloud"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg></span>
+                        <div><strong>Cloud-Synchronisation (Teamfunktion)</strong></div>
+                    </div>
+                    <p>Bei aktivierter Teamsynchronisation in Team- oder MAX-Plänen werden Trainings- und Teamdaten auf einem vom Entwickler verwalteten Server (Cloudflare D1) gespeichert. Details siehe Abschnitt 5.</p>
                     <ul>
-                        <li>Zeitpunkt der Erfassung: Ausschließlich während aktiver RowMode-Trainingseinheiten</li>
+                        <li>Nutzerkreis: Mitglieder von Team- oder MAX-Teams sowie eingeladene Web-Trainer</li>
+                        <li>Inhalt: Trainingsstatistiken, Körper-/Belastungswerte, reduzierte GPS-Routen, Crew-Daten, Feedback und Zugangsdaten</li>
                     </ul>
                 </div>
 
                 <div class="policy-permission-item">
                     <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-cloud">
-                                <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>Cloud-Synchronisation</strong>
-                        </div>
+                        <span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-alert-triangle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span>
+                        <div><strong>SOS-Kontakte &amp; Support-Anfragen</strong></div>
                     </div>
-                    <p>Wird in einem Tarif ab Team ein Team erstellt und aktiviert ein beigetretenes Mitglied die Team-Synchronisation, werden numerische Trainingswerte auf einem vom Entwickler verwalteten externen Server (Cloudflare D1) gespeichert. Einzelheiten zu den gespeicherten Daten finden Sie in Abschnitt 5.</p>
-                    <ul>
-                        <li>Betroffene Nutzer: Mitglieder eines Teams im Tarif Team oder MAX</li>
-                        <li>Gespeicherte Inhalte: Numerische Trainingsstatistiken sowie die App-interne Benutzer-ID</li>
-                    </ul>
-                </div>
-
-                <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-alert-triangle">
-                                <path
-                                    d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z">
-                                </path>
-                                <line x1="12" y1="9" x2="12" y2="13"></line>
-                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>SOS-Kontakte</strong>
-                        </div>
-                    </div>
-                    <p>Manuell vom Nutzer hinterlegte Notfallkontaktdaten (Telefonnummer und Name des Nutzers) werden ausschließlich lokal auf dem Gerät gespeichert. Der Versand von SOS-Nachrichten erfolgt über die Nachrichten-App (SMS/MMS).</p>
+                    <p>Manuell eingetragene Notfallkontakte werden lokal gespeichert; SOS-Nachrichten werden über die Nachrichten-App (SMS/MMS) versendet. Beim Kontaktformular in der App werden Ihre Nachricht, eine optionale E-Mail-Adresse, Ihr Tarif und – nur bei aktiver Zustimmung – Ihre Koordinaten übermittelt.</p>
                 </div>
             </div>
 
             <h2 id="section-3">3. Speicherorte und Datenverwaltung</h2>
-            <p>Die von RowPilot verarbeiteten Daten werden wie folgt gespeichert und verwaltet:</p>
+            <p>Die Speicherung der Daten erfolgt wie nachstehend dargestellt:</p>
             <div class="policy-table-wrap">
                 <table class="policy-table">
-                    <thead>
-                        <tr>
-                            <th>Datenart</th>
-                            <th>Speicherort</th>
-                            <th>Entwicklerzugriff</th>
-                        </tr>
-                    </thead>
+                    <thead><tr><th>Datentyp</th><th>Speicherort</th><th>Entwicklerzugriff</th></tr></thead>
                     <tbody>
-                        <tr>
-                            <td>Trainingsdaten (Wasser)</td>
-                            <td>Auf dem Gerät / Persönliche iCloud</td>
-                            <td class="td-no">Kein Zugriff</td>
-                        </tr>
-                        <tr>
-                            <td>Trainingsdaten (Ergometer)</td>
-                            <td>Auf dem Gerät / Persönliche iCloud</td>
-                            <td class="td-no">Kein Zugriff</td>
-                        </tr>
-                        <tr>
-                            <td>GPS-Routen &amp; Koordinaten</td>
-                            <td>Auf dem Gerät / Persönliche iCloud</td>
-                            <td class="td-no">Kein Zugriff</td>
-                        </tr>
-                        <tr>
-                            <td>SOS-Kontakte</td>
-                            <td>Auf dem Gerät</td>
-                            <td class="td-no">Kein Zugriff</td>
-                        </tr>
-                        <tr>
-                            <td>App-Einstellungen</td>
-                            <td>Auf dem Gerät / Persönliche iCloud</td>
-                            <td class="td-no">Kein Zugriff</td>
-                        </tr>
-                        <tr>
-                            <td>Teamverwaltungsdaten (ab Team-Tarif)</td>
-                            <td>Cloudflare D1 (nur Zahlenwerte)</td>
-                            <td class="td-partial">Nur Zahlenwerte*</td>
-                        </tr>
+                        <tr><td>Trainingsdaten (Wasser &amp; Ergometer)</td><td>Lokal / Persönliche iCloud</td><td class="td-no">Keiner</td></tr>
+                        <tr><td>GPS-Routen (Einzelnutzung)</td><td>Lokal / Persönliche iCloud</td><td class="td-no">Keiner</td></tr>
+                        <tr><td>SOS-Kontakte &amp; Bluetooth-Einstellungen</td><td>Lokal auf dem Gerät</td><td class="td-no">Keiner</td></tr>
+                        <tr><td>App-Einstellungen</td><td>Lokal / Persönliche iCloud</td><td class="td-no">Keiner</td></tr>
+                        <tr><td>Teamdaten (ab Team-Tarif)</td><td>Cloudflare D1</td><td class="td-partial">Betrieb &amp; Wartung*</td></tr>
+                        <tr><td>Support-Anfragen</td><td>Entwicklerbereich über Google Apps Script</td><td class="td-partial">Nur Support-Bearbeitung</td></tr>
                     </tbody>
                 </table>
             </div>
-            <p style="font-size:0.8rem; color: var(--text-3);">* Auf dem Synchronisationsserver der Team-Tarife werden ausschließlich numerische Trainingswerte (Distanz, Zeit, Schlagzahl usw.) gespeichert. GPS-Koordinaten und Streckenverläufe sind niemals enthalten. Details finden Sie in Abschnitt 5.</p>
+            <p style="font-size:0.8rem; color: var(--text-3);">* Teamdaten umfassen Statistiken, Herzfrequenz, Körpergewicht, RPE, Notizen, Crew-Infos, reduzierte GPS-Routen, Wetter-/Gezeitendaten, Feedback und Aufgaben. Nutzer können Serverdaten über „Serverkonto und geteilte Daten löschen“ sowie iCloud-Daten in den Einstellungen entfernen.</p>
 
             <h2 id="section-4">4. Datenaustausch zwischen Nutzern</h2>
-            <p>RowPilot bietet eine Funktion zum Teilen von Trainingsdaten zwischen Nutzern. Die Übertragung erfolgt über Apples <strong>AirDrop (direkte Peer-to-Peer-Verbindung zwischen Geräten)</strong>. Da kein zwischengeschalteter Server genutzt wird, werden hierbei keinerlei Daten auf Drittservern abgelegt.</p>
-            <p>AirDrop-Übertragungen sind durch die Ende-zu-Ende-Verschlüsselung von Apple geschützt, und der Empfänger muss jeder Übertragung ausdrücklich zustimmen.</p>
+            <p>Trainingsdaten lassen sich im Format <code>.rowpilot</code> über Apple <strong>AirDrop (direkte P2P-Verbindung)</strong> oder das System-Teilen-Menü austauschen, ohne über RowPilot-Server zu laufen. Empfänger müssen jede Übertragung ausdrücklich annehmen.</p>
 
-            <h2 id="section-5">5. Server-Synchronisation in Team-Tarifen</h2>
-            <p>In den Tarifen Team und MAX wird zur Synchronisation von Mitgliederdaten ein vom Entwickler verwalteter externer Server (Cloudflare D1) eingesetzt.</p>
+            <h2 id="section-5">5. Team-Synchronisation und Web-Portal</h2>
+            <p>In den Tarifen Team und MAX werden Cloudflare Workers / D1 sowie das Web-Team-Portal (<code>rowpilot.jp/teams/</code>) genutzt.</p>
             <p><strong>Auf dem Server gespeicherte Daten:</strong></p>
             <ul>
-                <li>Numerische Trainingswerte (Distanz, Zeit, Schlagzahl, Pace, Leistung in Watt usw.)</li>
-                <li>Kennung der Teammitglieder (App-interne Benutzer-ID sowie Anzeigename)</li>
-                <li>Ausschließlich bei Nutzung der Web-Coach-Einladungsfunktion: die von einem Teamadministrator ausdrücklich registrierte Login-E-Mail-Adresse sowie der Authentifizierungs-Hash des Web-Coaches</li>
+                <li>Trainingsstatistiken (Distanz, Zeit, Schlagzahl, Pace, Watt, Kalorien, Splits, Zeitreihen usw.)</li>
+                <li>Körper- und Belastungsdaten (Herzfrequenz, Gewicht, RPE), Notizen, Tags, Crew-Infos sowie Wetter-/Gezeitendaten</li>
+                <li>Reduzierte GPS-Bewegungsrouten zur Kartendarstellung (durch Deaktivieren der Synchronisation oder Löschen entfernbar)</li>
+                <li>Teamkennungen (Nutzer-ID, Anzeigename, Rolle), Trainer-Feedback (Kommentare, Stempel) und Teamaufgaben</li>
+                <li>Bei Einladung von Web-Trainern: registrierte E-Mail-Adresse sowie Passwort-Hash und Salt</li>
+                <li>Sitzungs-Token, temporäre 6-stellige Anmeldecodes sowie IP-Adressen zur Ratenbegrenzung (werden nach Ablauf automatisch gelöscht)</li>
             </ul>
-            <p><strong>Nicht auf dem Server gespeicherte Daten:</strong></p>
+            <p><strong>Nicht gespeicherte Daten:</strong></p>
             <ul>
-                <li>GPS-Koordinaten und Streckenverläufe (Standortdaten aus Wassereinheiten)</li>
-                <li>SOS-Kontaktdaten</li>
-                <li>Personenbezogene Identifikationsmerkmale regulärer Mitglieder wie Apple-ID oder E-Mail-Adresse</li>
+                <li>SOS-Kontakte</li>
+                <li>Apple-IDs regulärer Mitglieder, Kreditkartendaten oder vollständige lokale Rohdateien</li>
             </ul>
+            <p><strong>Browser-Speicher im Web-Portal:</strong> Zur Aufrechterhaltung der Anmeldung werden Authentifizierungstoken in <code>HttpOnly</code>-Session-Cookies sowie in <code>localStorage</code> und <code>sessionStorage</code> des Browsers abgelegt.</p>
+            <p><strong>Aufbewahrung und Löschung:</strong> Nach Ablauf oder Herabstufung eines Team-Plans wechselt das Team nach einer Übergangsfrist von in der Regel 30 Tagen in einen schreibgeschützten Archivstatus oder überzählige Mitglieder werden automatisch entfernt. Eigene Serverdaten lassen sich in den App-Einstellungen löschen.</p>
 
             <h2 id="section-6">6. Kauf- und Zahlungsabwicklung</h2>
-            <p>Abonnements für RowPilot Premium werden über Apples StoreKit 2 abgewickelt.</p>
+            <p>Kostenpflichtige Abonnements (Pro, Manager, Team, MAX) werden über Apple StoreKit 2 abgewickelt.</p>
             <ul>
-                <li>Zahlungsdaten (wie Kreditkartennummern) werden ausschließlich von Apple geschützt und verwaltet und zu keinem Zeitpunkt an den Entwickler weitergegeben</li>
-                <li>Der Entwickler erhält lediglich die Statusinformation, ob ein Kauf erfolgreich abgeschlossen wurde</li>
-                <li>Die Verwaltung und Kündigung von Abonnements erfolgt über die Abonnementeinstellungen des App Stores</li>
-                <li>Bei Rückfragen zu Abrechnungen oder Rückerstattungen für In-App-Käufe wenden Sie sich bitte direkt an den Apple Support</li>
+                <li>Zahlungsdaten verwaltet ausschließlich Apple; der Entwickler erhält keinen Zugriff auf Kreditkartendaten</li>
+                <li>Zur Berechtigungsprüfung (Apple JWS &amp; App Store Server Notifications) speichert der Server nur Nutzer-ID, <code>original_transaction_id</code>, Produkt-ID, Ablaufdatum und Status</li>
+                <li>Verwaltung, Kündigung und Erstattungen erfolgen über die App-Store-Einstellungen bzw. den Apple Support</li>
             </ul>
 
-            <h2 id="section-7">7. Einbindung von Drittanbieterdiensten</h2>
-            <p>RowPilot nutzt derzeit folgende Dienste von Drittanbietern:</p>
+            <h2 id="section-7">7. Dienste von Drittanbietern und externe APIs</h2>
+            <p>Folgende Dienste und APIs werden eingesetzt:</p>
             <div class="policy-permission-list">
-                <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round">
-                                <path
-                                    d="M2 12c.6.5 1.2 1 2.5 1 1.3 0 2.5-2 5-2 2.5 0 3.7 2 5 2 1.3 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>Gezeitendaten-API der Japan Meteorological Agency</strong>
-                        </div>
-                    </div>
-                    <p>Ruft öffentlich bereitgestellte Gezeitenprognosen der Japan Meteorological Agency zur Darstellung der Gezeitendiagramme ab. Bei diesen API-Abfragen werden keinerlei personenbezogene Daten übermittelt.</p>
-                </div>
-                <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-database">
-                                <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
-                                <path d="M3 5V19A9 3 0 0 0 21 19V5"></path>
-                                <path d="M3 12A9 3 0 0 0 21 12"></path>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>Cloudflare, Inc. (Cloudflare D1)</strong>
-                        </div>
-                    </div>
-                    <p>Verwendet die serverlose Datenbank Cloudflare D1 für die Synchronisation von Teamdaten in den Tarifen Team und MAX. Einzelheiten zu den synchronisierten Daten finden Sie in Abschnitt 5.</p>
-                </div>
-                <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-share-2">
-                                <circle cx="18" cy="5" r="3"></circle>
-                                <circle cx="6" cy="12" r="3"></circle>
-                                <circle cx="18" cy="19" r="3"></circle>
-                                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>Strava-Anbindung (in Vorbereitung)</strong>
-                        </div>
-                    </div>
-                    <p>Für zukünftige Versionen ist eine Anbindung zum Abgleich von Trainingsdaten mit Strava geplant. Diese Funktion setzt eine ausdrückliche Authentifizierung durch den Nutzer (OAuth) voraus; ohne Ihre Einwilligung werden niemals Daten übertragen. Bei Einführung wird diese Erklärung entsprechend ergänzt.</p>
-                </div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c.6.5 1.2 1 2.5 1 1.3 0 2.5-2 5-2 2.5 0 3.7 2 5 2 1.3 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg></span><div><strong>Gezeitendaten-API der Japan Meteorological Agency</strong></div></div><p>Ruft öffentliche Gezeitenvorhersagen für das Gezeitendiagramm ab, ohne personenbezogene Daten zu übertragen.</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-cloud"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg></span><div><strong>Open-Meteo API</strong></div></div><p>Überträgt Breiten- und Längengrad zur Anzeige von Wetter, Temperatur und Regenwahrscheinlichkeit ohne Nutzer-ID oder Namen.</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-map"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg></span><div><strong>Apple MapKit</strong></div></div><p>Für Kartendarstellung und Reverse-Geocoding zur Anzeige des aktuellen Ortsnamens.</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-database"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path></svg></span><div><strong>Cloudflare, Inc. (Cloudflare Workers / D1)</strong></div></div><p>Für Teamsynchronisation, Abonnementprüfung sowie Hosting und API des Web-Team-Portals.</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-mail"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg></span><div><strong>Resend</strong></div></div><p>Versendet Einladungs- und Passwort-Reset-E-Mails an Web-Trainer.</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-message-square"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span><div><strong>Google Apps Script (Kontaktformular)</strong></div></div><p>Nimmt übermittelte Support-Anfragen einschließlich optionaler E-Mail-Adresse, Tarif und optionaler Koordinaten entgegen.</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-globe"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg></span><div><strong>Google Fonts / jsDelivr CDN (Web-Portal)</strong></div></div><p>Lädt Schriftarten von Google Fonts sowie eine QR-Code-Bibliothek über jsDelivr CDN für das Web-Portal.</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-share-2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg></span><div><strong>Strava-Integration (In Vorbereitung)</strong></div></div><p>Geplante Anbindung per expliziter OAuth-Zustimmung; diese Erklärung wird bei Einführung aktualisiert.</p></div>
             </div>
-            <p>Es werden keinerlei Werbe-SDKs oder externe Analyse- und Tracking-Bibliotheken (wie Google Analytics oder Firebase Analytics) eingesetzt. Eine Verfolgung oder Auswertung des Nutzerverhaltens findet nicht statt.</p>
+            <p>Es werden keine Werbe-SDKs oder Tracking-Bibliotheken (wie Google Analytics oder Firebase Analytics) verwendet.</p>
 
-            <h2 id="section-8">8. Änderungen dieser Datenschutzerklärung</h2>
-            <p>Im Zuge neuer Funktionen in RowPilot oder aufgrund gesetzlicher Änderungen kann diese Datenschutzerklärung angepasst werden.</p>
-            <ul>
-                <li>Bei Änderungen wird das Datum „Zuletzt aktualisiert“ am Seitenanfang entsprechend angepasst</li>
-                <li>Bei wesentlichen Änderungen der Datenverarbeitung informieren wir Sie per In-App-Hinweis oder über die Support-Seite</li>
-                <li>Mit der fortgesetzten Nutzung der App nach Inkrafttreten von Änderungen erklären Sie sich mit der aktualisierten Datenschutzerklärung einverstanden</li>
-            </ul>
+            <h2 id="section-8">8. Änderungen dieser Erklärung</h2>
+            <p>Bei neuen Funktionen oder rechtlichen Änderungen wird diese Erklärung aktualisiert und das Datum oben angepasst; wesentliche Änderungen werden in der App oder auf der Support-Seite bekannt gegeben.</p>
 
             <h2 id="section-9">9. Anwendbares Recht und Gerichtsstand</h2>
-            <p>Diese Datenschutzerklärung unterliegt dem japanischen Recht und wird nach diesem ausgelegt. Für sämtliche Streitigkeiten im Zusammenhang mit dieser Erklärung wird das für den Wohnsitz des Entwicklers zuständige Gericht als ausschließlicher Gerichtsstand erster Instanz vereinbart.</p>
+            <p>Es gilt japanisches Recht; ausschließlicher Gerichtsstand ist das Gericht am Wohnsitz des Entwicklers.</p>
 
             <h2 id="section-10">10. Kontakt und Transparenz</h2>
-            <p>Bei Fragen zu dieser Datenschutzerklärung, zur Datenverarbeitung oder für Fehlermeldungen erreichen Sie uns über folgende Kanäle:</p>
+            <p>Bei Fragen zum Datenschutz oder Fehlermeldungen kontaktieren Sie uns bitte über:</p>
             <div class="policy-contact-block">
-                <div class="policy-contact-item">
-                    <span class="policy-contact-icon">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                            class="feather feather-mail">
-                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z">
-                            </path>
-                            <polyline points="22,6 12,13 2,6"></polyline>
-                        </svg>
-                    </span>
-                    <div>
-                        <div class="policy-contact-label">E-Mail (empfohlen)</div>
-                        <a href="mailto:rowpilot.jp@gmail.com" class="policy-contact-link">rowpilot.jp@gmail.com</a>
-                    </div>
-                </div>
-                <div class="policy-contact-item">
-                    <span class="policy-contact-icon">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                            class="feather feather-github">
-                            <path
-                                d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22">
-                            </path>
-                        </svg>
-                    </span>
-                    <div>
-                        <div class="policy-contact-label">GitHub Issues</div>
-                        <a href="https://github.com/Aho0526/RowPilot" target="_blank" rel="noopener noreferrer"
-                            class="policy-contact-link">github.com/Aho0526/RowPilot</a>
-                    </div>
-                </div>
+                <div class="policy-contact-item"><span class="policy-contact-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-mail"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg></span><div><div class="policy-contact-label">E-Mail (Empfohlen)</div><a href="mailto:rowpilot.jp@gmail.com" class="policy-contact-link">rowpilot.jp@gmail.com</a></div></div>
+                <div class="policy-contact-item"><span class="policy-contact-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-github"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg></span><div><div class="policy-contact-label">GitHub Issues</div><a href="https://github.com/Aho0526/RowPilot" target="_blank" rel="noopener noreferrer" class="policy-contact-link">github.com/Aho0526/RowPilot</a></div></div>
             </div>
-            <p>Zur Wahrung größtmöglicher Transparenz bei der Datenverarbeitung stellt RowPilot den Quellcode der App als Open Source bereit. Wenn Sie die technische Funktionsweise im Detail nachvollziehen möchten, besuchen Sie gerne das GitHub-Repository.</p>
-            <p style="font-size: 0.82rem; color: var(--text-3); margin-top: 1rem;">* Sämtliche Urheberrechte am veröffentlichten Quellcode liegen beim Entwickler. Die Bereitstellung erfolgt ausschließlich zum Zweck der Sicherheitsüberprüfung und Transparenz; unbefugte Vervielfältigung, Bearbeitung, Weiterverbreitung sowie die Erstellung abgeleiteter Apps sind streng untersagt.</p>
+            <p>Zur Transparenz ist der Quellcode von RowPilot auf GitHub einsehbar.</p>
+            <p style="font-size: 0.82rem; color: var(--text-3); margin-top: 1rem;">* Alle Urheberrechte am Quellcode verbleiben beim Entwickler. Eine unbefugte Vervielfältigung, Änderung, Weiterverbreitung oder Erstellung abgeleiteter Apps ist untersagt.</p>
 
         </div>
     </div>
+
+
 
     <footer>
         <div class="footer-inner">

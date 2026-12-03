@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Privacy Policy — RowPilot</title>
-    <meta name="description" content="RowPilot Privacy Policy. Detailed explanation of all permissions, data types, storage locations, cloud sync, and data protection practices in RowPilot.">
+    <meta name="description" content="RowPilot Privacy Policy. Detailed explanation of permissions, data types, storage locations, cloud sync, Web Team Portal, third-party APIs, and billing practices in RowPilot.">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
   <link rel="canonical" href="https://rowpilot.jp/en/privacy-policy/">
@@ -77,20 +77,20 @@
             <div class="policy-badge">Privacy Policy</div>
             <h1>Privacy Policy</h1>
             <p class="policy-lead">
-                RowPilot is built around keeping data handling simple and transparent. This page explains the permissions requested by the app, the types of data handled, where data is stored, and our policies regarding third-party sharing.</p>
-            <p class="policy-updated">Last Updated: June 28, 2026</p>
+                RowPilot is designed around keeping data handling simple and transparent. This page explains the permissions and data handled by the app and Web Team Portal, where data is stored, third-party integrations, and how to delete your data.</p>
+            <p class="policy-updated">Last Updated: December 3, 2026</p>
         </div>
 
         <nav class="policy-toc">
             <p class="policy-toc-title">Table of Contents</p>
             <ol>
                 <li><a href="#section-1">Developer Access to Data</a></li>
-                <li><a href="#section-2">Permissions Requested and Their Purpose</a></li>
+                <li><a href="#section-2">Permissions and Information Used</a></li>
                 <li><a href="#section-3">Data Storage Locations and Management</a></li>
                 <li><a href="#section-4">Data Sharing Between Users</a></li>
-                <li><a href="#section-5">Server Synchronization for Team Plans</a></li>
+                <li><a href="#section-5">Team Plan Synchronization and Web Portal</a></li>
                 <li><a href="#section-6">Purchase and Billing Processing</a></li>
-                <li><a href="#section-7">Third-Party Services</a></li>
+                <li><a href="#section-7">Third-Party Services and External APIs</a></li>
                 <li><a href="#section-8">Changes to This Policy</a></li>
                 <li><a href="#section-9">Governing Law and Jurisdiction</a></li>
                 <li><a href="#section-10">Contact and Transparency</a></li>
@@ -100,8 +100,8 @@
         <div class="policy-content">
 
             <h2 id="section-1">1. Developer Access to Data</h2>
-            <p>RowPilot is fundamentally designed around on-device processing. Your training data and settings are managed on your device or in your own personal cloud storage.</p>
-            <p>Training records, location data, settings, and emergency contacts are kept locally on your device by default. Except when using the team synchronization feature, data is never automatically transmitted to servers viewable by the developer.</p>
+            <p>RowPilot is fundamentally designed around on-device processing. Your personal training data and settings are managed on your device or in your own iCloud storage.</p>
+            <p>Personal training records, GPS routes, settings, and SOS contacts are stored locally on your device by default. Except for features explicitly described in this Policy—such as team synchronization, inquiry submissions, and weather/tide lookups—data is never automatically transmitted to servers viewable by the developer.</p>
             <div class="policy-callout policy-callout-green">
                 <span class="policy-callout-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
@@ -111,11 +111,11 @@
                         <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                     </svg>
                 </span>
-                <span>RowPilot's source code is publicly available as open source on GitHub to ensure implementation transparency.</span>
+                <span>RowPilot's source code is publicly viewable on GitHub for implementation transparency and security verification (view-only reference license).</span>
             </div>
 
-            <h2 id="section-2">2. Permissions Requested and Their Purpose</h2>
-            <p>RowPilot requests the following permissions from iOS. Each permission is used strictly for the purposes stated below.</p>
+            <h2 id="section-2">2. Permissions and Information Used</h2>
+            <p>RowPilot uses the following permissions and information strictly for the purposes stated below.</p>
 
             <div class="policy-permission-list">
                 <div class="policy-permission-item">
@@ -132,10 +132,10 @@
                             <strong>Location Services (GPS)</strong>
                         </div>
                     </div>
-                    <p>Used for calculating boat speed and recording routes in RowMode, and for composing emergency messages in the SOS feature. GPS coordinates are collected only during active workout sessions and are never tracked continuously in the background.</p>
+                    <p>Used for calculating speed and recording routes in RowMode (including background updates during active workouts), identifying the nearest tide station and current place name, fetching weather forecasts, composing SOS messages, and optionally attaching location to inquiries.</p>
                     <ul>
-                        <li>Collection timing: Only during active RowMode workout sessions</li>
-                        <li>Storage location: On-device</li>
+                        <li>Collection timing: High-accuracy route tracking during active RowMode sessions, and low-power lookups while using tide or weather features</li>
+                        <li>Storage/destination: On-device and personal iCloud for personal use; latitude/longitude sent to Open-Meteo API for weather; downsampled routes stored in Cloudflare D1 when team sync is enabled</li>
                         <li>When SOS is triggered: Sent directly via SMS to pre-registered emergency contacts</li>
                     </ul>
                 </div>
@@ -153,11 +153,28 @@
                             <strong>Bluetooth</strong>
                         </div>
                     </div>
-                    <p>Used for wireless connectivity with Concept2 PM5 rowing ergometers. Communication takes place entirely between your iPhone and the PM5 device.</p>
+                    <p>Used for wireless connectivity with Concept2 PM5 rowing ergometers and standard BLE heart rate sensors (Heart Rate Service 0x180D). Communication takes place directly between your device and the connected hardware.</p>
                     <ul>
-                        <li>Connected devices: Concept2 PM5 only</li>
-                        <li>Retrieved data: Training metrics such as distance, time, stroke rate, and pace</li>
+                        <li>Connected devices: Concept2 PM5 and compatible BLE heart rate sensors</li>
+                        <li>Retrieved data: Training metrics such as distance, time, stroke rate, pace, power, and heart rate</li>
                     </ul>
+                </div>
+
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" class="feather feather-smartphone">
+                                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>NFC</strong>
+                        </div>
+                    </div>
+                    <p>Used strictly to assist tap-to-connect pairing with supported Concept2 PM5 monitors. No data other than ergometer connection identifiers is read.</p>
                 </div>
 
                 <div class="policy-permission-item">
@@ -173,10 +190,26 @@
                             <strong>Motion &amp; Fitness Sensors</strong>
                         </div>
                     </div>
-                    <p>Used for stroke rate detection in RowMode. Sensor data is used solely for real-time measurement processing.</p>
+                    <p>Used to detect stroke rate (SPM) and turning states in RowMode. Sensor data is processed exclusively on-device for workout measurement.</p>
                     <ul>
                         <li>Collection timing: Only during active RowMode workout sessions</li>
                     </ul>
+                </div>
+
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" class="feather feather-shield">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Face ID / Biometrics</strong>
+                        </div>
+                    </div>
+                    <p>May be requested by the OS to confirm in-app subscription purchases via StoreKit. Biometric data is handled solely by the OS and is never accessed or stored by the developer.</p>
                 </div>
 
                 <div class="policy-permission-item">
@@ -189,13 +222,13 @@
                             </svg>
                         </span>
                         <div>
-                            <strong>Cloud Synchronization</strong>
+                            <strong>Cloud Synchronization (Team Feature)</strong>
                         </div>
                     </div>
-                    <p>When a team is created on a Team plan or above and a joined member enables team synchronization, numerical team workout metrics are stored on an external server managed by the developer (Cloudflare D1). Please refer to Section 5 for full details on stored data.</p>
+                    <p>When a team is created on the Team plan or above and a joined member enables team synchronization, workout data and member settings are stored on an external server managed by the developer (Cloudflare D1). Please refer to Section 5 for full details.</p>
                     <ul>
-                        <li>Applicable users: Users belonging to a team on the Team or MAX plan</li>
-                        <li>Stored content: Numerical training statistics and in-app user IDs</li>
+                        <li>Applicable users: Members of Team or MAX plan teams and invited Web Coaches</li>
+                        <li>Stored content: Workout metrics, physiological/subjective metrics, downsampled GPS routes, crew info, feedback, and authentication credentials</li>
                     </ul>
                 </div>
 
@@ -213,10 +246,10 @@
                             </svg>
                         </span>
                         <div>
-                            <strong>SOS Contacts</strong>
+                            <strong>SOS Contacts &amp; Inquiry Information</strong>
                         </div>
                     </div>
-                    <p>Emergency contact details manually registered by the user (phone number and user name) are stored locally on the device. SOS messages are sent via the Messages app (SMS/MMS).</p>
+                    <p>Emergency contacts manually registered by the user (phone number and user name) are stored locally on the device, and SOS messages are sent via the Messages app (SMS/MMS). When using the in-app inquiry form, your message, optional email address, current plan, and—only if enabled—your location coordinates are transmitted.</p>
                 </div>
             </div>
 
@@ -233,22 +266,17 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td>Training records (on-water)</td>
+                            <td>Training records (on-water &amp; ergometer)</td>
                             <td>On-device / Personal iCloud</td>
                             <td class="td-no">None</td>
                         </tr>
                         <tr>
-                            <td>Training records (ergometer)</td>
+                            <td>GPS routes &amp; coordinates (personal use)</td>
                             <td>On-device / Personal iCloud</td>
                             <td class="td-no">None</td>
                         </tr>
                         <tr>
-                            <td>GPS routes &amp; coordinates</td>
-                            <td>On-device / Personal iCloud</td>
-                            <td class="td-no">None</td>
-                        </tr>
-                        <tr>
-                            <td>SOS contacts</td>
+                            <td>SOS contacts &amp; Bluetooth device settings</td>
                             <td>On-device</td>
                             <td class="td-no">None</td>
                         </tr>
@@ -258,45 +286,56 @@
                             <td class="td-no">None</td>
                         </tr>
                         <tr>
-                            <td>Team management data (Team &amp; above)</td>
-                            <td>Cloudflare D1 (Stats only)</td>
-                            <td class="td-partial">Stats only*</td>
+                            <td>Team management &amp; shared data (Team &amp; above)</td>
+                            <td>Cloudflare D1</td>
+                            <td class="td-partial">Operations &amp; maintenance*</td>
+                        </tr>
+                        <tr>
+                            <td>Inquiry form submissions</td>
+                            <td>Developer storage via Google Apps Script</td>
+                            <td class="td-partial">Support only</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
-            <p style="font-size:0.8rem; color: var(--text-3);">* Only numerical workout statistics (distance, time, stroke rate, etc.) are stored on the team synchronization server. GPS coordinates and movement routes are never included. Please see Section 5 for details.</p>
+            <p style="font-size:0.8rem; color: var(--text-3);">* Team management data includes numerical statistics, heart rate, body weight, RPE, notes, crew details, downsampled GPS routes, weather/tide snapshots, feedback, and assignments. Users can delete their server data via "Delete Account &amp; Server Data" in Settings or erase iCloud backups from Settings.</p>
 
             <h2 id="section-4">4. Data Sharing Between Users</h2>
-            <p>RowPilot includes a feature for sharing training data directly between users. Sharing is performed via Apple's <strong>AirDrop (peer-to-peer direct communication between devices)</strong>. Because no intermediary server is involved, no extra data is stored on any third-party server.</p>
-            <p>AirDrop transfers are protected by Apple's end-to-end encryption, and recipients explicitly approve every incoming transfer.</p>
+            <p>RowPilot includes a feature for sharing training data between users using the custom <code>.rowpilot</code> file format via Apple's <strong>AirDrop (peer-to-peer direct communication)</strong> or the system share sheet. Because no intermediary RowPilot server is involved, no extra data is stored on RowPilot servers.</p>
+            <p>AirDrop transfers are protected by Apple's encryption, and recipients explicitly approve every incoming transfer.</p>
 
-            <h2 id="section-5">5. Server Synchronization for Team Plans</h2>
-            <p>On the Team and MAX plans, an external server managed by the developer (Cloudflare D1) is used to synchronize data across team members.</p>
+            <h2 id="section-5">5. Team Plan Synchronization and Web Portal</h2>
+            <p>On the Team and MAX plans, an external server managed by the developer (Cloudflare Workers / D1) and the Web Team Portal (<code>rowpilot.jp/teams/</code>) are used to share data across team members and coaches.</p>
             <p><strong>Data recorded on the server:</strong></p>
             <ul>
-                <li>Numerical workout metrics (distance, time, stroke rate, pace, power, etc.)</li>
-                <li>Team member identifiers (in-app user ID and display name)</li>
-                <li>Only when using the Web Coach invitation feature: the login email address and authentication hash of Web Coaches explicitly registered by a team administrator</li>
+                <li>Numerical workout statistics (distance, duration, stroke rate, pace, watts, calories, splits, time-series data, etc.)</li>
+                <li>Physiological and subjective metrics (heart rate, configured body weight, RPE), notes, tags, crew lineups, and weather/tide snapshots</li>
+                <li>Downsampled GPS movement routes for on-water route map visualization (can be excluded or deleted by turning off sync or deleting records)</li>
+                <li>Team member identifiers (in-app user ID, display name, role), coach feedback (comments and stamps), and team assignments</li>
+                <li>Only when using the Web Coach invitation feature: login email address, password hash, and salt registered by a team administrator</li>
+                <li>Web session authentication tokens, temporary 6-digit app-login approval codes, and client IP addresses used temporarily for rate limiting (automatically purged after expiration)</li>
             </ul>
             <p><strong>Data NOT recorded on the server:</strong></p>
             <ul>
-                <li>GPS coordinates and movement routes (location data from on-water sessions)</li>
                 <li>SOS contacts</li>
-                <li>Personal identifiers of general members, such as Apple IDs or email addresses</li>
+                <li>General members' Apple IDs, credit card numbers, or full un-sampled local raw workout files</li>
             </ul>
+            <p><strong>Browser Storage on the Web Portal:</strong></p>
+            <p>To maintain login sessions and usability on the Web Team Portal, authentication tokens are stored in <code>HttpOnly</code> session cookies as well as browser <code>localStorage</code> and <code>sessionStorage</code>.</p>
+            <p><strong>Retention and Deletion:</strong></p>
+            <p>After a Team plan expires or is downgraded, following a grace period of generally 30 days from the subscription end date, the team transitions to a read-only archive state or members and seats exceeding the new plan limit are automatically organized or removed. Users can also delete their own server account and shared data via Settings after dissolving or transferring any owned team.</p>
 
             <h2 id="section-6">6. Purchase and Billing Processing</h2>
-            <p>RowPilot Premium subscriptions are processed through Apple's StoreKit 2.</p>
+            <p>Paid RowPilot subscriptions (Pro, Manager, Team, and MAX) are processed through Apple's StoreKit 2.</p>
             <ul>
                 <li>Payment details (such as credit card numbers) are protected and managed exclusively by Apple and are never shared with the developer</li>
-                <li>The developer receives only confirmation of whether a subscription transaction succeeded</li>
+                <li>For server-side entitlement verification (Apple JWS verification and App Store Server Notifications), the server stores only your in-app user ID linked to transaction identifiers (<code>original_transaction_id</code>), product ID, expiration timestamp, and subscription status</li>
                 <li>Subscriptions can be managed or canceled from your App Store subscription settings</li>
                 <li>For billing inquiries or refund requests regarding in-app purchases, please contact Apple Support</li>
             </ul>
 
-            <h2 id="section-7">7. Third-Party Services</h2>
-            <p>Third-party services currently used by RowPilot are as follows:</p>
+            <h2 id="section-7">7. Third-Party Services and External APIs</h2>
+            <p>Third-party services and external APIs used by RowPilot and the Web Team Portal are as follows:</p>
             <div class="policy-permission-list">
                 <div class="policy-permission-item">
                     <div class="policy-permission-header">
@@ -319,6 +358,38 @@
                         <span class="policy-permission-icon">
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
                                 fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" class="feather feather-cloud">
+                                <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Open-Meteo API</strong>
+                        </div>
+                    </div>
+                    <p>Transmits your current latitude and longitude to retrieve local weather conditions, temperature, and precipitation probability for the Home screen and workout weather snapshots. No user ID or personal identifier is sent.</p>
+                </div>
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" class="feather feather-map">
+                                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                                <line x1="8" y1="2" x2="8" y2="18"></line>
+                                <line x1="16" y1="6" x2="16" y2="22"></line>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Apple MapKit</strong>
+                        </div>
+                    </div>
+                    <p>Used for map rendering and reverse geocoding to display your current municipality or area name.</p>
+                </div>
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                                 stroke-linejoin="round" class="feather feather-database">
                                 <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
                                 <path d="M3 5V19A9 3 0 0 0 21 19V5"></path>
@@ -326,10 +397,58 @@
                             </svg>
                         </span>
                         <div>
-                            <strong>Cloudflare, Inc. (Cloudflare D1)</strong>
+                            <strong>Cloudflare, Inc. (Cloudflare Workers / D1)</strong>
                         </div>
                     </div>
-                    <p>Uses Cloudflare D1 (serverless database) for team data synchronization on the Team and MAX plans. Please see Section 5 for details on synchronized data.</p>
+                    <p>Used for team data synchronization on Team and MAX plans, subscription entitlement verification, and hosting/API processing for the Web Team Portal.</p>
+                </div>
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" class="feather feather-mail">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Resend</strong>
+                        </div>
+                    </div>
+                    <p>Used to deliver invitation and password-reset emails to Web Coaches when a team administrator invites a coach or a Web Coach requests a password reset.</p>
+                </div>
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" class="feather feather-message-square">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Google Apps Script (Inquiry Form)</strong>
+                        </div>
+                    </div>
+                    <p>When you submit the in-app inquiry form, your message, optional email address, subscription plan, and optionally included coordinates are received via Google Apps Script.</p>
+                </div>
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" class="feather feather-globe">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="2" y1="12" x2="22" y2="12"></line>
+                                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Google Fonts / jsDelivr CDN (Web Portal)</strong>
+                        </div>
+                    </div>
+                    <p>The Web Team Portal (<code>rowpilot.jp/teams/</code>) loads fonts from Google Fonts and a QR code generation library from jsDelivr CDN for login pairing.</p>
                 </div>
                 <div class="policy-permission-item">
                     <div class="policy-permission-header">
@@ -358,7 +477,7 @@
             <ul>
                 <li>When updated, the "Last Updated" date at the top of this page will be revised</li>
                 <li>For changes that materially affect how user data is handled, we will provide notice inside the app or on the support page</li>
-                <li>Continued use of the app after any revision constitutes acceptance of the updated Privacy Policy</li>
+                <li>Continued use of the app or web services after any revision constitutes acceptance of the updated Privacy Policy</li>
             </ul>
 
             <h2 id="section-9">9. Governing Law and Jurisdiction</h2>
@@ -399,7 +518,7 @@
                     </div>
                 </div>
             </div>
-            <p>To ensure transparency in data processing, RowPilot publishes its application source code as open source. Please refer to the GitHub repository if you wish to inspect how specific features operate.</p>
+            <p>To ensure transparency in data processing, RowPilot publishes its application source code on GitHub. Please refer to the GitHub repository if you wish to inspect how specific features operate.</p>
             <p style="font-size: 0.82rem; color: var(--text-3); margin-top: 1rem;">* All copyrights to the published source code belong exclusively to the developer. The repository is published for security verification and development transparency; unauthorized reproduction, modification, redistribution, or creation of derivative applications is strictly prohibited.</p>
 
         </div>

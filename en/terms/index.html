@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Terms of Use — RowPilot</title>
-    <meta name="description" content="RowPilot Terms of Use. Sets forth the terms and conditions for using RowPilot, including on-water safety precautions, location data handling, and disclaimers.">
+    <meta name="description" content="RowPilot Terms of Use. Sets forth the terms and conditions for using RowPilot and the Web Team Portal, including safety precautions, location data, cloud synchronization, subscriptions, and disclaimers.">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
   <link rel="canonical" href="https://rowpilot.jp/en/terms/">
@@ -77,9 +77,9 @@
             <div class="policy-badge">Terms of Service</div>
             <h1>Terms of Use</h1>
             <p class="policy-lead">
-                These Terms of Use establish the terms and conditions for using RowPilot. By using the App, you are deemed to have agreed to these Terms.
+                These Terms of Use establish the terms and conditions for using RowPilot and its related web services. By using the Service, you are deemed to have agreed to these Terms.
             </p>
-            <p class="policy-updated">Effective Date: July 4, 2026</p>
+            <p class="policy-updated">Effective Date: December 3, 2026</p>
         </div>
 
         <nav class="policy-toc">
@@ -88,9 +88,9 @@
                 <li><a href="#section-1">Introduction</a></li>
                 <li><a href="#section-2">Purpose of the App</a></li>
                 <li><a href="#section-3">Safety</a></li>
-                <li><a href="#section-4">Information Collected</a></li>
+                <li><a href="#section-4">Information Collected and Used</a></li>
                 <li><a href="#section-5">Handling of Location Data</a></li>
-                <li><a href="#section-6">Data Storage</a></li>
+                <li><a href="#section-6">Data Storage, Synchronization, and Subscriptions</a></li>
                 <li><a href="#section-7">Prohibited Conduct</a></li>
                 <li><a href="#section-8">Disclaimers</a></li>
                 <li><a href="#section-9">Changes to and Termination of Service</a></li>
@@ -102,57 +102,68 @@
         <div class="policy-content">
 
             <h2 id="section-1">1. Introduction</h2>
-            <p>These Terms of Use (hereinafter the "Terms") set forth the conditions governing the use of RowPilot (hereinafter the "App"). By using the App, users are deemed to have agreed to these Terms.</p>
-            <p>Please note that the App is developed and operated by an individual, and its features or specifications may be modified without prior notice.</p>
+            <p>These Terms of Use (hereinafter the "Terms") set forth the conditions governing the use of RowPilot (hereinafter the "App") and related services including the Web Team Portal (rowpilot.jp/teams/) (collectively, the "Service"). By using the Service, users are deemed to have agreed to these Terms.</p>
+            <p>Please note that the Service is developed and operated by an individual, and its features or specifications may be modified without prior notice.</p>
 
             <h2 id="section-2">2. Purpose of the App</h2>
-            <p>The App is intended to assist in recording, analyzing, and reviewing rowing and related training sessions. It makes no guarantees regarding competitive performance, health, or safety.</p>
+            <p>The App is intended to assist in recording, analyzing, reviewing, and sharing rowing and related training sessions within teams. It makes no guarantees regarding competitive performance, health, or safety.</p>
 
             <h2 id="section-3">3. Safety</h2>
             <p>The App includes features designed for use on the water. When operating the App on the water, pay close attention to surrounding conditions and your own safety, and immediately discontinue use whenever any hazard may arise.</p>
             <p>We assume no liability whatsoever for lost or damaged devices, collisions, or any other accidents occurring in connection with on-water use of the App. Please use the App strictly at your own risk.</p>
 
-            <h2 id="section-4">4. Information Collected</h2>
-            <p>The App may obtain the following information:</p>
+            <h2 id="section-4">4. Information Collected and Used</h2>
+            <p>The Service may obtain and use the following information to provide its features:</p>
             <ul>
-                <li>Location data (GPS): to record and display workout distance, speed, pace, and route</li>
-                <li>Time of day and elapsed duration</li>
-                <li>Device information (such as OS type, for operational verification)</li>
+                <li>Location data (GPS): to record and display distance, speed, pace, and route, retrieve the nearest tide station and weather forecast, compose SOS messages, and optionally attach location to inquiries</li>
+                <li>Bluetooth connection data: to retrieve training metrics and heart rate data from Concept2 PM5 ergometers and standard BLE heart rate sensors</li>
+                <li>NFC: to assist proximity pairing with supported ergometers</li>
+                <li>Motion sensors: to detect stroke rate (SPM) and turning states on the water</li>
+                <li>Time, elapsed duration, device information, and user-configured settings (display name, body weight, RPE, notes, crew details, etc.)</li>
+                <li>Web authentication and inquiry information: email addresses registered for Web Coaches, and inquiry contents and optional email addresses submitted via the inquiry form</li>
             </ul>
-            <p>Collected information is strictly limited to what is necessary to provide the App's features. Except when using the Team Management feature (Section 6.1), all information is processed locally within the App and is never transmitted externally.</p>
+            <p>Details on how collected information is handled are governed by our separate <a href="../privacy-policy/">Privacy Policy</a>.</p>
 
             <h2 id="section-5">5. Handling of Location Data</h2>
-            <p>The App uses location data (GPS) for the purpose of recording workout distance, speed, and route. Location data is acquired only when permitted by the user in their device settings.</p>
-            <p>Acquired location data is used solely within the scope of providing the App's features; we never view, collect, or disclose such location data to third parties. Users may revoke location access at any time via their device settings.</p>
+            <p>The App uses location data (GPS) for recording workout distance, speed, and route, retrieving tide and weather information, composing SOS messages, and optionally attaching location to inquiries. Location data is acquired only when permitted by the user in their device settings.</p>
+            <p>GPS routes recorded during regular personal use are stored on the user's device and in personal iCloud storage. Except when fetching weather forecasts, synchronizing with a team, or explicitly sending an inquiry attachment or SOS message at the user's request, location data is never transmitted to the developer or third parties. Users may revoke location access at any time via device settings.</p>
 
-            <h2 id="section-6">6. Data Storage</h2>
-            <p>Workout records are stored locally on the user's device. Although data may be lost when switching devices or deleting the App, backing up via iCloud allows records to be retained. We assume no responsibility for any loss or corruption of data.</p>
+            <h2 id="section-6">6. Data Storage, Synchronization, and Subscriptions</h2>
+            <p>Workout records are stored locally on the user's device by default. Although data may be lost when switching devices or deleting the App, records can be retained by using iCloud backup or team synchronization. We assume no responsibility for any loss or corruption of data.</p>
 
-            <h3>6.1 Team Management Feature</h3>
-            <p>For clubs and organizations, the RowPilot Team plan and above provide functionality to store workout records collectively across a set number of members. Records of users belonging to a team are automatically transmitted to a Cloudflare D1 database server and shared within the team.</p>
+            <h3>6.1 Team Management Feature and Web Portal</h3>
+            <p>For clubs and organizations, the RowPilot Team plan and above provide team synchronization and the Web Team Portal. Records of users who enable team synchronization are transmitted to and stored in a Cloudflare D1 database managed by the developer and shared among members, administrators, and invited Web Coaches of the same team.</p>
             <p>Data transmitted and stored during this synchronization includes:</p>
             <ul>
-                <li>User-configured display name</li>
-                <li>Session summary</li>
-                <li>Workout metrics and records</li>
+                <li>User-configured display name and in-app user ID</li>
+                <li>Numerical workout statistics (distance, duration, pace, SPM, watts, calories, splits, time-series data, etc.)</li>
+                <li>Heart rate data, configured body weight, and RPE (Rating of Perceived Exertion)</li>
+                <li>Workout notes, tags, crew lineups, and weather/tide snapshots recorded during the session</li>
+                <li>Downsampled GPS movement route data recorded during on-water sessions for route map display</li>
+                <li>Coach and member feedback (comments and stamps) and team assignments</li>
+                <li>Email addresses and authentication credentials registered by an administrator when using the Web Coach invitation feature</li>
             </ul>
-            <p>Regardless of whether a session is recorded indoors (via PM5 connection) or outdoors (on the water), only numerical workout statistics and summaries are synchronized; location data such as GPS coordinates and movement routes is never transmitted to or stored on the server.</p>
+            <p>If a Team plan subscription is canceled or downgraded to a lower tier, after a grace period of generally 30 days from the subscription expiration date, the team may transition to a read-only archive state, or members, roles, and Web Coach seats exceeding the new plan's limits may be automatically organized or deleted. Users can also delete their server account and shared data from the App settings after dissolving or transferring ownership of any team they own.</p>
 
             <h3>6.2 Data Storage via iCloud</h3>
-            <p>Personal workout records—both indoor and outdoor—can optionally be backed up to the user's own iCloud account. Because these backups include on-water workout records, location data is included in the backup; however, the data is stored in encrypted form, and neither the developer nor Apple can access its contents.</p>
+            <p>Personal workout records—including GPS routes—can optionally be backed up to the user's own iCloud Drive storage. These files are managed under the user's Apple account and cannot be accessed by the developer.</p>
+
+            <h3>6.3 Subscriptions</h3>
+            <p>Paid RowPilot plans (Pro, Manager, Team, and MAX) are provided as auto-renewable subscriptions via the App Store (StoreKit 2). Charges are billed to your Apple ID account upon purchase confirmation and automatically renew unless canceled at least 24 hours before the end of the current period. Subscriptions can be managed or canceled in App Store settings, and purchases and refunds are governed by Apple's terms and Apple's Standard End User License Agreement (EULA).</p>
 
             <h2 id="section-7">7. Prohibited Conduct</h2>
-            <p>When using the App, users must not engage in any of the following conduct:</p>
+            <p>When using the Service, users must not engage in any of the following conduct:</p>
             <ul>
-                <li>Using the App for purposes unrelated to its intended use</li>
-                <li>Infringing upon the rights or safety of others</li>
+                <li>Using the Service for purposes unrelated to its intended purpose</li>
+                <li>Infringing upon the rights, privacy, or safety of others</li>
                 <li>Violating applicable laws, regulations, or public order and morals</li>
-                <li>Interfering with the operation of the App</li>
-                <li>Analyzing, modifying, or reverse-engineering the App</li>
+                <li>Interfering with the operation of the Service or placing excessive load on servers or networks</li>
+                <li>Attempting unauthorized access, misuse of credentials, or unauthorized retrieval of another team's data</li>
+                <li>Analyzing, modifying, or reverse-engineering the App, or reproducing, redistributing, or creating derivative apps from the published source code in violation of its license terms</li>
             </ul>
 
             <h2 id="section-8">8. Disclaimers</h2>
-            <p>Use of the App is entirely at the user's own risk. We make no warranties regarding the accuracy, completeness, or usefulness of the App's content, and we assume no liability for any damages arising out of the use of the App.</p>
+            <p>Use of the Service is entirely at the user's own risk. We make no warranties regarding the accuracy, completeness, or usefulness of measurements, calculations, or content provided by the Service, and we assume no liability for any damages arising from its use.</p>
 
             <h3>8.1 SOS Feature</h3>
             <p>The App includes an SOS feature intended to assist in emergencies on the water.<br>
@@ -163,14 +174,17 @@
             <h3>8.2 Use in Official Races</h3>
             <p>Because the App runs on a smartphone, bringing it aboard during official regattas may violate competition rules prohibiting communication devices in the boat. For official races, please use a dedicated stroke rate meter compliant with competition regulations.</p>
 
+            <h3>8.3 Weather and Tide Information</h3>
+            <p>Tide data and weather forecasts displayed in the App are reference predictions obtained from external public APIs and may differ from actual local conditions. Always verify on-site conditions and official advisories before launching, and make safety decisions at your own responsibility.</p>
+
             <h2 id="section-9">9. Changes to and Termination of Service</h2>
-            <p>The developer reserves the right to modify the content of the App or discontinue its provision at any time without prior notice to users.</p>
+            <p>The developer reserves the right to modify the content of the Service or discontinue its provision at any time without prior notice to users.</p>
 
             <h2 id="section-10">10. Modification of Terms</h2>
-            <p>These Terms may be revised when necessary. Revised Terms take effect from the time they are announced within the App or by other appropriate means.</p>
+            <p>These Terms may be revised when necessary. Revised Terms take effect from the time they are announced within the App, on the support site, or by other appropriate means.</p>
 
             <h2 id="section-11">11. Governing Law and Jurisdiction</h2>
-            <p>These Terms shall be governed by and construed in accordance with the laws of Japan. Any dispute arising in connection with the App shall be subject to the exclusive jurisdiction of the court having jurisdiction over the developer's place of residence.</p>
+            <p>These Terms shall be governed by and construed in accordance with the laws of Japan. Any dispute arising in connection with the Service shall be subject to the exclusive jurisdiction of the court having jurisdiction over the developer's place of residence.</p>
 
         </div>
     </div>

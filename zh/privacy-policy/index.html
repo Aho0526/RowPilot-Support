@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>隐私政策 — RowPilot</title>
-    <meta name="description" content="RowPilot 隐私政策。详细说明定位信息、蓝牙通信、云端同步及应用内购买等所有数据的处理方式与隐私保护方针。">
+    <meta name="description" content="RowPilot 隐私政策。详细说明定位信息、蓝牙、NFC、云端同步、网页团队门户、第三方 API 调用及支付处理等数据管理与保护方针。">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
   <link rel="canonical" href="https://rowpilot.jp/zh/privacy-policy/">
@@ -74,23 +74,23 @@
 
     <div class="policy-wrap" style="animation: fadeUp 0.7s both;">
         <div class="policy-hero">
-            <div class="policy-badge">隐私政策</div>
+            <div class="policy-badge">Privacy Policy</div>
             <h1>隐私政策</h1>
             <p class="policy-lead">
-                RowPilot 以精简、透明地处理用户数据为核心设计原则。本页面详细说明应用所请求的系统权限、数据类型、存储位置以及第三方共享规则。</p>
-            <p class="policy-updated">最后更新日期：2026年6月28日</p>
+                RowPilot 秉持简洁与透明的原则处理用户数据。本页面说明本应用及网页团队门户所使用的权限、数据类型、保存位置、第三方服务协作及数据删除方式。</p>
+            <p class="policy-updated">最后更新日期：2026年12月3日</p>
         </div>
 
         <nav class="policy-toc">
             <p class="policy-toc-title">目录</p>
             <ol>
                 <li><a href="#section-1">关于开发者的数据访问权限</a></li>
-                <li><a href="#section-2">所获取的权限及其用途</a></li>
+                <li><a href="#section-2">所获取的权限与信息及其用途</a></li>
                 <li><a href="#section-3">数据的保存位置与管理</a></li>
                 <li><a href="#section-4">用户之间的数据分享</a></li>
-                <li><a href="#section-5">团队方案的服务器同步</a></li>
+                <li><a href="#section-5">团队方案的服务器同步与网页门户</a></li>
                 <li><a href="#section-6">购买与支付处理</a></li>
-                <li><a href="#section-7">第三方服务集成</a></li>
+                <li><a href="#section-7">第三方服务与外部 API 协作</a></li>
                 <li><a href="#section-8">本政策的变更</a></li>
                 <li><a href="#section-9">适用法律与管辖法院</a></li>
                 <li><a href="#section-10">联系方式与透明度保障</a></li>
@@ -100,310 +100,131 @@
         <div class="policy-content">
 
             <h2 id="section-1">1. 关于开发者的数据访问权限</h2>
-            <p>RowPilot 采用设备端本地处理为核心架构，用户的训练记录与应用设置均保存在设备本地或用户本人的个人云空间中。</p>
-            <p>训练记录、定位信息、偏好设置及紧急联系人均以设备本地存储为基础。除团队同步功能外，应用不会将任何数据自动上传至开发者可查阅的服务器。</p>
+            <p>RowPilot 以设备端本地处理为核心设计，个人训练数据及设置均保存在您的设备或个人 iCloud 空间内。</p>
+            <p>除团队同步、意见反馈提交以及气象与潮汐数据获取等本政策明确说明的功能外，不会向开发者可查看的服务器自动发送任何数据。</p>
             <div class="policy-callout policy-callout-green">
-                <span class="policy-callout-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                        class="feather feather-lock">
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                    </svg>
-                </span>
-                <span>RowPilot 的源代码已在 GitHub 上开源公开，全面确保代码实现与数据处理的透明度。</span>
+                <span class="policy-callout-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-lock"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
+                <span>为确保实现透明度与安全性核验，RowPilot 的源代码已在 GitHub 公开供查看（仅限浏览参考许可）。</span>
             </div>
 
-            <h2 id="section-2">2. 所获取的权限及其用途</h2>
-            <p>RowPilot 会向 iOS 系统申请以下权限，各项权限仅用于下述明确说明的用途，绝不挪作他用。</p>
+            <h2 id="section-2">2. 所获取的权限与信息及其用途</h2>
+            <p>RowPilot 仅在以下明确目的范围内使用相关权限与信息：</p>
 
             <div class="policy-permission-list">
                 <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-map-pin">
-                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                                <circle cx="12" cy="10" r="3"></circle>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>位置信息（GPS）</strong>
-                        </div>
-                    </div>
-                    <p>用于在 RowMode 中计算船速、记录航行轨迹，以及在紧急 SOS 功能中生成求助短信内容。GPS 坐标仅在训练进行期间采集，不会在后台进行全天候持续追踪。</p>
+                    <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-map-pin"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></span><div><strong>位置信息（GPS）</strong></div></div>
+                    <p>用于在 RowMode 中计算艇速并记录移动轨迹（含训练中的后台更新）、判定最近潮汐观测站及显示当前地名、获取天气预报、生成 SOS 紧急短信，以及反馈问题时由用户自主选择附带位置。</p>
                     <ul>
-                        <li>采集时机：仅限 RowMode 训练进行期间</li>
-                        <li>存储位置：设备本地</li>
-                        <li>发送 SOS 时：通过系统短信（SMS）直接发送至用户预先设置的紧急联系人</li>
+                        <li>获取时机：RowMode 测量期间进行高精度轨迹记录，使用潮汐或天气功能时以低功耗获取当前位置</li>
+                        <li>保存与发送目标：个人使用时保存在设备及个人 iCloud；获取天气时将经纬度发送至 Open-Meteo API；开启团队同步时将抽稀后的轨迹保存至 Cloudflare D1</li>
+                        <li>触发 SOS 时：通过短信直接发送给预先登记的紧急联系人</li>
                     </ul>
                 </div>
 
                 <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-bluetooth">
-                                <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>蓝牙（Bluetooth）</strong>
-                        </div>
-                    </div>
-                    <p>用于与 Concept2 PM5 划船测功仪建立无线连接。全部通信均在用户的 iPhone 与 PM5 设备之间直接完成。</p>
+                    <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-bluetooth"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline></svg></span><div><strong>蓝牙（Bluetooth）</strong></div></div>
+                    <p>用于与 Concept2 PM5 测功仪及标准 BLE 心率传感器（Heart Rate Service 0x180D）建立无线连接，通信仅在用户设备与外设之间直接进行。</p>
                     <ul>
-                        <li>连接对象：仅限 Concept2 PM5</li>
-                        <li>获取数据：划行距离、时间、桨频（SPM）、配速等训练数值</li>
+                        <li>连接设备：Concept2 PM5 及兼容 BLE 心率传感器</li>
+                        <li>获取数据：距离、时间、桨频、配速、功率及心率等训练数据</li>
                     </ul>
                 </div>
 
                 <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-activity">
-                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>运动与健身传感器</strong>
-                        </div>
-                    </div>
-                    <p>用于在 RowMode 中检测划桨动作并计算实时桨频。传感器数据仅用于本地测算处理。</p>
-                    <ul>
-                        <li>采集时机：仅限 RowMode 训练进行期间</li>
-                    </ul>
+                    <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-smartphone"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></span><div><strong>NFC</strong></div></div>
+                    <p>仅用于辅助与兼容 Concept2 PM5 仪表的近距离轻触配对，不会读取连接标识以外的任何数据。</p>
                 </div>
 
                 <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-cloud">
-                                <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>云端同步</strong>
-                        </div>
-                    </div>
-                    <p>当在 Team 及以上方案中创建团队，且加入该团队的成员开启团队同步后，团队的训练数值统计数据将保存在由开发者管理的外部服务器（Cloudflare D1）中。关于所保存数据的具体内容，请参阅第 5 节。</p>
-                    <ul>
-                        <li>适用对象：隶属于 Team 或 MAX 方案团队的用户</li>
-                        <li>保存内容：训练数值统计数据及应用内用户 ID</li>
-                    </ul>
+                    <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-activity"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></span><div><strong>运动与健身传感器</strong></div></div>
+                    <p>用于在 RowMode 训练期间于本地检测桨频（SPM）与转向状态。</p>
                 </div>
 
                 <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-alert-triangle">
-                                <path
-                                    d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z">
-                                </path>
-                                <line x1="12" y1="9" x2="12" y2="13"></line>
-                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>SOS 紧急联系人</strong>
-                        </div>
-                    </div>
-                    <p>用户手动登记的紧急联系人信息（电话号码与使用者姓名）仅保存在设备本地。SOS 求助消息通过系统自带的“信息”应用（SMS/MMS）发送。</p>
+                    <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-shield"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></span><div><strong>面容 ID / 生物识别</strong></div></div>
+                    <p>通过 StoreKit 进行 App Store 订阅购买确认时，操作系统可能会请求生物识别验证。生物识别信息仅由系统处理，开发者无法获取或保存。</p>
+                </div>
+
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-cloud"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg></span><div><strong>云端同步（团队功能）</strong></div></div>
+                    <p>在 Team 或 MAX 方案中启用团队同步后，数据将保存至开发者管理的 Cloudflare D1 服务器。详见第 5 节。</p>
+                </div>
+
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-alert-triangle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span><div><strong>SOS 联系人与意见反馈信息</strong></div></div>
+                    <p>紧急联系人信息保存在本地，SOS 信息通过信息应用（SMS/MMS）发送。使用应用内反馈表单时，将发送反馈内容、可选邮箱、当前方案及（仅在开启时）当前经纬度。</p>
                 </div>
             </div>
 
             <h2 id="section-3">3. 数据的保存位置与管理</h2>
-            <p>RowPilot 所处理各类数据的存储位置及访问权限如下表所示：</p>
             <div class="policy-table-wrap">
                 <table class="policy-table">
-                    <thead>
-                        <tr>
-                            <th>数据类型</th>
-                            <th>保存位置</th>
-                            <th>开发者访问权限</th>
-                        </tr>
-                    </thead>
+                    <thead><tr><th>数据类型</th><th>保存位置</th><th>开发者访问权限</th></tr></thead>
                     <tbody>
-                        <tr>
-                            <td>训练记录（水上实船）</td>
-                            <td>设备本地 / 个人 iCloud</td>
-                            <td class="td-no">不可访问</td>
-                        </tr>
-                        <tr>
-                            <td>训练记录（陆上测功仪）</td>
-                            <td>设备本地 / 个人 iCloud</td>
-                            <td class="td-no">不可访问</td>
-                        </tr>
-                        <tr>
-                            <td>GPS 轨迹与位置坐标</td>
-                            <td>设备本地 / 个人 iCloud</td>
-                            <td class="td-no">不可访问</td>
-                        </tr>
-                        <tr>
-                            <td>SOS 紧急联系人</td>
-                            <td>设备本地</td>
-                            <td class="td-no">不可访问</td>
-                        </tr>
-                        <tr>
-                            <td>应用设置</td>
-                            <td>设备本地 / 个人 iCloud</td>
-                            <td class="td-no">不可访问</td>
-                        </tr>
-                        <tr>
-                            <td>团队管理数据（Team 及以上）</td>
-                            <td>Cloudflare D1（仅限数值）</td>
-                            <td class="td-partial">仅限数值 ※</td>
-                        </tr>
+                        <tr><td>训练记录（水上与测功仪）</td><td>设备本地 / 个人 iCloud</td><td class="td-no">不可访问</td></tr>
+                        <tr><td>GPS 轨迹与坐标（个人使用）</td><td>设备本地 / 个人 iCloud</td><td class="td-no">不可访问</td></tr>
+                        <tr><td>SOS 联系人与蓝牙设备设置</td><td>设备本地</td><td class="td-no">不可访问</td></tr>
+                        <tr><td>应用设置</td><td>设备本地 / 个人 iCloud</td><td class="td-no">不可访问</td></tr>
+                        <tr><td>团队管理与共享数据（Team 及以上）</td><td>Cloudflare D1</td><td class="td-partial">仅运维维护需要*</td></tr>
+                        <tr><td>意见反馈数据</td><td>经由 Google Apps Script 的开发者管理区域</td><td class="td-partial">仅客服处理</td></tr>
                     </tbody>
                 </table>
             </div>
-            <p style="font-size:0.8rem; color: var(--text-3);">※ 团队方案同步服务器上仅保存训练统计数值（距离、时间、桨频等），绝不包含 GPS 坐标或水上航行轨迹。详情请参阅第 5 节。</p>
+            <p style="font-size:0.8rem; color: var(--text-3);">* 包含训练数值、心率、体重、RPE、备注、艇员信息、抽稀 GPS 轨迹、天气/潮汐快照、反馈及任务。用户可通过设置中的“删除服务器账号与共享数据”或删除 iCloud 数据来清除个人记录。</p>
 
             <h2 id="section-4">4. 用户之间的数据分享</h2>
-            <p>RowPilot 提供在用户之间分享训练记录的功能，分享过程通过 Apple 的 <strong>AirDrop（设备间点对点直接通信）</strong>完成。由于不经过任何中转服务器，数据不会被留存在任何第三方服务器上。</p>
-            <p>AirDrop 通信全程受 Apple 端到端加密保护，且每次接收均需由接收方本人明确点击确认。</p>
+            <p>使用 <code>.rowpilot</code> 文件格式通过 Apple <strong>隔空投送（AirDrop 点对点直连）</strong>或系统分享菜单传输训练数据，不经过 RowPilot 服务器，且每次接收均需对方明确确认。</p>
 
-            <h2 id="section-5">5. 团队方案的服务器同步</h2>
-            <p>在 Team 与 MAX 方案中，为实现多名队员之间的数据汇总同步，应用使用由开发者管理的外部数据库服务（Cloudflare D1）。</p>
-            <p><strong>记录在服务器上的数据：</strong></p>
+            <h2 id="section-5">5. 团队方案的服务器同步与网页门户</h2>
+            <p>Team 及 MAX 方案通过 Cloudflare Workers / D1 及网页团队门户（<code>rowpilot.jp/teams/</code>）实现团队共享。</p>
+            <p><strong>服务器保存的数据：</strong></p>
             <ul>
-                <li>训练统计数值（距离、用时、桨频、配速、功率等）</li>
-                <li>团队成员标识信息（应用内用户 ID 及显示名称）</li>
-                <li>仅在使用 Web 教练邀请功能时：由团队管理员明确登记的 Web 教练登录邮箱地址及认证哈希值</li>
+                <li>训练数值统计（距离、时长、桨频、配速、功率、卡路里、分段、时间序列等）</li>
+                <li>身体与主观数据（心率、体重、RPE）、备注、标签、艇员信息及天气/潮汐快照</li>
+                <li>用于路线图展示的抽稀后 GPS 移动轨迹（可通过关闭同步或删除记录移除）</li>
+                <li>团队成员标识（应用内 ID、显示名、角色）、教练反馈（评论、图章）及任务信息</li>
+                <li>仅在使用网页教练邀请功能时：管理员登记的网页教练邮箱及密码哈希与盐值</li>
+                <li>网页登录会话令牌、6 位临时配对码及用于限流防刷的访问 IP（过期后自动清理）</li>
             </ul>
-            <p><strong>不会记录在服务器上的数据：</strong></p>
-            <ul>
-                <li>GPS 坐标与移动轨迹（水上训练的地理位置信息）</li>
-                <li>SOS 紧急联系人</li>
-                <li>普通成员的 Apple ID、电子邮箱等个人身份识别信息</li>
-            </ul>
+            <p><strong>服务器不保存的数据：</strong>SOS 联系人、普通成员的 Apple ID、银行卡信息及本地未抽稀原始文件。</p>
+            <p><strong>网页门户浏览器存储：</strong>为维持登录状态，门户使用 <code>HttpOnly</code> 会话 Cookie 以及浏览器的 <code>localStorage</code> 和 <code>sessionStorage</code> 存储认证令牌。</p>
+            <p><strong>保留期限与删除：</strong>团队方案到期或降级后，一般自到期日起经过 30 天宽限期，团队将转为只读归档状态或自动清理超出限额的成员与名额。</p>
 
             <h2 id="section-6">6. 购买与支付处理</h2>
-            <p>RowPilot Premium 自动续期订阅全程通过 Apple 的 StoreKit 2 处理。</p>
-            <ul>
-                <li>支付信息（信用卡号等）由 Apple 严格保护与管理，绝不会向开发者共享</li>
-                <li>开发者仅能获知“订阅交易是否生效”的状态信息</li>
-                <li>管理或取消订阅可在 App Store 的订阅设置中随时操作</li>
-                <li>有关应用内购买的争议或退款申请，请直接联系 Apple 官方支持</li>
-            </ul>
+            <p>RowPilot 付费方案（Pro、Manager、Team、MAX）通过 Apple StoreKit 2 处理。支付信息由 Apple 管理，不与开发者共享。服务器仅保存用于校验权益（Apple JWS 及通知）的用户 ID、<code>original_transaction_id</code>、产品 ID、到期时间及状态。</p>
 
-            <h2 id="section-7">7. 第三方服务集成</h2>
-            <p>目前 RowPilot 所调用的第三方服务如下：</p>
+            <h2 id="section-7">7. 第三方服务与外部 API 协作</h2>
             <div class="policy-permission-list">
-                <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round">
-                                <path
-                                    d="M2 12c.6.5 1.2 1 2.5 1 1.3 0 2.5-2 5-2 2.5 0 3.7 2 5 2 1.3 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>日本气象厅 潮汐数据 API</strong>
-                        </div>
-                    </div>
-                    <p>用于在潮汐标签页展示潮汐变化曲线，获取日本气象厅公开的潮汐预测数据。该 API 请求不包含任何用户个人信息。</p>
-                </div>
-                <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-database">
-                                <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
-                                <path d="M3 5V19A9 3 0 0 0 21 19V5"></path>
-                                <path d="M3 12A9 3 0 0 0 21 12"></path>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>Cloudflare, Inc. (Cloudflare D1)</strong>
-                        </div>
-                    </div>
-                    <p>用于在 Team 与 MAX 方案中同步团队数据，采用 Cloudflare 公司提供的 D1 无服务器数据库。关于同步数据的具体范围，请参阅第 5 节。</p>
-                </div>
-                <div class="policy-permission-item">
-                    <div class="policy-permission-header">
-                        <span class="policy-permission-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="feather feather-share-2">
-                                <circle cx="18" cy="5" r="3"></circle>
-                                <circle cx="6" cy="12" r="3"></circle>
-                                <circle cx="18" cy="19" r="3"></circle>
-                                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-                            </svg>
-                        </span>
-                        <div>
-                            <strong>Strava 联动（筹备中）</strong>
-                        </div>
-                    </div>
-                    <p>我们计划在未来支持与 Strava 同步训练数据。该功能必须经过用户本人的明确授权（OAuth），未经用户同意绝不会同步任何数据。功能正式上线时我们将同步更新本隐私政策。</p>
-                </div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c.6.5 1.2 1 2.5 1 1.3 0 2.5-2 5-2 2.5 0 3.7 2 5 2 1.3 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg></span><div><strong>日本气象厅潮汐数据 API</strong></div></div><p>获取公开潮汐预测数据以绘制潮汐图，不包含任何个人信息。</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-cloud"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg></span><div><strong>Open-Meteo API</strong></div></div><p>发送经纬度以获取当地天气、气温和降水概率，不包含用户 ID 或姓名。</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-map"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg></span><div><strong>Apple MapKit</strong></div></div><p>用于地图展示及逆地理编码显示当前所在地区名称。</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-database"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path></svg></span><div><strong>Cloudflare, Inc. (Cloudflare Workers / D1)</strong></div></div><p>用于团队数据同步、订阅状态校验以及网页团队门户托管与 API 处理。</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-mail"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg></span><div><strong>Resend</strong></div></div><p>用于向受邀网页教练发送邀请邮件及重置密码邮件。</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-message-square"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span><div><strong>Google Apps Script（意见反馈表单）</strong></div></div><p>接收用户在应用内主动提交的咨询内容、可选邮箱、方案及可选坐标。</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-globe"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg></span><div><strong>Google Fonts / jsDelivr CDN（网页门户）</strong></div></div><p>用于网页门户加载字体资源及生成配对二维码库。</p></div>
+                <div class="policy-permission-item"><div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-share-2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg></span><div><strong>Strava 同步（筹备中）</strong></div></div><p>未来将提供需用户明确 OAuth 授权的同步功能，上线时将同步更新本政策。</p></div>
             </div>
-            <p>本应用未接入任何广告 SDK 或用户行为追踪分析库（如 Google Analytics、Firebase Analytics 等），不对用户使用行为进行任何追踪或画像分析。</p>
+            <p>本应用不使用任何广告 SDK 或行为追踪统计库（如 Google Analytics、Firebase Analytics 等）。</p>
 
             <h2 id="section-8">8. 本政策的变更</h2>
-            <p>随着 RowPilot 新功能的推出或相关法律法规的修订，我们可能会适时更新本隐私政策。</p>
-            <ul>
-                <li>政策更新时，将同步修改页面顶部的“最后更新日期”</li>
-                <li>若变更内容对用户数据处理方式产生重大影响，我们将通过应用内通知或支持页面进行公告</li>
-                <li>变更生效后您继续使用本应用，即视为您已阅读并同意更新后的隐私政策</li>
-            </ul>
+            <p>随功能增加或法规变更，本政策可能更新并在顶部修订日期；重大变更将在应用内或支持页面通知。</p>
 
             <h2 id="section-9">9. 适用法律与管辖法院</h2>
-            <p>本隐私政策的解释与适用均遵循日本国法律。如因本政策产生任何争议，均以开发者住所地有管辖权的法院作为一审专属合意管辖法院。</p>
+            <p>本政策受日本法律管辖，相关争议以开发者住所地管辖法院为专属合意管辖法院。</p>
 
             <h2 id="section-10">10. 联系方式与透明度保障</h2>
-            <p>如对本政策或数据处理方式有任何疑问、建议或缺陷反馈，欢迎通过以下方式联系我们：</p>
+            <p>如有疑问或问题反馈，请联系：</p>
             <div class="policy-contact-block">
-                <div class="policy-contact-item">
-                    <span class="policy-contact-icon">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                            class="feather feather-mail">
-                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z">
-                            </path>
-                            <polyline points="22,6 12,13 2,6"></polyline>
-                        </svg>
-                    </span>
-                    <div>
-                        <div class="policy-contact-label">电子邮箱（推荐）</div>
-                        <a href="mailto:rowpilot.jp@gmail.com" class="policy-contact-link">rowpilot.jp@gmail.com</a>
-                    </div>
-                </div>
-                <div class="policy-contact-item">
-                    <span class="policy-contact-icon">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                            class="feather feather-github">
-                            <path
-                                d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22">
-                            </path>
-                        </svg>
-                    </span>
-                    <div>
-                        <div class="policy-contact-label">GitHub Issues</div>
-                        <a href="https://github.com/Aho0526/RowPilot" target="_blank" rel="noopener noreferrer"
-                            class="policy-contact-link">github.com/Aho0526/RowPilot</a>
-                    </div>
-                </div>
+                <div class="policy-contact-item"><span class="policy-contact-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-mail"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg></span><div><div class="policy-contact-label">电子邮件（推荐）</div><a href="mailto:rowpilot.jp@gmail.com" class="policy-contact-link">rowpilot.jp@gmail.com</a></div></div>
+                <div class="policy-contact-item"><span class="policy-contact-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-github"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg></span><div><div class="policy-contact-label">GitHub Issues</div><a href="https://github.com/Aho0526/RowPilot" target="_blank" rel="noopener noreferrer" class="policy-contact-link">github.com/Aho0526/RowPilot</a></div></div>
             </div>
-            <p>为保障数据处理的公开透明，RowPilot 将应用源代码作为开源项目对外公开。如需核实具体运行逻辑，欢迎查阅 GitHub 代码仓库。</p>
-            <p style="font-size: 0.82rem; color: var(--text-3); margin-top: 1rem;">※ 所公开源代码的全部著作权均归开发者所有。公开源码仅用于安全性审阅与开发流程透明度验证，严禁未经授权进行复制、修改、再分发或制作仿冒衍生应用等二次利用行为。</p>
+            <p>RowPilot 在 GitHub 公开源代码以确保数据处理透明度。</p>
+            <p style="font-size: 0.82rem; color: var(--text-3); margin-top: 1rem;">※ 所公开源代码的全部版权归开发者所有。严禁未经授权复制、修改、再分发或制作类似应用。</p>
 
         </div>
     </div>
+
+
 
     <footer>
         <div class="footer-inner">
