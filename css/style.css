@@ -37,7 +37,7 @@ body {
     color: var(--text);
     font-family: var(--font-b);
     line-height: 1.6;
-    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 /* ── HEADER ─────────────────────────────────── */
@@ -1583,6 +1583,9 @@ footer {
     width: 100%;
     height: auto;
     object-fit: cover;
+    display: block;
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
 }
 
 .video-caption {
@@ -1859,6 +1862,8 @@ footer {
     height: 100%;
     object-fit: cover;
     display: block;
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
 }
 .rv-mask {
     --t: 0;

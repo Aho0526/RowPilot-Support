@@ -41,4 +41,38 @@
   } else {
     targets.forEach(function (el) { el.classList.add('fx-in'); });
   }
+
+  // iOS Safari autoplay / inline playback fallback
+  var videos = document.querySelectorAll('video[autoplay]');
+  if (videos.length) {
+    var tryPlay = function (v) {
+      v.muted = true;
+      v.defaultMuted = true;
+      v.playsInline = true;
+      v.setAttribute('playsinline', '');
+      v.setAttribute('webkit-playsinline', '');
+      if (v.paused) {
+        var p = v.play();
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+      }
+    };
+    videos.forEach(tryPlay);
+
+    if ('IntersectionObserver' in window) {
+      var vio = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) tryPlay(e.target);
+        });
+      }, { threshold: 0.05 });
+      videos.forEach(function (v) { vio.observe(v); });
+    }
+
+    var unlock = function () {
+      videos.forEach(tryPlay);
+      window.removeEventListener('touchstart', unlock, true);
+      window.removeEventListener('pointerdown', unlock, true);
+    };
+    window.addEventListener('touchstart', unlock, { passive: true, capture: true });
+    window.addEventListener('pointerdown', unlock, { passive: true, capture: true });
+  }
 })();

@@ -25,8 +25,30 @@
     pollTimer: null,
     countdownTimer: null,
     activeViewTab: "feed",
-    hasAppliedAutoPeriod: false
+    hasAppliedAutoPeriod: false,
+    membersMap: new Map(),
+    seenAthletes: new Map(),
+    prIds: new Set(),
+    selectedLbPiece: "2000m",
+    highlightedSessionId: null,
+    overlaySelectedAthletes: [],
+    currentModalWorkout: null,
+    currentModalSeriesMetric: "split_sec"
   };
+
+  const TA = window.TeamsAnalytics || {};
+  const STRUCTURED_SUMMARY_KEYS = new Set([
+    "splits",
+    "series",
+    "route",
+    "weather",
+    "tide",
+    "tags",
+    "crewMemberIds",
+    "managerSessionId",
+    "rpe",
+    "weightKg"
+  ]);
 
   // ── DOM Helpers ──
   const $ = (id) => document.getElementById(id);
@@ -615,13 +637,23 @@
     }, 2500);
   }
 
+  function isWritableTeamRole(role) {
+    return ["owner", "admin", "manager", "coach"].includes(String(role || "").toLowerCase());
+  }
+
+  function formatDeltaSec(sec) {
+    if (!Number.isFinite(sec)) return "-";
+    if (Math.abs(sec) < 0.05) return "0.0s";
+    return `+${sec.toFixed(1)}s`;
+  }
+
   // ── Dashboard Rendering ──
   function renderDashboard() {
     const { team, viewer, members, workouts, summary } = state.dashboard;
 
     document.body.classList.add("is-authenticated");
     $("header-actions").hidden = false;
-    $("viewer-pill").textContent = `${viewer.display_name} (${roleLabel(viewer.role)})`;
+    $("viewer-pill").textContent = `${viewer.display_name} · ${roleLabel(viewer.role)}`;
 
     $("dash-team-name").textContent = team.name;
     const badge = $("dash-plan-badge");
@@ -640,9 +672,14 @@
     $("filter-section").hidden = isSuspended;
     document.querySelector(".view-tabs").hidden = isSuspended;
     $("panel-feed").hidden = isSuspended || state.activeViewTab !== "feed";
+    if ($("panel-sessions")) $("panel-sessions").hidden = isSuspended || state.activeViewTab !== "sessions";
+    if ($("panel-leaderboards")) $("panel-leaderboards").hidden = isSuspended || state.activeViewTab !== "leaderboards";
+    if ($("panel-assignments")) $("panel-assignments").hidden = isSuspended || state.activeViewTab !== "assignments";
     $("panel-athletes").hidden = isSuspended || state.activeViewTab !== "athletes";
     $("panel-analytics").hidden = isSuspended || state.activeViewTab !== "analytics";
     $("btn-print").hidden = isSuspended;
+    const csvGroup = document.querySelector(".csv-export-group");
+    if (csvGroup) csvGroup.hidden = isSuspended;
     $("btn-export-csv").hidden = isSuspended;
 
     const exportBtn = $("btn-export-csv");
@@ -651,10 +688,15 @@
       exportBtn.disabled = false;
       exportBtn.title = tr("btnExportCsv", "CSVエクスポート");
     } else {
-      exportBtn.textContent = `${tr("btnExportCsv", "CSVエクスポート")} (MAX)`;
+      exportBtn.textContent = `${tr("btnExportCsv", "CSVエクスポート")} MAX`;
       exportBtn.disabled = false;
       exportBtn.title = "MAX";
     }
+
+    state.membersMap = new Map((members || []).map((m) => [m.id, m]));
+    state.prIds = typeof TA.computePersonalRecordIds === "function"
+      ? TA.computePersonalRecordIds(workouts || [])
+      : new Set();
 
     // 選手セレクトボックス更新
     const athleteSelect = $("filter-athlete");
@@ -671,6 +713,8 @@
         seenAthletes.set(w.athlete_id, w.athlete_name || tr("unknownAthlete", "不明"));
       }
     }
+    state.seenAthletes = seenAthletes;
+
     for (const [id, name] of seenAthletes.entries()) {
       const opt = createEl("option", "", name);
       opt.value = id;
@@ -678,6 +722,83 @@
     }
     if (prevAthlete && seenAthletes.has(prevAthlete)) {
       athleteSelect.value = prevAthlete;
+    }
+
+    // タグセレクトボックス更新
+    const tagSelect = $("filter-tag");
+    if (tagSelect) {
+      const prevTag = tagSelect.value;
+      clearElement(tagSelect);
+      const allOpt = createEl("option", "", tr("optAll", "すべて"));
+      allOpt.value = "";
+      tagSelect.appendChild(allOpt);
+      const tagSet = new Set();
+      for (const w of workouts) {
+        const tags = typeof TA.getVisibleTags === "function" ? TA.getVisibleTags(w) : [];
+        tags.forEach((t) => tagSet.add(t));
+      }
+      Array.from(tagSet).sort().forEach((tag) => {
+        const opt = createEl("option", "", tag);
+        opt.value = tag;
+        tagSelect.appendChild(opt);
+      });
+      if (prevTag && tagSet.has(prevTag)) {
+        tagSelect.value = prevTag;
+      }
+    }
+
+    // リーダーボード種目タブ生成
+    const lbTabs = $("lb-piece-tabs");
+    if (lbTabs && Array.isArray(TA.STANDARD_PIECES)) {
+      clearElement(lbTabs);
+      if (!TA.STANDARD_PIECES.includes(state.selectedLbPiece)) {
+        state.selectedLbPiece = "2000m";
+      }
+      for (const piece of TA.STANDARD_PIECES) {
+        const btn = createEl("button", `piece-tab${piece === state.selectedLbPiece ? " active" : ""}`, piece);
+        btn.type = "button";
+        btn.setAttribute("data-lb-piece", piece);
+        btn.addEventListener("click", () => {
+          state.selectedLbPiece = piece;
+          lbTabs.querySelectorAll(".piece-tab").forEach((el) => {
+            el.classList.toggle("active", el.getAttribute("data-lb-piece") === piece);
+          });
+          renderLeaderboardsPanel();
+        });
+        lbTabs.appendChild(btn);
+      }
+    }
+
+    // 個人推移用選手セレクト更新
+    const trendAthleteSel = $("analytics-trend-athlete");
+    if (trendAthleteSel) {
+      const prevTrendAthlete = trendAthleteSel.value;
+      clearElement(trendAthleteSel);
+      for (const [id, name] of seenAthletes.entries()) {
+        const opt = createEl("option", "", name);
+        opt.value = id;
+        trendAthleteSel.appendChild(opt);
+      }
+      if (prevTrendAthlete && seenAthletes.has(prevTrendAthlete)) {
+        trendAthleteSel.value = prevTrendAthlete;
+      } else if (trendAthleteSel.options.length > 0) {
+        trendAthleteSel.selectedIndex = 0;
+      }
+    }
+
+    // オーバーレイ比較対象選手の初期選択
+    const validOverlay = state.overlaySelectedAthletes.filter((id) => seenAthletes.has(id));
+    if (validOverlay.length > 0) {
+      state.overlaySelectedAthletes = validOverlay.slice(0, 4);
+    } else {
+      state.overlaySelectedAthletes = Array.from(seenAthletes.keys()).slice(0, 3);
+    }
+
+    // 課題追加ボタン権限表示
+    const addAssignBtn = $("btn-open-assignment-modal");
+    if (addAssignBtn) {
+      const canManageAssign = !isSuspended && !team.is_suspended && isWritableTeamRole(viewer.role);
+      addAssignBtn.hidden = !canManageAssign;
     }
 
     // KPI サマリー（全体固定値）
@@ -725,6 +846,9 @@
       q: $("filter-q").value.trim().toLowerCase(),
       athleteId: $("filter-athlete").value,
       type: $("filter-type").value.toLowerCase(),
+      piece: $("filter-piece") ? $("filter-piece").value : "",
+      tag: $("filter-tag") ? $("filter-tag").value : "",
+      reviewed: $("filter-reviewed") ? $("filter-reviewed").value : "all",
       from,
       to
     };
@@ -735,12 +859,18 @@
     const athleteId = $("filter-athlete") ? $("filter-athlete").value : "";
     const type = $("filter-type") ? $("filter-type").value : "";
     const period = $("filter-period") ? $("filter-period").value : "all";
+    const piece = $("filter-piece") ? $("filter-piece").value : "";
+    const tag = $("filter-tag") ? $("filter-tag").value : "";
+    const reviewed = $("filter-reviewed") ? $("filter-reviewed").value : "all";
 
     let activeCount = 0;
     if (q) activeCount += 1;
     if (athleteId) activeCount += 1;
     if (type) activeCount += 1;
     if (period && period !== "all") activeCount += 1;
+    if (piece) activeCount += 1;
+    if (tag) activeCount += 1;
+    if (reviewed && reviewed !== "all") activeCount += 1;
 
     const badge = $("filter-active-badge");
     const toggleBtn = $("btn-toggle-filters");
@@ -774,6 +904,9 @@
     if ($("filter-athlete")) $("filter-athlete").value = "";
     if ($("filter-type")) $("filter-type").value = "";
     if ($("filter-period")) $("filter-period").value = "all";
+    if ($("filter-piece")) $("filter-piece").value = "";
+    if ($("filter-tag")) $("filter-tag").value = "";
+    if ($("filter-reviewed")) $("filter-reviewed").value = "all";
     if ($("filter-from")) $("filter-from").value = "";
     if ($("filter-to")) $("filter-to").value = "";
     if ($("custom-date-from-wrap")) $("custom-date-from-wrap").hidden = true;
@@ -788,17 +921,33 @@
     const f = getFilterState();
 
     const filtered = workouts.filter((w) => {
-      if (f.athleteId && w.athlete_id !== f.athleteId) return false;
+      if (f.athleteId) {
+        const participates = typeof TA.athleteParticipates === "function"
+          ? TA.athleteParticipates(w, f.athleteId)
+          : w.athlete_id === f.athleteId;
+        if (!participates) return false;
+      }
       if (f.type) {
         if (f.type === "erg" && !isErgType(w.type)) return false;
         if (f.type === "onwater" && !isOnWaterType(w.type)) return false;
         if (f.type !== "erg" && f.type !== "onwater" && normalizeWorkoutType(w.type) !== f.type) return false;
       }
+      if (f.piece) {
+        const piece = typeof TA.classifyStandardPiece === "function" ? TA.classifyStandardPiece(w) : null;
+        if (piece !== f.piece) return false;
+      }
+      if (f.tag) {
+        const tags = typeof TA.getVisibleTags === "function" ? TA.getVisibleTags(w) : [];
+        if (!tags.includes(f.tag)) return false;
+      }
+      if (f.reviewed === "reviewed" && !(Number(w.review_count) > 0)) return false;
+      if (f.reviewed === "unreviewed" && Number(w.review_count) > 0) return false;
       if (f.from && (!w.recorded_on || w.recorded_on.slice(0, 10) < f.from)) return false;
       if (f.to && (!w.recorded_on || w.recorded_on.slice(0, 10) > f.to)) return false;
       if (f.q) {
         const formatText = isOnWaterType(w.type) ? "" : (w.format || "");
-        const hay = `${w.athlete_name || ""} ${w.notes || ""} ${w.boat_type || ""} ${formatText}`.toLowerCase();
+        const tagsText = typeof TA.getVisibleTags === "function" ? TA.getVisibleTags(w).join(" ") : "";
+        const hay = `${w.athlete_name || ""} ${w.notes || ""} ${w.boat_type || ""} ${formatText} ${tagsText}`.toLowerCase();
         if (!hay.includes(f.q)) return false;
       }
       return true;
@@ -818,6 +967,9 @@
     $("kpi-filtered-count").textContent = tr("kpiFilteredCount", `表示中 ${filtered.length} 件`, { n: filtered.length });
 
     renderWorkoutFeed();
+    renderSessionsPanel();
+    renderLeaderboardsPanel();
+    renderAssignmentsPanel();
     renderAthleteSummary();
     renderAnalytics();
   }
@@ -829,28 +981,311 @@
     $("workouts-empty").hidden = list.length > 0;
 
     for (const w of list) {
-      const tr = document.createElement("tr");
-      tr.addEventListener("click", () => openWorkoutModal(w));
+      const trEl = document.createElement("tr");
+      trEl.addEventListener("click", () => openWorkoutModal(w));
 
-      tr.appendChild(createEl("td", "date-cell", formatShortDate(w.recorded_on)));
-      tr.appendChild(createEl("td", "", w.athlete_name || tr("unknownAthlete", "不明")));
+      trEl.appendChild(createEl("td", "date-cell", formatShortDate(w.recorded_on)));
+      trEl.appendChild(createEl("td", "", w.athlete_name || tr("unknownAthlete", "不明")));
 
       const typeTd = document.createElement("td");
-      const badge = createEl("span", `type-pill ${workoutTypeClass(w.type)}`, workoutTypeLabel(w.type));
-      typeTd.appendChild(badge);
+      const metaWrap = createEl("div", "feed-meta-cell");
+      const titleLine = createEl("div", "feed-title-line");
+      titleLine.appendChild(createEl("span", `type-pill ${workoutTypeClass(w.type)}`, workoutTypeLabel(w.type)));
       if (!isOnWaterType(w.type)) {
-        typeTd.appendChild(document.createTextNode(w.format || "-"));
+        titleLine.appendChild(document.createTextNode(w.format || "-"));
       }
-      tr.appendChild(typeTd);
+      const piece = typeof TA.classifyStandardPiece === "function" ? TA.classifyStandardPiece(w) : null;
+      if (piece) {
+        titleLine.appendChild(createEl("span", "meta-pill meta-pill-piece", piece));
+      }
+      if (state.prIds && state.prIds.has(w.id)) {
+        titleLine.appendChild(createEl("span", "meta-pill meta-pill-pr", tr("badgePR", "PR")));
+      }
+      const rpe = typeof TA.getRpe === "function" ? TA.getRpe(w) : null;
+      if (rpe !== null) {
+        titleLine.appendChild(createEl("span", "meta-pill meta-pill-rpe", tr("badgeRpe", `RPE ${rpe}`, { v: rpe })));
+      }
+      const sid = typeof TA.getManagerSessionId === "function" ? TA.getManagerSessionId(w) : null;
+      if (sid) {
+        titleLine.appendChild(createEl("span", "meta-pill meta-pill-session", tr("sessionTitleLabel", "セッション")));
+      }
+      metaWrap.appendChild(titleLine);
+      typeTd.appendChild(metaWrap);
+      trEl.appendChild(typeTd);
 
-      tr.appendChild(createEl("td", "num", formatDistance(w.distance_m)));
-      tr.appendChild(createEl("td", "num", formatDuration(w.duration_sec)));
-      tr.appendChild(createEl("td", "num", formatSplit(w.split_500m_sec)));
-      tr.appendChild(createEl("td", "num", w.stroke_rate ? `${Math.round(w.stroke_rate)} spm` : "-"));
-      tr.appendChild(createEl("td", "num", w.average_watt ? `${Math.round(w.average_watt)} W` : "-"));
-      tr.appendChild(createEl("td", "notes-cell", w.notes || "-"));
+      trEl.appendChild(createEl("td", "num", formatDistance(w.distance_m)));
+      trEl.appendChild(createEl("td", "num", formatDuration(w.duration_sec)));
+      trEl.appendChild(createEl("td", "num", formatSplit(w.split_500m_sec)));
+      trEl.appendChild(createEl("td", "num", w.stroke_rate ? `${Math.round(w.stroke_rate)} spm` : "-"));
+      trEl.appendChild(createEl("td", "num", w.average_watt ? `${Math.round(w.average_watt)} W` : "-"));
 
-      tbody.appendChild(tr);
+      const notesTd = document.createElement("td");
+      notesTd.className = "notes-cell";
+      if (w.notes && w.notes.trim()) {
+        notesTd.appendChild(createEl("div", "", w.notes));
+      }
+      const visTags = typeof TA.getVisibleTags === "function" ? TA.getVisibleTags(w) : [];
+      const revCount = Number(w.review_count) || 0;
+      const cmtCount = Number(w.comment_count) || 0;
+      if (visTags.length > 0 || revCount > 0 || cmtCount > 0) {
+        const pillRow = createEl("div", "meta-pill-row");
+        visTags.slice(0, 4).forEach((t) => pillRow.appendChild(createEl("span", "tag-chip", t)));
+        if (revCount > 0) {
+          pillRow.appendChild(createEl("span", "meta-pill meta-pill-review", tr("unitReviewsShort", `確認 ${revCount}`, { n: revCount })));
+        }
+        if (cmtCount > 0) {
+          pillRow.appendChild(createEl("span", "meta-pill", tr("unitCommentsShort", `コメント ${cmtCount}`, { n: cmtCount })));
+        }
+        notesTd.appendChild(pillRow);
+      } else if (!w.notes || !w.notes.trim()) {
+        notesTd.textContent = "-";
+      }
+      trEl.appendChild(notesTd);
+
+      tbody.appendChild(trEl);
+    }
+  }
+
+  function renderSessionsPanel() {
+    const listEl = $("sessions-list");
+    const emptyEl = $("sessions-empty");
+    if (!listEl || !emptyEl || typeof TA.groupManagerSessions !== "function") return;
+    clearElement(listEl);
+
+    const sessions = TA.groupManagerSessions(state.filteredWorkouts, state.membersMap);
+    emptyEl.hidden = sessions.length > 0;
+    if (sessions.length === 0) return;
+
+    for (const s of sessions) {
+      const card = createEl("div", `session-card${s.sessionId === state.highlightedSessionId ? " session-card-highlight" : ""}`);
+      card.setAttribute("data-session-id", s.sessionId);
+
+      const head = createEl("div", "session-card-header");
+      const titleWrap = document.createElement("div");
+      const badgeRow = createEl("div", "meta-pill-row");
+      badgeRow.appendChild(createEl("span", "meta-pill meta-pill-session", tr("sessionTitleLabel", "セッション")));
+      badgeRow.appendChild(createEl("span", "meta-pill", tr("sessionCountBadge", `${s.entries.length} 艇・選手`, { n: s.entries.length })));
+      if (s.format) {
+        badgeRow.appendChild(createEl("span", "meta-pill", s.format));
+      }
+      titleWrap.appendChild(badgeRow);
+      titleWrap.appendChild(createEl("div", "session-card-title", formatDateTime(s.recordedOn)));
+      head.appendChild(titleWrap);
+      card.appendChild(head);
+
+      const wrap = createEl("div", "table-wrap");
+      const table = createEl("table", "data-table data-table-compact");
+      const thead = document.createElement("thead");
+      const headTr = document.createElement("tr");
+      [
+        tr("sessionThRank", "順位"),
+        tr("sessionThAthlete", "選手名"),
+        tr("sessionThType", "種別"),
+        tr("sessionThTime", "タイム"),
+        tr("sessionThSplit", "500mペース"),
+        tr("sessionThDeltaFirst", "1位差"),
+        tr("sessionThSplitDelta", "ペース差"),
+        tr("sessionThSpm", "SPM"),
+        tr("sessionThWatt", "Watt"),
+        tr("sessionThHr", "HR")
+      ].forEach((lbl) => headTr.appendChild(createEl("th", "", lbl)));
+      thead.appendChild(headTr);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      for (const entry of s.entries) {
+        const w = entry.workout;
+        const rowTr = document.createElement("tr");
+        rowTr.addEventListener("click", () => openWorkoutModal(w));
+
+        const rankTd = document.createElement("td");
+        rankTd.appendChild(createEl("span", `rank-badge${entry.rank <= 3 ? ` rank-badge-${entry.rank}` : ""}`, `${entry.rank}`));
+        rowTr.appendChild(rankTd);
+
+        rowTr.appendChild(createEl("td", "", w.athlete_name || tr("unknownAthlete", "不明")));
+        rowTr.appendChild(createEl("td", "", workoutTypeLabel(w.type)));
+        rowTr.appendChild(createEl("td", "num", formatDuration(w.duration_sec)));
+        rowTr.appendChild(createEl("td", "num", formatSplit(w.split_500m_sec)));
+
+        const dTimeTd = document.createElement("td");
+        dTimeTd.className = `num ${entry.rank === 1 ? "session-delta-zero" : "session-delta-pos"}`;
+        dTimeTd.textContent = entry.rank === 1 ? tr("sessionDeltaFirst", "1位") : formatDeltaSec(entry.deltaDurationSec);
+        rowTr.appendChild(dTimeTd);
+
+        const dSplitTd = document.createElement("td");
+        dSplitTd.className = `num ${entry.rank === 1 ? "session-delta-zero" : "session-delta-pos"}`;
+        dSplitTd.textContent = entry.rank === 1 ? "-" : formatDeltaSec(entry.deltaSplitSec);
+        rowTr.appendChild(dSplitTd);
+
+        rowTr.appendChild(createEl("td", "num", w.stroke_rate ? `${Math.round(w.stroke_rate)}` : "-"));
+        rowTr.appendChild(createEl("td", "num", w.average_watt ? `${Math.round(w.average_watt)} W` : "-"));
+        rowTr.appendChild(createEl("td", "num", w.avg_heart_rate ? `${Math.round(w.avg_heart_rate)}` : "-"));
+
+        tbody.appendChild(rowTr);
+      }
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      card.appendChild(wrap);
+      listEl.appendChild(card);
+    }
+  }
+
+  function renderLeaderboardsPanel() {
+    const tbody = $("leaderboard-tbody");
+    const emptyEl = $("leaderboard-empty");
+    if (!tbody || !emptyEl || typeof TA.buildLeaderboard !== "function") return;
+    clearElement(tbody);
+
+    const modeFilter = $("lb-mode-filter") ? $("lb-mode-filter").value : "erg";
+    const sortVal = $("lb-sort-mode") ? $("lb-sort-mode").value : "raw";
+    const sortMode = sortVal === "adjusted" ? "weight_adjusted" : sortVal;
+
+    const rows = TA.buildLeaderboard(
+      state.selectedLbPiece,
+      modeFilter,
+      sortMode,
+      state.filteredWorkouts,
+      state.membersMap
+    );
+
+    emptyEl.hidden = rows.length > 0;
+    for (const row of rows) {
+      const w = row.workout;
+      const trEl = document.createElement("tr");
+      trEl.addEventListener("click", () => openWorkoutModal(w));
+
+      const rankTd = document.createElement("td");
+      rankTd.appendChild(createEl("span", `rank-badge${row.rank <= 3 ? ` rank-badge-${row.rank}` : ""}`, `${row.rank}`));
+      trEl.appendChild(rankTd);
+
+      const nameTd = document.createElement("td");
+      nameTd.textContent = row.athleteName;
+      if (state.prIds && state.prIds.has(w.id)) {
+        nameTd.appendChild(document.createTextNode(" "));
+        nameTd.appendChild(createEl("span", "meta-pill meta-pill-pr", tr("badgePR", "PR")));
+      }
+      trEl.appendChild(nameTd);
+
+      trEl.appendChild(createEl("td", "date-cell", formatShortDate(w.recorded_on)));
+
+      const typeTd = document.createElement("td");
+      typeTd.appendChild(createEl("span", `type-pill ${workoutTypeClass(w.type)}`, workoutTypeLabel(w.type)));
+      trEl.appendChild(typeTd);
+
+      const resultText = row.piece.endsWith("min")
+        ? formatDistance(w.distance_m)
+        : formatDuration(w.duration_sec);
+      trEl.appendChild(createEl("td", "num", resultText));
+      trEl.appendChild(createEl("td", "num", formatSplit(row.rawSplitSec)));
+      trEl.appendChild(createEl("td", "num", row.adjSplitSec ? formatSplit(row.adjSplitSec) : "-"));
+      trEl.appendChild(createEl("td", "num", row.wPerKg !== null ? row.wPerKg.toFixed(2) : "-"));
+      trEl.appendChild(createEl("td", "num", w.average_watt ? `${Math.round(w.average_watt)} W` : "-"));
+      trEl.appendChild(createEl("td", "num", w.stroke_rate ? `${Math.round(w.stroke_rate)} spm` : "-"));
+      trEl.appendChild(createEl("td", "num", w.avg_heart_rate ? `${Math.round(w.avg_heart_rate)} bpm` : "-"));
+
+      tbody.appendChild(trEl);
+    }
+  }
+
+  function renderAssignmentsPanel() {
+    const listEl = $("assignments-list");
+    const emptyEl = $("assignments-empty");
+    if (!listEl || !emptyEl || typeof TA.evaluateAssignment !== "function") return;
+    clearElement(listEl);
+
+    const assignments = state.dashboard.assignments || [];
+    emptyEl.hidden = assignments.length > 0;
+    if (assignments.length === 0) return;
+
+    const viewer = state.dashboard.viewer || {};
+    const team = state.dashboard.team || {};
+    const canManage = isWritableTeamRole(viewer.role) && !team.is_suspended && team.has_web_access;
+
+    for (const a of assignments) {
+      const evalRes = TA.evaluateAssignment(a, state.dashboard.members || [], state.dashboard.workouts || []);
+      const card = createEl("div", "assignment-card");
+
+      const head = createEl("div", "assignment-card-head");
+      const left = document.createElement("div");
+      const metaRow = createEl("div", "meta-pill-row");
+      const kindLabel = a.target_kind === "standard_piece"
+        ? (a.piece_key || tr("assignKindPiece", "標準メニュー計測"))
+        : (a.target_kind === "distance_total" ? tr("assignKindDist", "期間内 合計距離") : tr("assignKindCount", "期間内 ワークアウト回数"));
+      metaRow.appendChild(createEl("span", "meta-pill meta-pill-piece", kindLabel));
+      const modeText = a.workout_mode === "erg"
+        ? tr("assignModeErg", "エルゴのみ")
+        : (a.workout_mode === "onwater" ? tr("assignModeWater", "水上のみ") : tr("assignModeAny", "すべて"));
+      metaRow.appendChild(createEl("span", "meta-pill", modeText));
+      if (a.due_date) {
+        metaRow.appendChild(createEl("span", "meta-pill", `${tr("assignDuePrefix", "期限")}: ${a.due_date}`));
+      }
+      left.appendChild(metaRow);
+      left.appendChild(createEl("h3", "", a.title));
+      head.appendChild(left);
+
+      if (canManage) {
+        const delBtn = createEl("button", "btn-ghost btn-xs", tr("assignBtnDelete", "削除"));
+        delBtn.type = "button";
+        delBtn.addEventListener("click", async () => {
+          delBtn.disabled = true;
+          try {
+            const res = await apiFetch(
+              `/web/teams/${encodeURIComponent(state.slugOrId)}/assignments/${encodeURIComponent(a.id)}`,
+              { method: "DELETE" }
+            );
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}));
+              throw new Error(err.error || "Failed");
+            }
+            showToast(tr("assignDeletedToast", "課題を削除しました"));
+            await tryLoadDashboard();
+          } catch (err) {
+            showToast(formatUserErrorMessage(err, tr("errServer", "サーバーとの通信に失敗しました。")));
+            delBtn.disabled = false;
+          }
+        });
+        head.appendChild(delBtn);
+      }
+      card.appendChild(head);
+
+      const dateSpanText = `${a.start_date || "-"} ~ ${a.due_date || "-"}`;
+      card.appendChild(createEl("p", "muted", a.description ? `${dateSpanText} ・ ${a.description}` : dateSpanText));
+
+      const ratioPct = evalRes.totalCount > 0 ? Math.round((evalRes.completedCount / evalRes.totalCount) * 100) : 0;
+      const sumLine = createEl("div", "bar-row-head");
+      sumLine.appendChild(createEl("span", "", tr("assignProgressSummary", `達成 ${evalRes.completedCount} / ${evalRes.totalCount} 名`, {
+        done: evalRes.completedCount,
+        total: evalRes.totalCount
+      })));
+      sumLine.appendChild(createEl("strong", "", `${ratioPct}%`));
+      card.appendChild(sumLine);
+
+      const track = createEl("div", "assignment-progress-track");
+      const fill = createEl("div", "assignment-progress-fill");
+      fill.style.width = `${ratioPct}%`;
+      track.appendChild(fill);
+      card.appendChild(track);
+
+      const membersBox = createEl("div", "assignment-members-list");
+      for (const ms of evalRes.memberStatuses) {
+        const row = createEl("div", `assignment-member-row${ms.isCompleted ? " is-done" : ""}`);
+        row.appendChild(createEl("span", "", ms.member.display_name || "-"));
+
+        let detailVal = ms.isCompleted ? tr("assignStatusDone", "達成") : tr("assignStatusPending", "未達成");
+        if (a.target_kind === "distance_total") {
+          const targetM = Number(a.target_value) || 0;
+          detailVal = `${formatDistance(ms.accumulatedDistanceM)} / ${formatDistance(targetM)}`;
+        } else if (a.target_kind === "workout_count") {
+          const targetC = Number(a.target_value) || 0;
+          detailVal = `${ms.matchedCount} / ${targetC}`;
+        } else if (ms.bestWorkout) {
+          detailVal = `${formatSplit(ms.bestWorkout.split_500m_sec)} ・ ${tr("assignStatusDone", "達成")}`;
+        }
+        row.appendChild(createEl("span", ms.isCompleted ? "assignment-status-done" : "assignment-status-pending", detailVal));
+        membersBox.appendChild(row);
+      }
+      card.appendChild(membersBox);
+      listEl.appendChild(card);
     }
   }
 
@@ -858,46 +1293,54 @@
     const tbody = $("athletes-tbody");
     clearElement(tbody);
     const list = state.filteredWorkouts;
-    const membersMap = new Map((state.dashboard.members || []).map((m) => [m.id, m]));
+    const membersMap = state.membersMap;
     const statsMap = new Map();
 
     for (const w of list) {
-      const id = w.athlete_id || "unknown";
-      if (!statsMap.has(id)) {
-        const mem = membersMap.get(id);
-        statsMap.set(id, {
-          id,
-          name: w.athlete_name || (mem ? mem.display_name : tr("unknownAthlete", "不明")),
-          role: mem ? mem.role : "athlete",
-          count: 0,
-          distance: 0,
-          bestSplit: null,
-          splitSum: 0,
-          splitCount: 0,
-          rateSum: 0,
-          rateCount: 0,
-          wattSum: 0,
-          wattCount: 0
-        });
-      }
-      const s = statsMap.get(id);
-      s.count += 1;
-      s.distance += Number(w.distance_m) || 0;
-      const split = Number(w.split_500m_sec);
-      if (Number.isFinite(split) && split > 0) {
-        if (s.bestSplit === null || split < s.bestSplit) s.bestSplit = split;
-        s.splitSum += split;
-        s.splitCount += 1;
-      }
-      const rate = Number(w.stroke_rate);
-      if (Number.isFinite(rate) && rate > 0) {
-        s.rateSum += rate;
-        s.rateCount += 1;
-      }
-      const watt = Number(w.average_watt);
-      if (Number.isFinite(watt) && watt > 0) {
-        s.wattSum += watt;
-        s.wattCount += 1;
+      const participantIds = typeof TA.getParticipatingAthleteIds === "function"
+        ? TA.getParticipatingAthleteIds(w)
+        : [w.athlete_id || "unknown"];
+
+      for (const id of participantIds) {
+        if (!statsMap.has(id)) {
+          const mem = membersMap.get(id);
+          const fallbackName = id === w.athlete_id
+            ? (w.athlete_name || tr("unknownAthlete", "不明"))
+            : tr("unknownAthlete", "不明");
+          statsMap.set(id, {
+            id,
+            name: mem ? mem.display_name : fallbackName,
+            role: mem ? mem.role : "athlete",
+            count: 0,
+            distance: 0,
+            bestSplit: null,
+            splitSum: 0,
+            splitCount: 0,
+            rateSum: 0,
+            rateCount: 0,
+            wattSum: 0,
+            wattCount: 0
+          });
+        }
+        const s = statsMap.get(id);
+        s.count += 1;
+        s.distance += Number(w.distance_m) || 0;
+        const split = Number(w.split_500m_sec);
+        if (Number.isFinite(split) && split > 0) {
+          if (s.bestSplit === null || split < s.bestSplit) s.bestSplit = split;
+          s.splitSum += split;
+          s.splitCount += 1;
+        }
+        const rate = Number(w.stroke_rate);
+        if (Number.isFinite(rate) && rate > 0) {
+          s.rateSum += rate;
+          s.rateCount += 1;
+        }
+        const watt = Number(w.average_watt);
+        if (Number.isFinite(watt) && watt > 0) {
+          s.wattSum += watt;
+          s.wattCount += 1;
+        }
       }
     }
 
@@ -916,24 +1359,24 @@
     $("athletes-empty").hidden = rows.length > 0;
 
     for (const s of rows) {
-      const tr = document.createElement("tr");
-      tr.addEventListener("click", () => {
+      const trEl = document.createElement("tr");
+      trEl.addEventListener("click", () => {
         $("filter-athlete").value = s.id;
         switchViewTab("feed");
         applyFiltersAndRender();
       });
 
-      tr.appendChild(createEl("td", "", s.name));
+      trEl.appendChild(createEl("td", "", s.name));
       const roleTd = document.createElement("td");
       roleTd.appendChild(createEl("span", "role-chip", roleLabel(s.role)));
-      tr.appendChild(roleTd);
-      tr.appendChild(createEl("td", "num", `${s.count}`));
-      tr.appendChild(createEl("td", "num", formatDistance(s.distance)));
-      tr.appendChild(createEl("td", "num", s.bestSplit ? formatSplit(s.bestSplit) : "-"));
-      tr.appendChild(createEl("td", "num", s.splitCount ? formatSplit(s.splitSum / s.splitCount) : "-"));
-      tr.appendChild(createEl("td", "num", s.rateCount ? `${(s.rateSum / s.rateCount).toFixed(1)} spm` : "-"));
-      tr.appendChild(createEl("td", "num", s.wattCount ? `${Math.round(s.wattSum / s.wattCount)} W` : "-"));
-      tbody.appendChild(tr);
+      trEl.appendChild(roleTd);
+      trEl.appendChild(createEl("td", "num", `${s.count}`));
+      trEl.appendChild(createEl("td", "num", formatDistance(s.distance)));
+      trEl.appendChild(createEl("td", "num", s.bestSplit ? formatSplit(s.bestSplit) : "-"));
+      trEl.appendChild(createEl("td", "num", s.splitCount ? formatSplit(s.splitSum / s.splitCount) : "-"));
+      trEl.appendChild(createEl("td", "num", s.rateCount ? `${(s.rateSum / s.rateCount).toFixed(1)} spm` : "-"));
+      trEl.appendChild(createEl("td", "num", s.wattCount ? `${Math.round(s.wattSum / s.wattCount)} W` : "-"));
+      tbody.appendChild(trEl);
     }
   }
 
@@ -1026,28 +1469,237 @@
     clearElement(barsWrap);
     const byAthlete = new Map();
     for (const w of list) {
-      const name = w.athlete_name || tr("unknownAthlete", "不明");
-      byAthlete.set(name, (byAthlete.get(name) || 0) + (Number(w.distance_m) || 0));
+      const pIds = typeof TA.getParticipatingAthleteIds === "function"
+        ? TA.getParticipatingAthleteIds(w)
+        : [w.athlete_id || "unknown"];
+      for (const pid of pIds) {
+        const mem = state.membersMap.get(pid);
+        const name = mem ? mem.display_name : (pid === w.athlete_id ? (w.athlete_name || tr("unknownAthlete", "不明")) : tr("unknownAthlete", "不明"));
+        byAthlete.set(name, (byAthlete.get(name) || 0) + (Number(w.distance_m) || 0));
+      }
     }
     const ranked = Array.from(byAthlete.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10);
     if (ranked.length === 0) {
       barsWrap.appendChild(createEl("p", "muted", tr("noChartData", "表示できるデータがありません。")));
+    } else {
+      const topDist = Math.max(ranked[0][1], 1);
+      for (const [name, dist] of ranked) {
+        const row = createEl("div", "bar-row");
+        const head = createEl("div", "bar-row-head");
+        head.appendChild(createEl("span", "", name));
+        head.appendChild(createEl("strong", "", formatDistance(dist)));
+        const track = createEl("div", "bar-track");
+        const fill = createEl("div", "bar-fill");
+        fill.style.width = `${Math.max(4, Math.round((dist / topDist) * 100))}%`;
+        track.appendChild(fill);
+        row.appendChild(head);
+        row.appendChild(track);
+        barsWrap.appendChild(row);
+      }
+    }
+
+    // 3. 個人推移・有酸素効率グラフ
+    renderIndividualTrendCharts();
+
+    // 4. 複数選手オーバーレイ比較
+    renderOverlayComparisonSection();
+  }
+
+  function renderIndividualTrendCharts() {
+    const splitWrap = $("chart-trend-split-wrap");
+    const effWrap = $("chart-trend-eff-wrap");
+    const athSel = $("analytics-trend-athlete");
+    const pieceSel = $("analytics-trend-piece");
+    if (!splitWrap || !effWrap || !athSel || !pieceSel || typeof TA.renderLineChartSvg !== "function") return;
+
+    const athleteId = athSel.value;
+    const piece = pieceSel.value;
+    const emptyText = tr("trendEmptyMsg", "該当データがありません");
+    if (!athleteId) {
+      TA.renderLineChartSvg(splitWrap, [], { emptyText });
+      TA.renderLineChartSvg(effWrap, [], { emptyText });
       return;
     }
-    const topDist = Math.max(ranked[0][1], 1);
-    for (const [name, dist] of ranked) {
-      const row = createEl("div", "bar-row");
-      const head = createEl("div", "bar-row-head");
-      head.appendChild(createEl("span", "", name));
-      head.appendChild(createEl("strong", "", formatDistance(dist)));
-      const track = createEl("div", "bar-track");
-      const fill = createEl("div", "bar-fill");
-      fill.style.width = `${Math.max(4, Math.round((dist / topDist) * 100))}%`;
-      track.appendChild(fill);
-      row.appendChild(head);
-      row.appendChild(track);
-      barsWrap.appendChild(row);
+
+    const athleteWorkouts = (state.dashboard?.workouts || [])
+      .filter((w) => typeof TA.athleteParticipates === "function" ? TA.athleteParticipates(w, athleteId) : w.athlete_id === athleteId)
+      .slice()
+      .sort((a, b) => (a.recorded_on || "").localeCompare(b.recorded_on || ""));
+
+    const splitPoints = [];
+    const effPoints = [];
+
+    athleteWorkouts.forEach((w) => {
+      const dateLbl = formatShortDate(w.recorded_on).slice(0, 5);
+      const wPiece = TA.classifyStandardPiece(w);
+      const splitSec = Number(w.split_500m_sec);
+      if (wPiece === piece && Number.isFinite(splitSec) && splitSec > 0) {
+        splitPoints.push({
+          x: splitPoints.length,
+          y: splitSec,
+          xLabel: dateLbl,
+          tooltip: `${formatShortDate(w.recorded_on)} : ${formatSplit(splitSec)}`
+        });
+      }
+      const m = TA.computeMetrics(w, state.membersMap);
+      if (m.wattPerBpm !== null) {
+        effPoints.push({
+          x: effPoints.length,
+          y: m.wattPerBpm,
+          xLabel: dateLbl,
+          tooltip: `${formatShortDate(w.recorded_on)} : ${m.wattPerBpm.toFixed(2)} W/bpm`
+        });
+      }
+    });
+
+    TA.renderLineChartSvg(splitWrap, splitPoints, {
+      color: "#4dcbff",
+      invertY: true,
+      formatY: (val) => formatSplit(val),
+      emptyText
+    });
+
+    TA.renderLineChartSvg(effWrap, effPoints, {
+      color: "#3de6a4",
+      invertY: false,
+      formatY: (val) => val.toFixed(2),
+      emptyText
+    });
+  }
+
+  function extractSeriesValueForOverlay(pt, metricKey) {
+    if (!pt) return null;
+    if (metricKey === "watt") return Number(pt.w) > 0 ? Number(pt.w) : null;
+    if (metricKey === "spm") return Number(pt.s) > 0 ? Number(pt.s) : null;
+    if (metricKey === "heart_rate") return Number(pt.hr) > 20 ? Number(pt.hr) : null;
+    return Number(pt.p) > 40 && Number(pt.p) < 480 ? Number(pt.p) : null;
+  }
+
+  function extractSplitValueForOverlay(sp, metricKey) {
+    if (!sp) return null;
+    if (metricKey === "watt") return Number(sp.watt) > 0 ? Number(sp.watt) : null;
+    if (metricKey === "spm") return Number(sp.spm) > 0 ? Number(sp.spm) : null;
+    if (metricKey === "heart_rate") return Number(sp.heartRate) > 20 ? Number(sp.heartRate) : null;
+    return Number(sp.paceSec) > 40 && Number(sp.paceSec) < 480 ? Number(sp.paceSec) : null;
+  }
+
+  function renderOverlayComparisonSection() {
+    const pillsEl = $("overlay-athlete-pills");
+    const chartWrap = $("chart-overlay-wrap");
+    const legendEl = $("overlay-legend");
+    const pieceSel = $("overlay-piece-filter");
+    const metricSel = $("overlay-metric-select");
+    if (!pillsEl || !chartWrap || !pieceSel || !metricSel || typeof TA.renderOverlayComparisonChart !== "function") return;
+
+    clearElement(pillsEl);
+    const colors = Array.isArray(TA.COMPARE_COLORS) ? TA.COMPARE_COLORS : ["#4dcbff", "#3de6a4", "#ffb347", "#f472b6"];
+
+    for (const [id, name] of state.seenAthletes.entries()) {
+      const activeIdx = state.overlaySelectedAthletes.indexOf(id);
+      const isSelected = activeIdx !== -1;
+      const btn = createEl("button", `athlete-pill-btn${isSelected ? " active" : ""}`);
+      btn.type = "button";
+      const dot = createEl("span", "pill-dot");
+      const dotColor = isSelected ? colors[activeIdx % colors.length] : "#64748b";
+      dot.style.backgroundColor = dotColor;
+      if (isSelected) {
+        btn.style.setProperty("--pill-color", dotColor);
+      }
+      btn.appendChild(dot);
+      btn.appendChild(document.createTextNode(name));
+      btn.addEventListener("click", () => {
+        const cur = state.overlaySelectedAthletes.slice();
+        const idx = cur.indexOf(id);
+        if (idx !== -1) {
+          cur.splice(idx, 1);
+        } else {
+          if (cur.length >= 4) {
+            showToast(tr("overlayMaxNote", "同時に4名まで選択できます"));
+            return;
+          }
+          cur.push(id);
+        }
+        state.overlaySelectedAthletes = cur;
+        renderOverlayComparisonSection();
+      });
+      pillsEl.appendChild(btn);
     }
+
+    const pieceFilter = pieceSel.value;
+    const metricKey = metricSel.value;
+    const allWorkouts = (state.dashboard?.workouts || [])
+      .slice()
+      .sort((a, b) => (b.recorded_on || "").localeCompare(a.recorded_on || ""));
+
+    const seriesList = [];
+    let usesPercentAxis = false;
+
+    state.overlaySelectedAthletes.forEach((athleteId, idx) => {
+      const candidates = allWorkouts.filter((w) => {
+        const matchAth = typeof TA.athleteParticipates === "function" ? TA.athleteParticipates(w, athleteId) : w.athlete_id === athleteId;
+        if (!matchAth) return false;
+        if (pieceFilter && TA.classifyStandardPiece(w) !== pieceFilter) return false;
+        const summary = TA.getSummary(w);
+        const hasSeries = Array.isArray(summary.series) && summary.series.length >= 2;
+        const hasSplits = Array.isArray(summary.splits) && summary.splits.length >= 2;
+        return hasSeries || hasSplits;
+      });
+      if (candidates.length === 0) return;
+
+      // 標準メニュー指定時はペース最良、未指定時は最新ワークアウトを採用
+      let chosen = candidates[0];
+      if (pieceFilter) {
+        chosen = candidates.slice().sort((a, b) => {
+          const sa = Number(a.split_500m_sec) > 0 ? Number(a.split_500m_sec) : 99999;
+          const sb = Number(b.split_500m_sec) > 0 ? Number(b.split_500m_sec) : 99999;
+          return sa - sb;
+        })[0];
+      }
+
+      const summary = TA.getSummary(chosen);
+      let pts = [];
+      if (Array.isArray(summary.series) && summary.series.length >= 2) {
+        usesPercentAxis = true;
+        const maxT = Math.max(...summary.series.map((p) => Number(p.t) || 0), 1);
+        pts = summary.series
+          .map((pt) => {
+            const val = extractSeriesValueForOverlay(pt, metricKey);
+            if (val === null) return null;
+            const pct = Math.min(100, Math.max(0, ((Number(pt.t) || 0) / maxT) * 100));
+            return { x: pct, y: val, label: formatDuration(pt.t) };
+          })
+          .filter(Boolean);
+      } else if (Array.isArray(summary.splits) && summary.splits.length >= 2) {
+        pts = summary.splits
+          .map((sp, spIdx) => {
+            const val = extractSplitValueForOverlay(sp, metricKey);
+            if (val === null) return null;
+            return { x: spIdx + 1, y: val, label: sp.label || `#${spIdx + 1}` };
+          })
+          .filter(Boolean);
+      }
+
+      if (pts.length >= 1) {
+        seriesList.push({
+          name: state.seenAthletes.get(athleteId) || chosen.athlete_name || "-",
+          color: colors[idx % colors.length],
+          workout: chosen,
+          points: pts
+        });
+      }
+    });
+
+    TA.renderOverlayComparisonChart(
+      chartWrap,
+      seriesList,
+      { formatSplit },
+      tr("overlayEmptyMsg", "比較対象の選手を選択してください"),
+      {
+        metricKey,
+        xAxisMode: usesPercentAxis ? "percent" : "index",
+        legendContainer: legendEl
+      }
+    );
   }
 
   // ── Boat Crew Visualization ──
@@ -1339,14 +1991,208 @@
   }
 
   // ── Detail Modal ──
+  function renderModalStampBar(w) {
+    const stampsSection = $("modal-stamps-section");
+    if (!stampsSection) return;
+    const viewer = state.dashboard?.viewer || {};
+    const team = state.dashboard?.team || {};
+    const canStamp = isWritableTeamRole(viewer.role) && !team.is_suspended && team.has_web_access;
+    const summaryObj = w.stamps_summary || {};
+    const myStamps = Array.isArray(w.my_stamps) ? w.my_stamps : [];
+
+    ["reviewed", "good", "nice_fight"].forEach((stampType) => {
+      const btn = $(`stamp-btn-${stampType}`);
+      const cntEl = $(`stamp-count-${stampType}`);
+      if (cntEl) cntEl.textContent = String(Number(summaryObj[stampType]) || 0);
+      if (btn) {
+        btn.classList.toggle("active", myStamps.includes(stampType));
+        btn.disabled = !canStamp;
+      }
+    });
+
+    const noteEl = $("modal-reviewer-note");
+    if (noteEl) {
+      noteEl.textContent = w.latest_reviewer_name
+        ? tr("stampLatestBy", `最新確認: ${w.latest_reviewer_name}`, { name: w.latest_reviewer_name })
+        : "";
+    }
+    stampsSection.hidden = false;
+  }
+
+  async function toggleWorkoutStamp(stampType) {
+    const w = state.currentModalWorkout;
+    if (!w || !state.slugOrId) return;
+    const viewer = state.dashboard?.viewer || {};
+    if (!isWritableTeamRole(viewer.role)) {
+      showToast(tr("stampViewerReadOnly", "閲覧専用アカウントではリアクションできません"));
+      return;
+    }
+
+    try {
+      const res = await apiFetch(
+        `/web/teams/${encodeURIComponent(state.slugOrId)}/workouts/${encodeURIComponent(w.id)}/feedback`,
+        {
+          method: "POST",
+          body: JSON.stringify({ stamp_type: stampType })
+        }
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed");
+      }
+      const data = await res.json();
+      w.stamps_summary = w.stamps_summary || { reviewed: 0, good: 0, nice_fight: 0 };
+      w.my_stamps = Array.isArray(w.my_stamps) ? w.my_stamps.slice() : [];
+      if (data.toggled === "added") {
+        w.stamps_summary[stampType] = (Number(w.stamps_summary[stampType]) || 0) + 1;
+        if (!w.my_stamps.includes(stampType)) w.my_stamps.push(stampType);
+        w.review_count = (Number(w.review_count) || 0) + 1;
+        w.latest_reviewer_name = viewer.display_name || w.latest_reviewer_name;
+      } else if (data.toggled === "removed") {
+        w.stamps_summary[stampType] = Math.max(0, (Number(w.stamps_summary[stampType]) || 0) - 1);
+        w.my_stamps = w.my_stamps.filter((s) => s !== stampType);
+        w.review_count = Math.max(0, (Number(w.review_count) || 0) - 1);
+      }
+      renderModalStampBar(w);
+      showToast(tr("stampUpdatedToast", "リアクションを更新しました"));
+      applyFiltersAndRender();
+    } catch (err) {
+      showToast(formatUserErrorMessage(err, tr("errServer", "サーバーとの通信に失敗しました。")));
+    }
+  }
+
+  async function loadWorkoutFeedbackComments(workoutId) {
+    const listEl = $("modal-comments-list");
+    if (!listEl || !state.slugOrId) return;
+    clearElement(listEl);
+
+    try {
+      const res = await apiFetch(
+        `/web/teams/${encodeURIComponent(state.slugOrId)}/workouts/${encodeURIComponent(workoutId)}/feedback`
+      );
+      if (!res.ok) {
+        listEl.appendChild(createEl("p", "muted", tr("commentEmptyMsg", "まだコメントはありません")));
+        return;
+      }
+      const data = await res.json();
+      if (state.currentModalWorkout?.id !== workoutId) return;
+
+      const comments = (data.items || []).filter((it) => typeof it.comment === "string" && it.comment.trim());
+      if (comments.length === 0) {
+        listEl.appendChild(createEl("p", "muted", tr("commentEmptyMsg", "まだコメントはありません")));
+        return;
+      }
+
+      const viewer = state.dashboard?.viewer || {};
+      const team = state.dashboard?.team || {};
+      const isPrivileged = ["owner", "admin", "coach"].includes(String(viewer.role || "").toLowerCase());
+
+      for (const item of comments) {
+        const box = createEl("div", "comment-item");
+        const head = createEl("div", "comment-item-head");
+        const left = createEl("span", "comment-item-author", `${item.author_name || "-"} · ${roleLabel(item.author_role)}`);
+        const rightWrap = document.createElement("span");
+        rightWrap.appendChild(document.createTextNode(formatDateTime(item.created_at)));
+
+        const isAuthor = item.author_kind === viewer.kind && item.author_id === viewer.id;
+        if ((isAuthor || isPrivileged) && !team.is_suspended && team.has_web_access) {
+          const delBtn = createEl("button", "btn-ghost btn-xs", tr("commentDeleteBtn", "削除"));
+          delBtn.type = "button";
+          delBtn.style.marginLeft = "0.5rem";
+          delBtn.addEventListener("click", async () => {
+            delBtn.disabled = true;
+            try {
+              const delRes = await apiFetch(
+                `/web/teams/${encodeURIComponent(state.slugOrId)}/workouts/${encodeURIComponent(workoutId)}/feedback/${encodeURIComponent(item.id)}`,
+                { method: "DELETE" }
+              );
+              if (!delRes.ok) throw new Error("Failed");
+              if (state.currentModalWorkout) {
+                state.currentModalWorkout.comment_count = Math.max(0, (Number(state.currentModalWorkout.comment_count) || 1) - 1);
+                applyFiltersAndRender();
+              }
+              showToast(tr("commentDeletedToast", "コメントを削除しました"));
+              await loadWorkoutFeedbackComments(workoutId);
+            } catch (err) {
+              showToast(formatUserErrorMessage(err, tr("errServer", "サーバーとの通信に失敗しました。")));
+              delBtn.disabled = false;
+            }
+          });
+          rightWrap.appendChild(delBtn);
+        }
+
+        head.appendChild(left);
+        head.appendChild(rightWrap);
+        box.appendChild(head);
+        box.appendChild(createEl("div", "comment-item-body", item.comment));
+        listEl.appendChild(box);
+      }
+    } catch {
+      listEl.appendChild(createEl("p", "muted", tr("commentEmptyMsg", "まだコメントはありません")));
+    }
+  }
+
+  function renderModalSeriesChart() {
+    const w = state.currentModalWorkout;
+    const chartBox = $("modal-series-chart");
+    if (!w || !chartBox || typeof TA.renderWorkoutSeriesChart !== "function") return;
+    const summary = TA.getSummary(w);
+    const series = Array.isArray(summary.series) ? summary.series : [];
+    TA.renderWorkoutSeriesChart(
+      chartBox,
+      series,
+      state.currentModalSeriesMetric,
+      { formatSplit, formatDuration },
+      tr("seriesEmptyMsg", "時系列データがありません")
+    );
+  }
+
   function openWorkoutModal(w) {
+    state.currentModalWorkout = w;
+    state.currentModalSeriesMetric = "split_sec";
+
     const modalBadge = $("modal-type-badge");
     modalBadge.className = `modal-badge ${workoutTypeClass(w.type)}`;
     modalBadge.textContent = isOnWaterType(w.type)
       ? workoutTypeLabel(w.type)
       : `${workoutTypeLabel(w.type)} / ${w.format || "-"}`;
+
+    const piece = typeof TA.classifyStandardPiece === "function" ? TA.classifyStandardPiece(w) : null;
+    const prBadge = $("modal-pr-badge");
+    if (prBadge) {
+      prBadge.hidden = !(state.prIds && state.prIds.has(w.id));
+      prBadge.textContent = tr("badgePR", "PR");
+    }
+    const pieceBadge = $("modal-piece-badge");
+    if (pieceBadge) {
+      pieceBadge.hidden = !piece;
+      pieceBadge.textContent = piece || "";
+    }
+    const rpeVal = typeof TA.getRpe === "function" ? TA.getRpe(w) : null;
+    const rpeBadge = $("modal-rpe-badge");
+    if (rpeBadge) {
+      rpeBadge.hidden = rpeVal === null;
+      rpeBadge.textContent = rpeVal !== null ? tr("badgeRpe", `RPE ${rpeVal}`, { v: rpeVal }) : "";
+    }
+
     $("modal-athlete-name").textContent = w.athlete_name || tr("unknownAthleteFull", "不明な選手");
     $("modal-date").textContent = formatDateTime(w.recorded_on);
+
+    const tagsList = $("modal-tags-list");
+    if (tagsList) {
+      clearElement(tagsList);
+      const visTags = typeof TA.getVisibleTags === "function" ? TA.getVisibleTags(w) : [];
+      tagsList.hidden = visTags.length === 0;
+      visTags.forEach((tag) => tagsList.appendChild(createEl("span", "tag-chip", tag)));
+    }
+
+    const sessionJumpBtn = $("btn-modal-session-jump");
+    const sessionId = typeof TA.getManagerSessionId === "function" ? TA.getManagerSessionId(w) : null;
+    if (sessionJumpBtn) {
+      sessionJumpBtn.hidden = !sessionId;
+    }
+
+    renderModalStampBar(w);
 
     const metricsEl = $("modal-metrics");
     clearElement(metricsEl);
@@ -1363,6 +2209,60 @@
       box.appendChild(createEl("span", "", label));
       box.appendChild(createEl("strong", "", val));
       metricsEl.appendChild(box);
+    }
+
+    // 体重補正・効率指標
+    const effSection = $("modal-efficiency-section");
+    const effMetricsEl = $("modal-efficiency-metrics");
+    if (effSection && effMetricsEl && typeof TA.computeMetrics === "function") {
+      clearElement(effMetricsEl);
+      const m = TA.computeMetrics(w, state.membersMap);
+      const effPairs = [];
+      if (m.weightKg !== null) effPairs.push([tr("lblWeightKg", "体重"), `${m.weightKg.toFixed(1)} kg`]);
+      if (m.wf !== null) effPairs.push([tr("lblWeightFactor", "体重係数 Wf"), m.wf.toFixed(3)]);
+      if (m.adjDurationSec !== null) effPairs.push([tr("lblAdjTime", "体重補正タイム"), formatDuration(m.adjDurationSec)]);
+      if (m.adjSplitSec !== null) effPairs.push([tr("lblAdjSplit", "体重補正ペース"), formatSplit(m.adjSplitSec)]);
+      if (m.wPerKg !== null) effPairs.push([tr("lblWPerKg", "パワー体重比"), `${m.wPerKg.toFixed(2)} W/kg`]);
+      if (m.wattPerBpm !== null) effPairs.push([tr("lblWattPerBpm", "効率 Watt/BPM"), `${m.wattPerBpm.toFixed(2)}`]);
+      if (w.avg_heart_rate) effPairs.push(["HR", `${Math.round(w.avg_heart_rate)}${w.max_heart_rate ? ` / max ${Math.round(w.max_heart_rate)}` : ""} bpm`]);
+
+      effSection.hidden = effPairs.length === 0;
+      for (const [label, val] of effPairs) {
+        const box = createEl("div", "modal-metric-box");
+        box.appendChild(createEl("span", "", label));
+        box.appendChild(createEl("strong", "", val));
+        effMetricsEl.appendChild(box);
+      }
+    }
+
+    // 気象・潮汐コンディション
+    const summaryObj = typeof TA.getSummary === "function" ? TA.getSummary(w) : {};
+    const condSection = $("modal-conditions-section");
+    const condList = $("modal-conditions-list");
+    if (condSection && condList) {
+      clearElement(condList);
+      const condEntries = [];
+      if (summaryObj.weather) {
+        const wt = summaryObj.weather;
+        const wParts = [wt.label];
+        if (wt.temperatureC !== undefined && wt.temperatureC !== null) wParts.push(`${wt.temperatureC}°C`);
+        if (wt.precipitationProb !== undefined && wt.precipitationProb !== null) wParts.push(`${wt.precipitationProb}%`);
+        condEntries.push([tr("lblWeather", "天候・気温"), wParts.filter(Boolean).join(" / ") || "-"]);
+      }
+      if (summaryObj.tide) {
+        const td = summaryObj.tide;
+        const tParts = [td.stationName, td.tideType];
+        if (td.tideLevelCm !== undefined && td.tideLevelCm !== null) tParts.push(`${td.tideLevelCm} cm`);
+        if (td.phase) tParts.push(td.phase);
+        condEntries.push([tr("lblTide", "潮汐"), tParts.filter(Boolean).join(" / ") || "-"]);
+      }
+      condSection.hidden = condEntries.length === 0;
+      for (const [k, v] of condEntries) {
+        const item = createEl("div", "summary-item");
+        item.appendChild(createEl("span", "", k));
+        item.appendChild(createEl("strong", "", v));
+        condList.appendChild(item);
+      }
     }
 
     const notesSection = $("modal-notes-section");
@@ -1391,7 +2291,7 @@
             crewGrid.className = "crew-grid";
             crew.members.forEach((name, idx) => {
               const seatEl = createEl("div", "crew-seat");
-              seatEl.appendChild(createEl("span", "", `Seat ${idx + 1}${boatKey ? ` (${boatKey})` : ""}`));
+              seatEl.appendChild(createEl("span", "", `Seat ${idx + 1}${boatKey ? ` ${boatKey}` : ""}`));
               seatEl.appendChild(createEl("strong", "", name && name.trim() ? name : tr("seatUnassigned", "未設定")));
               crewGrid.appendChild(seatEl);
             });
@@ -1403,36 +2303,191 @@
     }
     crewSection.hidden = !hasCrew;
 
+    // スプリット表
+    const splitsSection = $("modal-splits-section");
+    const splitsTbody = $("modal-splits-tbody");
+    if (splitsSection && splitsTbody) {
+      clearElement(splitsTbody);
+      const splits = Array.isArray(summaryObj.splits) ? summaryObj.splits : [];
+      splitsSection.hidden = splits.length === 0;
+      for (const sp of splits) {
+        const rowTr = document.createElement("tr");
+        rowTr.appendChild(createEl("td", "", sp.label || `#${sp.index || "-"}`));
+        rowTr.appendChild(createEl("td", "num", formatDistance(sp.distanceM)));
+        rowTr.appendChild(createEl("td", "num", formatDuration(sp.durationSec)));
+        rowTr.appendChild(createEl("td", "num", formatSplit(sp.paceSec)));
+        rowTr.appendChild(createEl("td", "num", sp.spm ? `${Math.round(sp.spm)}` : "-"));
+        rowTr.appendChild(createEl("td", "num", sp.watt ? `${Math.round(sp.watt)}` : "-"));
+        rowTr.appendChild(createEl("td", "num", sp.heartRate ? `${Math.round(sp.heartRate)}` : "-"));
+        splitsTbody.appendChild(rowTr);
+      }
+    }
+
+    // 時系列グラフ
+    const seriesSection = $("modal-series-section");
+    if (seriesSection) {
+      const series = Array.isArray(summaryObj.series) ? summaryObj.series : [];
+      seriesSection.hidden = series.length < 2;
+      document.querySelectorAll("#modal-series-metric-tabs .series-tab").forEach((tab) => {
+        tab.classList.toggle("active", tab.getAttribute("data-series-metric") === state.currentModalSeriesMetric);
+      });
+      if (series.length >= 2) {
+        renderModalSeriesChart();
+      }
+    }
+
+    // 航跡ルート
+    const routeSection = $("modal-route-section");
+    const routeMap = $("modal-route-map");
+    if (routeSection && routeMap && typeof TA.renderRouteSvg === "function") {
+      const routePts = Array.isArray(summaryObj.route) ? summaryObj.route : [];
+      if (routePts.length >= 2) {
+        const rendered = TA.renderRouteSvg(routeMap, routePts, {
+          start: tr("routeStart", "START"),
+          goal: tr("routeGoal", "GOAL")
+        });
+        routeSection.hidden = !rendered;
+      } else {
+        clearElement(routeMap);
+        routeSection.hidden = true;
+      }
+    }
+
+    // 構造化済み以外のサマリー
     const sumSection = $("modal-summary-section");
     const sumList = $("modal-summary-list");
     clearElement(sumList);
     let hasSummary = false;
-    if (w.summary_json) {
-      try {
-        const parsed = JSON.parse(w.summary_json);
-        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-          const entries = Object.entries(parsed).slice(0, 12);
-          if (entries.length > 0) {
-            hasSummary = true;
-            for (const [k, v] of entries) {
-              const item = createEl("div", "summary-item");
-              item.appendChild(createEl("span", "", k));
-              item.appendChild(createEl("strong", "", typeof v === "object" ? JSON.stringify(v) : String(v)));
-              sumList.appendChild(item);
-            }
-          }
+    if (summaryObj && typeof summaryObj === "object" && !Array.isArray(summaryObj)) {
+      const entries = Object.entries(summaryObj)
+        .filter(([k]) => !STRUCTURED_SUMMARY_KEYS.has(k))
+        .slice(0, 12);
+      if (entries.length > 0) {
+        hasSummary = true;
+        for (const [k, v] of entries) {
+          const item = createEl("div", "summary-item");
+          item.appendChild(createEl("span", "", k));
+          item.appendChild(createEl("strong", "", typeof v === "object" ? JSON.stringify(v) : String(v)));
+          sumList.appendChild(item);
         }
-      } catch {
-        // JSON不正時は非表示
       }
     }
     sumSection.hidden = !hasSummary;
+
+    // コメントフォーム制御
+    const commentForm = $("form-modal-comment");
+    const viewer = state.dashboard?.viewer || {};
+    const team = state.dashboard?.team || {};
+    const canComment = String(viewer.role || "").toLowerCase() !== "viewer" && !team.is_suspended && team.has_web_access;
+    if (commentForm) {
+      commentForm.hidden = !canComment;
+      if ($("modal-comment-input")) $("modal-comment-input").value = "";
+    }
+    loadWorkoutFeedbackComments(w.id);
 
     $("detail-modal").hidden = false;
   }
 
   function closeWorkoutModal() {
     $("detail-modal").hidden = true;
+    state.currentModalWorkout = null;
+  }
+
+  // ── Assignment Modal ──
+  function updateAssignmentFormFields() {
+    const kind = $("assign-kind")?.value || "standard_piece";
+    const pieceWrap = $("assign-piece-wrap");
+    const targetInput = $("assign-target-value");
+    if (pieceWrap) {
+      pieceWrap.hidden = kind !== "standard_piece";
+    }
+    if (targetInput) {
+      if (kind === "distance_total") {
+        targetInput.placeholder = tr("assignTargetDistHint", "目標合計距離 m");
+        targetInput.required = true;
+      } else if (kind === "workout_count") {
+        targetInput.placeholder = tr("assignTargetCountHint", "目標回数");
+        targetInput.required = true;
+      } else {
+        targetInput.placeholder = tr("assignTargetPieceHint", "任意: 目標タイム秒");
+        targetInput.required = false;
+      }
+    }
+  }
+
+  function openAssignmentModal() {
+    const modal = $("assignment-modal");
+    if (!modal) return;
+    $("assign-title").value = "";
+    $("assign-kind").value = "standard_piece";
+    $("assign-piece").value = "2000m";
+    $("assign-mode").value = "any";
+    $("assign-target-value").value = "";
+    $("assign-description").value = "";
+    $("assign-error").hidden = true;
+
+    const today = new Date();
+    const due = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
+    $("assign-start-date").value = today.toISOString().slice(0, 10);
+    $("assign-due-date").value = due.toISOString().slice(0, 10);
+    updateAssignmentFormFields();
+    modal.hidden = false;
+  }
+
+  function closeAssignmentModal() {
+    const modal = $("assignment-modal");
+    if (modal) modal.hidden = true;
+  }
+
+  async function handleAssignmentSubmit(e) {
+    e.preventDefault();
+    const errEl = $("assign-error");
+    const submitBtn = $("btn-assign-submit");
+    errEl.hidden = true;
+
+    const title = $("assign-title").value.trim();
+    if (!title) {
+      errEl.textContent = tr("assignErrTitleRequired", "課題タイトルを入力してください。");
+      errEl.hidden = false;
+      return;
+    }
+    const kind = $("assign-kind").value;
+    const pieceKey = kind === "standard_piece" ? $("assign-piece").value : null;
+    const workoutMode = $("assign-mode").value;
+    const rawTarget = $("assign-target-value").value.trim();
+    const targetVal = rawTarget !== "" ? Number(rawTarget) : null;
+    const startDate = $("assign-start-date").value;
+    const dueDate = $("assign-due-date").value;
+    const description = $("assign-description").value.trim();
+
+    submitBtn.disabled = true;
+    try {
+      const res = await apiFetch(`/web/teams/${encodeURIComponent(state.slugOrId)}/assignments`, {
+        method: "POST",
+        body: JSON.stringify({
+          title,
+          target_kind: kind,
+          piece_key: pieceKey,
+          workout_mode: workoutMode,
+          target_value: targetVal,
+          start_date: startDate,
+          due_date: dueDate,
+          description: description || null
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || tr("errServer", "通信に失敗しました。"));
+      }
+      closeAssignmentModal();
+      showToast(tr("assignCreatedToast", "課題を作成しました"));
+      await tryLoadDashboard();
+    } catch (err) {
+      errEl.textContent = formatUserErrorMessage(err, tr("errServer", "通信に失敗しました。"));
+      errEl.hidden = false;
+    } finally {
+      submitBtn.disabled = false;
+    }
   }
 
   // ── Contact / Feedback Modal ──
@@ -1553,6 +2608,9 @@
       btn.classList.toggle("active", btn.getAttribute("data-view-tab") === tabName);
     });
     $("panel-feed").hidden = tabName !== "feed";
+    if ($("panel-sessions")) $("panel-sessions").hidden = tabName !== "sessions";
+    if ($("panel-leaderboards")) $("panel-leaderboards").hidden = tabName !== "leaderboards";
+    if ($("panel-assignments")) $("panel-assignments").hidden = tabName !== "assignments";
     $("panel-athletes").hidden = tabName !== "athletes";
     $("panel-analytics").hidden = tabName !== "analytics";
   }
@@ -1702,9 +2760,16 @@
     $("btn-export-csv").addEventListener("click", handleExportCsv);
 
     $("filter-q").addEventListener("input", applyFiltersAndRender);
-    ["filter-athlete", "filter-type", "filter-from", "filter-to"].forEach((id) => {
-      $(id).addEventListener("change", applyFiltersAndRender);
+    ["filter-athlete", "filter-type", "filter-piece", "filter-tag", "filter-reviewed", "filter-from", "filter-to"].forEach((id) => {
+      if ($(id)) $(id).addEventListener("change", applyFiltersAndRender);
     });
+
+    if ($("lb-mode-filter")) $("lb-mode-filter").addEventListener("change", renderLeaderboardsPanel);
+    if ($("lb-sort-mode")) $("lb-sort-mode").addEventListener("change", renderLeaderboardsPanel);
+    if ($("analytics-trend-athlete")) $("analytics-trend-athlete").addEventListener("change", renderIndividualTrendCharts);
+    if ($("analytics-trend-piece")) $("analytics-trend-piece").addEventListener("change", renderIndividualTrendCharts);
+    if ($("overlay-piece-filter")) $("overlay-piece-filter").addEventListener("change", renderOverlayComparisonSection);
+    if ($("overlay-metric-select")) $("overlay-metric-select").addEventListener("change", renderOverlayComparisonSection);
 
     $("filter-period").addEventListener("change", () => {
       const isCustom = $("filter-period").value === "custom";
@@ -1738,6 +2803,84 @@
       if (e.target === $("detail-modal")) closeWorkoutModal();
     });
 
+    if ($("btn-modal-session-jump")) {
+      $("btn-modal-session-jump").addEventListener("click", () => {
+        const w = state.currentModalWorkout;
+        const sid = w && typeof TA.getManagerSessionId === "function" ? TA.getManagerSessionId(w) : null;
+        if (!sid) return;
+        closeWorkoutModal();
+        state.highlightedSessionId = sid;
+        switchViewTab("sessions");
+        renderSessionsPanel();
+        const card = document.querySelector(`[data-session-id="${CSS.escape(sid)}"]`);
+        if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+
+    ["reviewed", "good", "nice_fight"].forEach((stampType) => {
+      const btn = $(`stamp-btn-${stampType}`);
+      if (btn) btn.addEventListener("click", () => toggleWorkoutStamp(stampType));
+    });
+
+    document.querySelectorAll("#modal-series-metric-tabs .series-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.currentModalSeriesMetric = btn.getAttribute("data-series-metric") || "split_sec";
+        document.querySelectorAll("#modal-series-metric-tabs .series-tab").forEach((el) => {
+          el.classList.toggle("active", el === btn);
+        });
+        renderModalSeriesChart();
+      });
+    });
+
+    if ($("form-modal-comment")) {
+      $("form-modal-comment").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const w = state.currentModalWorkout;
+        const input = $("modal-comment-input");
+        const submitBtn = $("btn-modal-comment-submit");
+        if (!w || !input) return;
+        const text = input.value.trim();
+        if (!text) return;
+
+        submitBtn.disabled = true;
+        try {
+          const res = await apiFetch(
+            `/web/teams/${encodeURIComponent(state.slugOrId)}/workouts/${encodeURIComponent(w.id)}/feedback`,
+            {
+              method: "POST",
+              body: JSON.stringify({ comment: text })
+            }
+          );
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || "Failed");
+          }
+          input.value = "";
+          w.comment_count = (Number(w.comment_count) || 0) + 1;
+          showToast(tr("commentAddedToast", "コメントを投稿しました"));
+          applyFiltersAndRender();
+          await loadWorkoutFeedbackComments(w.id);
+        } catch (err) {
+          showToast(formatUserErrorMessage(err, tr("errServer", "サーバーとの通信に失敗しました。")));
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+    }
+
+    if ($("btn-open-assignment-modal")) {
+      $("btn-open-assignment-modal").addEventListener("click", openAssignmentModal);
+    }
+    if ($("assignment-modal")) {
+      $("assignment-modal-close").addEventListener("click", closeAssignmentModal);
+      $("btn-assign-cancel").addEventListener("click", closeAssignmentModal);
+      $("assignment-modal").addEventListener("click", (e) => {
+        if (e.target === $("assignment-modal")) closeAssignmentModal();
+      });
+      $("assign-kind").addEventListener("change", updateAssignmentFormFields);
+      $("form-assignment").addEventListener("submit", handleAssignmentSubmit);
+    }
+
     if ($("contact-modal")) {
       $("contact-modal-close").addEventListener("click", closeContactModal);
       $("btn-contact-cancel").addEventListener("click", closeContactModal);
@@ -1760,6 +2903,7 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         if (!$("detail-modal").hidden) closeWorkoutModal();
+        if ($("assignment-modal") && !$("assignment-modal").hidden) closeAssignmentModal();
         if ($("contact-modal") && !$("contact-modal").hidden) closeContactModal();
       }
     });
@@ -1971,11 +3115,16 @@
     }
 
     const f = getFilterState();
+    const mode = $("csv-export-mode") ? $("csv-export-mode").value : "raw";
     const qs = new URLSearchParams();
+    qs.set("mode", mode);
     if (f.from) qs.set("from", f.from);
     if (f.to) qs.set("to", f.to);
     if (f.athleteId) qs.set("athlete_id", f.athleteId);
     if (f.type) qs.set("type", f.type);
+    if (f.piece) qs.set("piece", f.piece);
+    if (f.tag) qs.set("tag", f.tag);
+    if (f.reviewed && f.reviewed !== "all") qs.set("reviewed", f.reviewed);
     if (f.q) qs.set("q", f.q);
 
     try {
@@ -1991,7 +3140,8 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `rowpilot-${state.slugOrId}-workouts.csv`;
+      const suffix = mode === "raw" ? "workouts" : mode;
+      a.download = `rowpilot-${state.slugOrId}-${suffix}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();

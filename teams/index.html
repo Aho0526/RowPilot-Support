@@ -341,7 +341,14 @@
         </div>
         <div class="dash-hero-actions">
           <button type="button" class="btn-secondary-web" id="btn-print">印刷 / PDF</button>
-          <button type="button" class="btn-primary-web" id="btn-export-csv">CSVエクスポート</button>
+          <div class="csv-export-group">
+            <select id="csv-export-mode" class="csv-mode-select" aria-label="CSV出力形式">
+              <option value="raw">詳細ログ</option>
+              <option value="leaderboard">リーダーボード</option>
+              <option value="sessions">セッション比較</option>
+            </select>
+            <button type="button" class="btn-primary-web" id="btn-export-csv">CSVエクスポート</button>
+          </div>
         </div>
       </div>
 
@@ -417,6 +424,34 @@
               <option value="custom">日付指定</option>
             </select>
           </div>
+          <div class="filter-item">
+            <label for="filter-piece">標準メニュー</label>
+            <select id="filter-piece">
+              <option value="">すべて</option>
+              <option value="500m">500m</option>
+              <option value="1000m">1000m</option>
+              <option value="2000m">2000m</option>
+              <option value="5000m">5000m</option>
+              <option value="6000m">6000m</option>
+              <option value="20min">20min</option>
+              <option value="30min">30min</option>
+              <option value="60min">60min</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label for="filter-tag">タグ</label>
+            <select id="filter-tag">
+              <option value="">すべて</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label for="filter-reviewed">確認状態</label>
+            <select id="filter-reviewed">
+              <option value="all">すべて</option>
+              <option value="reviewed">確認済み</option>
+              <option value="unreviewed">未確認</option>
+            </select>
+          </div>
           <div class="filter-item filter-date" id="custom-date-from-wrap" hidden>
             <label for="filter-from">開始日</label>
             <input type="date" id="filter-from">
@@ -435,6 +470,9 @@
       <!-- View Switch Tabs -->
       <div class="view-tabs" role="tablist">
         <button type="button" class="view-tab active" data-view-tab="feed">記録フィード</button>
+        <button type="button" class="view-tab" data-view-tab="sessions">セッション比較</button>
+        <button type="button" class="view-tab" data-view-tab="leaderboards">リーダーボード</button>
+        <button type="button" class="view-tab" data-view-tab="assignments">課題・目標</button>
         <button type="button" class="view-tab" data-view-tab="athletes">選手別集計</button>
         <button type="button" class="view-tab" data-view-tab="analytics">推移・比較グラフ</button>
       </div>
@@ -499,6 +537,80 @@
         </div>
       </section>
 
+      <!-- Panel: Manager Sessions -->
+      <section id="panel-sessions" class="dash-panel" hidden>
+        <div id="sessions-list" class="sessions-list"></div>
+        <div class="empty-state" id="sessions-empty" hidden>
+          <p id="sessions-empty-title">マネージャーセッションの記録がまだありません</p>
+          <span class="muted" id="sessions-empty-desc">マネージャーモードから一括割り当てで送信されたセッションがここにまとまります。</span>
+        </div>
+      </section>
+
+      <!-- Panel: Leaderboards -->
+      <section id="panel-leaderboards" class="dash-panel" hidden>
+        <div class="leaderboard-controls">
+          <div class="piece-tabs" id="lb-piece-tabs" role="tablist"></div>
+          <div class="leaderboard-selects">
+            <div class="filter-item">
+              <label for="lb-mode-filter">環境</label>
+              <select id="lb-mode-filter">
+                <option value="erg">エルゴ</option>
+                <option value="onwater">水上</option>
+                <option value="all">すべて</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label for="lb-sort-mode">並び順</label>
+              <select id="lb-sort-mode">
+                <option value="raw">実測タイム・ペース</option>
+                <option value="adjusted">体重補正ペース</option>
+                <option value="wkg">W/kg</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="leaderboard-table">
+            <thead>
+              <tr>
+                <th>順位</th>
+                <th>選手名</th>
+                <th>日時</th>
+                <th>種別</th>
+                <th>タイム</th>
+                <th>500mペース</th>
+                <th>体重補正ペース</th>
+                <th>W/kg</th>
+                <th>Watt</th>
+                <th>SPM</th>
+                <th>HR</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-tbody"></tbody>
+          </table>
+        </div>
+        <div class="empty-state" id="leaderboard-empty" hidden>
+          <p id="leaderboard-empty-title">該当する記録がありません</p>
+          <span class="muted" id="leaderboard-empty-desc">単発で計測された標準距離・標準時間の記録がここに順位付けされます。</span>
+        </div>
+      </section>
+
+      <!-- Panel: Assignments -->
+      <section id="panel-assignments" class="dash-panel" hidden>
+        <div class="assignments-toolbar">
+          <div>
+            <h2 id="assignments-heading">チーム課題・目標</h2>
+            <p class="muted" id="assignments-subtitle">指定種目の計測や期間内の目標距離・回数の達成状況を追跡します。</p>
+          </div>
+          <button type="button" class="btn-primary-web btn-sm" id="btn-open-assignment-modal" hidden>課題を追加</button>
+        </div>
+        <div id="assignments-list" class="assignments-grid"></div>
+        <div class="empty-state" id="assignments-empty" hidden>
+          <p id="assignments-empty-title">設定された課題はありません</p>
+          <span class="muted" id="assignments-empty-desc">チーム共通の目標距離や測定種目を設定すると、選手ごとの進捗が自動集計されます。</span>
+        </div>
+      </section>
+
       <!-- Panel: Analytics / Charts -->
       <section id="panel-analytics" class="dash-panel" hidden>
         <div class="charts-grid">
@@ -516,6 +628,67 @@
             </div>
             <div id="chart-athlete-bars" class="bar-list"></div>
           </div>
+          <div class="chart-card chart-card-wide">
+            <div class="chart-header chart-header-controls">
+              <div>
+                <h2 id="analytics-trend-title">個人推移・有酸素効率</h2>
+                <span class="muted" id="analytics-trend-subtitle">標準メニューの500mペースとWatt/BPMの推移</span>
+              </div>
+              <div class="analytics-inline-controls">
+                <select id="analytics-trend-athlete" aria-label="対象選手"></select>
+                <select id="analytics-trend-piece" aria-label="対象メニュー">
+                  <option value="2000m">2000m</option>
+                  <option value="500m">500m</option>
+                  <option value="1000m">1000m</option>
+                  <option value="5000m">5000m</option>
+                  <option value="6000m">6000m</option>
+                  <option value="20min">20min</option>
+                  <option value="30min">30min</option>
+                  <option value="60min">60min</option>
+                </select>
+              </div>
+            </div>
+            <div class="dual-chart-grid">
+              <div>
+                <div class="subchart-title" id="chart-trend-split-title">標準メニュー 500mペース推移</div>
+                <div id="chart-trend-split-wrap" class="svg-chart-wrap"></div>
+              </div>
+              <div>
+                <div class="subchart-title" id="chart-trend-eff-title">有酸素効率 Watt/BPM 推移</div>
+                <div id="chart-trend-eff-wrap" class="svg-chart-wrap"></div>
+              </div>
+            </div>
+          </div>
+          <div class="chart-card chart-card-wide">
+            <div class="chart-header chart-header-controls">
+              <div>
+                <h2 id="analytics-overlay-title">選手間オーバーレイ比較</h2>
+                <span class="muted" id="analytics-overlay-subtitle">最大4名の時系列曲線を重ねてペース配分を比較</span>
+              </div>
+              <div class="analytics-inline-controls">
+                <select id="overlay-piece-filter" aria-label="比較メニュー">
+                  <option value="">最新ワークアウト</option>
+                  <option value="500m">500m</option>
+                  <option value="1000m">1000m</option>
+                  <option value="2000m">2000m</option>
+                  <option value="5000m">5000m</option>
+                  <option value="6000m">6000m</option>
+                  <option value="20min">20min</option>
+                  <option value="30min">30min</option>
+                  <option value="60min">60min</option>
+                </select>
+                <select id="overlay-metric-select" aria-label="比較指標">
+                  <option value="split_sec">500mペース</option>
+                  <option value="watt">パワー Watt</option>
+                  <option value="spm">レート SPM</option>
+                  <option value="heart_rate">心拍 HR</option>
+                </select>
+              </div>
+            </div>
+            <div id="overlay-athlete-pills" class="athlete-select-pills"></div>
+            <div id="chart-overlay-wrap" class="svg-chart-wrap"></div>
+            <div id="overlay-legend" class="overlay-legend"></div>
+          </div>
         </div>
       </section>
     </section>
@@ -524,16 +697,55 @@
   <!-- Workout Detail Modal -->
   <div id="detail-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true"
     aria-labelledby="modal-athlete-name">
-    <div class="modal-card">
+    <div class="modal-card modal-card-wide">
       <div class="modal-header">
         <div>
-          <span class="modal-badge" id="modal-type-badge">-</span>
+          <div class="modal-badge-row" id="modal-badge-row">
+            <span class="modal-badge" id="modal-type-badge">-</span>
+            <span class="meta-pill meta-pill-pr" id="modal-pr-badge" hidden>PR</span>
+            <span class="meta-pill meta-pill-piece" id="modal-piece-badge" hidden>-</span>
+            <span class="meta-pill meta-pill-rpe" id="modal-rpe-badge" hidden>-</span>
+          </div>
           <h2 id="modal-athlete-name">選手名</h2>
           <p class="muted" id="modal-date">-</p>
+          <div class="tag-chip-list" id="modal-tags-list" hidden></div>
         </div>
-        <button type="button" class="modal-close" id="modal-close" aria-label="閉じる">✕</button>
+        <div class="modal-header-actions">
+          <button type="button" class="btn-ghost btn-xs" id="btn-modal-session-jump" hidden>セッション比較へ</button>
+          <button type="button" class="modal-close" id="modal-close" aria-label="閉じる">✕</button>
+        </div>
       </div>
+
+      <div class="modal-stamps-bar" id="modal-stamps-section" hidden>
+        <div class="stamps-btn-group">
+          <button type="button" class="stamp-btn" id="stamp-btn-reviewed" data-stamp="reviewed">
+            <span class="stamp-label" id="stamp-label-reviewed">確認済み</span>
+            <span class="stamp-count" id="stamp-count-reviewed">0</span>
+          </button>
+          <button type="button" class="stamp-btn" id="stamp-btn-good" data-stamp="good">
+            <span class="stamp-label" id="stamp-label-good">Good</span>
+            <span class="stamp-count" id="stamp-count-good">0</span>
+          </button>
+          <button type="button" class="stamp-btn" id="stamp-btn-nice_fight" data-stamp="nice_fight">
+            <span class="stamp-label" id="stamp-label-nice_fight">ナイスファイト</span>
+            <span class="stamp-count" id="stamp-count-nice_fight">0</span>
+          </button>
+        </div>
+        <span class="muted stamp-reviewer-note" id="modal-reviewer-note"></span>
+      </div>
+
       <div class="modal-metrics" id="modal-metrics"></div>
+
+      <div class="modal-section" id="modal-efficiency-section" hidden>
+        <h3 id="modal-efficiency-heading">体重補正・効率指標</h3>
+        <div class="modal-metrics modal-metrics-compact" id="modal-efficiency-metrics"></div>
+      </div>
+
+      <div class="modal-section" id="modal-conditions-section" hidden>
+        <h3 id="modal-conditions-heading">気象・潮汐コンディション</h3>
+        <div class="summary-list" id="modal-conditions-list"></div>
+      </div>
+
       <div class="modal-section" id="modal-notes-section" hidden>
         <h3>メモ</h3>
         <p class="modal-notes-box" id="modal-notes-text"></p>
@@ -542,10 +754,130 @@
         <h3>クルー編成</h3>
         <div class="crew-grid" id="modal-crew-grid"></div>
       </div>
+
+      <div class="modal-section" id="modal-splits-section" hidden>
+        <h3 id="modal-splits-heading">スプリット・インターバル内訳</h3>
+        <div class="table-wrap modal-subtable-wrap">
+          <table class="data-table data-table-compact" id="modal-splits-table">
+            <thead>
+              <tr>
+                <th>区間</th>
+                <th>距離</th>
+                <th>時間</th>
+                <th>500mペース</th>
+                <th>SPM</th>
+                <th>Watt</th>
+                <th>HR</th>
+              </tr>
+            </thead>
+            <tbody id="modal-splits-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-section" id="modal-series-section" hidden>
+        <div class="modal-section-header">
+          <h3 id="modal-series-heading">時系列グラフ</h3>
+          <div class="series-metric-tabs" id="modal-series-metric-tabs">
+            <button type="button" class="series-tab active" data-series-metric="split_sec">500m</button>
+            <button type="button" class="series-tab" data-series-metric="spm">SPM</button>
+            <button type="button" class="series-tab" data-series-metric="watt">Watt</button>
+            <button type="button" class="series-tab" data-series-metric="heart_rate">HR</button>
+          </div>
+        </div>
+        <div id="modal-series-chart" class="svg-chart-wrap modal-chart-box"></div>
+      </div>
+
+      <div class="modal-section" id="modal-route-section" hidden>
+        <h3 id="modal-route-heading">航跡ルート</h3>
+        <div id="modal-route-map" class="route-svg-wrap"></div>
+      </div>
+
       <div class="modal-section" id="modal-summary-section" hidden>
         <h3>詳細データ</h3>
         <div class="summary-list" id="modal-summary-list"></div>
       </div>
+
+      <div class="modal-section" id="modal-feedback-section">
+        <h3 id="modal-comments-heading">レビュー・コメント</h3>
+        <div id="modal-comments-list" class="comments-list"></div>
+        <form id="form-modal-comment" class="comment-form" hidden>
+          <input type="text" id="modal-comment-input" maxlength="1000" placeholder="コーチ・チームメイトへのコメントを入力">
+          <button type="submit" class="btn-primary-web btn-sm" id="btn-modal-comment-submit">投稿</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Assignment Modal -->
+  <div id="assignment-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true"
+    aria-labelledby="assignment-modal-title">
+    <div class="modal-card contact-modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-badge">ASSIGNMENT</span>
+          <h2 id="assignment-modal-title">チーム課題を追加</h2>
+        </div>
+        <button type="button" class="modal-close" id="assignment-modal-close" aria-label="閉じる">✕</button>
+      </div>
+      <form id="form-assignment" class="auth-form" novalidate>
+        <div class="field">
+          <label for="assign-title" id="assign-label-title">課題タイトル</label>
+          <input type="text" id="assign-title" maxlength="80" placeholder="例：2000m エルゴトライアル" required>
+        </div>
+        <div class="field">
+          <label for="assign-kind" id="assign-label-kind">種別</label>
+          <select id="assign-kind">
+            <option value="standard_piece">標準メニュー計測</option>
+            <option value="distance_total">期間内 合計距離</option>
+            <option value="workout_count">期間内 ワークアウト回数</option>
+          </select>
+        </div>
+        <div class="field" id="assign-piece-wrap">
+          <label for="assign-piece" id="assign-label-piece">対象メニュー</label>
+          <select id="assign-piece">
+            <option value="2000m">2000m</option>
+            <option value="500m">500m</option>
+            <option value="1000m">1000m</option>
+            <option value="5000m">5000m</option>
+            <option value="6000m">6000m</option>
+            <option value="20min">20min</option>
+            <option value="30min">30min</option>
+            <option value="60min">60min</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="assign-mode" id="assign-label-mode">対象環境</label>
+          <select id="assign-mode">
+            <option value="any">すべて</option>
+            <option value="erg">エルゴのみ</option>
+            <option value="onwater">水上のみ</option>
+          </select>
+        </div>
+        <div class="field" id="assign-target-wrap">
+          <label for="assign-target-value" id="assign-label-target">目標値</label>
+          <input type="number" id="assign-target-value" min="0" step="1" placeholder="任意">
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="assign-start-date" id="assign-label-start">開始日</label>
+            <input type="date" id="assign-start-date">
+          </div>
+          <div class="field">
+            <label for="assign-due-date" id="assign-label-due">期限日</label>
+            <input type="date" id="assign-due-date">
+          </div>
+        </div>
+        <div class="field">
+          <label for="assign-description" id="assign-label-desc">補足メモ</label>
+          <textarea id="assign-description" rows="3" maxlength="500" placeholder="計測条件や目標ペースなど"></textarea>
+        </div>
+        <p class="form-error" id="assign-error" hidden></p>
+        <div class="contact-modal-actions">
+          <button type="button" class="btn-ghost" id="btn-assign-cancel">キャンセル</button>
+          <button type="submit" class="btn-primary-web" id="btn-assign-submit">作成する</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -618,6 +950,7 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
   <script src="/js/lang-dropdown.js" defer></script>
   <script src="/js/teams-i18n.js" defer></script>
+  <script src="/js/teams-analytics.js" defer></script>
   <script src="/js/teams-app.js" defer></script>
 </body>
 
