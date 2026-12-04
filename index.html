@@ -347,7 +347,7 @@
               <li class="feat-yes">ForceCurveグラフ表示</li>
               <li class="feat-yes">全国の潮位観測所から任意選択・事前確認</li>
               <li class="feat-yes">最大4台までのPM5接続（メニュー送受信）</li>
-              <li class="feat-yes">クルー管理</li>
+              <li class="feat-yes">クルー管理・ゴーストレース</li>
               <li class="feat-no">マネージャーモード</li>
             </ul>
             <button class="plan-btn" data-plan="pro">このプランの詳細</button>
@@ -361,7 +361,7 @@
               <p class="plan-tagline">マネージャー・顧問向け</p>
             </div>
             <ul class="plan-features">
-              <li class="feat-yes">Free の全機能</li>
+              <li class="feat-yes">Pro の全機能</li>
               <li class="feat-yes">マネージャーモード（最大10台までのメニュー一括送信・受信）</li>
               <li class="feat-yes">リアルタイム進捗モニタリング</li>
               <li class="feat-yes">進捗データを選手に共有</li>
@@ -381,10 +381,10 @@
             <ul class="plan-features">
               <li class="feat-yes">Manager の全機能</li>
               <li class="feat-yes">マネージャー権限を1名に付与可能</li>
-              <li class="feat-yes">30人までのチーム管理</li>
-              <li class="feat-yes">クラウド同期（Cloudflare D1）</li>
+              <li class="feat-yes">30人までのチーム管理（オーナー除く）</li>
+              <li class="feat-yes">クラウド同期・Team Web（Webコーチ3名まで）</li>
               <li class="feat-no">管理者権限の付与</li>
-              <li class="feat-no">レースビュー</li>
+              <li class="feat-no">レースビュー・CSV出力</li>
             </ul>
             <button class="plan-btn" data-plan="team">このプランの詳細</button>
           </div>
@@ -399,9 +399,9 @@
             <ul class="plan-features">
               <li class="feat-yes">Team の全機能</li>
               <li class="feat-yes">マネージャー権限を3名に付与可能</li>
-              <li class="feat-yes">管理者権限を3名に付与可能</li>
-              <li class="feat-yes">100人までのチーム管理</li>
-              <li class="feat-yes">レースビュー解放</li>
+              <li class="feat-yes">管理者権限を3名に付与可能（兼任可）</li>
+              <li class="feat-yes">100人までのチーム管理・Webコーチ10名まで</li>
+              <li class="feat-yes">レースビュー解放・CSVエクスポート</li>
             </ul>
             <button class="plan-btn" data-plan="max">このプランの詳細</button>
           </div>
@@ -524,14 +524,14 @@
             'ForceCurveグラフ表示',
             '全国の潮位観測所から任意選択・事前確認',
             '最大4台までのPM5接続（メニュー送受信）',
-            'クルー管理'
+            'クルー管理・ゴーストレース'
           ]
         },
         manager: {
           name: 'RowPilot Manager', price: '¥500 / 月',
           desc: 'エルゴ練習を管理したいマネージャー・顧問向けのプランです。Bluetooth で最大10台に接続できます。',
           feats: [
-            'Free の全機能',
+            'Pro の全機能',
             'マネージャーモード（最大10台までのメニュー一括送信・受信）',
             'リアルタイム進捗モニタリング',
             '進捗データを選手に共有'
@@ -543,19 +543,20 @@
           feats: [
             'Manager の全機能',
             'マネージャー権限を1名に付与可能',
-            '30人までのチーム管理',
-            'クラウド同期（Cloudflare D1）'
+            '30人までのチーム管理（オーナー除く）',
+            'クラウド同期（Cloudflare D1）・Team Web（Webコーチ3名まで）'
           ]
         },
         max: {
           name: 'RowPilot MAX', price: '¥3,000 / 月',
-          desc: '部活・中規模団体向けプランです。レースビューで練習に競争要素を加えられます。',
+          desc: '部活・中規模団体向けプランです。レースビューで練習に競争要素を加えられ、CSV出力や複数指導者体制にも対応します。',
           feats: [
             'Team の全機能',
             'マネージャー権限を3名に付与可能',
-            '管理者権限を3名に付与可能',
-            '100人までのチーム管理',
-            'レースビュー解放'
+            '管理者権限を3名に付与可能（マネージャー共有と兼任可）',
+            '100人までのチーム管理（オーナー除く）・Webコーチ10名まで',
+            'レースビュー解放',
+            'CSV形式での記録エクスポート（アプリ・Team Web）'
           ]
         }
       };

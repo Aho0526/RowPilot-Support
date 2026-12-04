@@ -309,7 +309,7 @@
             <li class="feat-yes">ForceCurve graph display</li>
             <li class="feat-yes">Select &amp; preview tide stations nationwide</li>
             <li class="feat-yes">PM5 connection up to 4 machines (workout send/receive)</li>
-            <li class="feat-yes">Crew management</li>
+            <li class="feat-yes">Crew management &amp; Ghost Race</li>
             <li class="feat-no">Manager Mode</li>
           </ul>
           <button class="plan-btn" data-plan="pro">View Plan Details</button>
@@ -323,7 +323,7 @@
             <p class="plan-tagline">For managers &amp; coaches</p>
           </div>
           <ul class="plan-features">
-            <li class="feat-yes">All Free features</li>
+            <li class="feat-yes">All Pro features</li>
             <li class="feat-yes">Manager Mode (batch send &amp; receive for up to 10 machines)</li>
             <li class="feat-yes">Real-time progress monitoring</li>
             <li class="feat-yes">Share progress data with rowers</li>
@@ -343,10 +343,10 @@
           <ul class="plan-features">
             <li class="feat-yes">All Manager features</li>
             <li class="feat-yes">Grant Manager role to 1 member</li>
-            <li class="feat-yes">Team management up to 30 members</li>
-            <li class="feat-yes">Cloud synchronization (Cloudflare D1)</li>
+            <li class="feat-yes">Team management up to 30 members (excl. owner)</li>
+            <li class="feat-yes">Cloud sync &amp; Team Web (up to 3 Web coaches)</li>
             <li class="feat-no">Grant Admin roles</li>
-            <li class="feat-no">Race View</li>
+            <li class="feat-no">Race View &amp; CSV export</li>
           </ul>
           <button class="plan-btn" data-plan="team">View Plan Details</button>
         </div>
@@ -361,9 +361,9 @@
           <ul class="plan-features">
             <li class="feat-yes">All Team features</li>
             <li class="feat-yes">Grant Manager role to up to 3 members</li>
-            <li class="feat-yes">Grant Admin role to up to 3 members</li>
-            <li class="feat-yes">Team management up to 100 members</li>
-            <li class="feat-yes">Race View unlocked</li>
+            <li class="feat-yes">Grant Admin role to up to 3 members (combinable)</li>
+            <li class="feat-yes">Team management up to 100 members &amp; 10 Web coaches</li>
+            <li class="feat-yes">Race View &amp; CSV export unlocked</li>
           </ul>
           <button class="plan-btn" data-plan="max">View Plan Details</button>
         </div>
@@ -483,14 +483,14 @@
           'ForceCurve graph display',
           'Select & preview tide stations nationwide',
           'PM5 connection up to 4 machines (workout send/receive)',
-          'Crew management'
+          'Crew management & Ghost Race'
         ]
       },
       manager: {
         name: 'RowPilot Manager', price: '¥500 / month',
         desc: 'Built for managers and coaches running erg practices. Connect up to 10 PM5 monitors via Bluetooth.',
         feats: [
-          'All Free features',
+          'All Pro features',
           'Manager Mode (batch send & receive for up to 10 machines)',
           'Real-time progress monitoring',
           'Share progress data with rowers'
@@ -502,19 +502,20 @@
         feats: [
           'All Manager features',
           'Grant Manager role to 1 member',
-          'Team management up to 30 members',
-          'Cloud synchronization (Cloudflare D1)'
+          'Team management up to 30 members (excl. owner)',
+          'Cloud synchronization (Cloudflare D1) & Team Web (up to 3 Web coaches)'
         ]
       },
       max: {
         name: 'RowPilot MAX', price: '¥3,000 / month',
-        desc: 'For clubs and mid-sized organizations. Bring live competition to erg sessions with Race View.',
+        desc: 'For clubs and mid-sized organizations. Bring live competition to erg sessions with Race View and CSV export.',
         feats: [
           'All Team features',
           'Grant Manager role to up to 3 members',
-          'Grant Admin role to up to 3 members',
-          'Team management up to 100 members',
-          'Race View unlocked'
+          'Grant Admin role to up to 3 members (combinable with Manager share)',
+          'Team management up to 100 members (excl. owner) & up to 10 Web coaches',
+          'Race View unlocked',
+          'CSV workout export (App & Team Web)'
         ]
       }
     };

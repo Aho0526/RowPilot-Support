@@ -33,7 +33,9 @@
     highlightedSessionId: null,
     overlaySelectedAthletes: [],
     currentModalWorkout: null,
-    currentModalSeriesMetric: "split_sec"
+    currentModalSeriesMetric: "split_sec",
+    hasMoreWorkouts: false,
+    isLoadingMoreWorkouts: false
   };
 
   const TA = window.TeamsAnalytics || {};
@@ -443,6 +445,7 @@
       }
       const data = await res.json();
       state.dashboard = data;
+      state.hasMoreWorkouts = Array.isArray(data.workouts) && data.workouts.length >= 1000;
       stopAppPolling();
       renderDashboard();
       showOnlyView("view-dashboard");
@@ -979,6 +982,10 @@
     clearElement(tbody);
     const list = state.filteredWorkouts;
     $("workouts-empty").hidden = list.length > 0;
+    const loadMoreWrap = $("workouts-load-more-wrap");
+    if (loadMoreWrap) {
+      loadMoreWrap.hidden = !state.hasMoreWorkouts;
+    }
 
     for (const w of list) {
       const trEl = document.createElement("tr");
@@ -2403,13 +2410,16 @@
     }
     if (targetInput) {
       if (kind === "distance_total") {
-        targetInput.placeholder = tr("assignTargetDistHint", "目標合計距離 m");
+        targetInput.placeholder = tr("assignTargetDistHint", "目標合計距離 (km)");
+        targetInput.step = "0.1";
         targetInput.required = true;
       } else if (kind === "workout_count") {
         targetInput.placeholder = tr("assignTargetCountHint", "目標回数");
+        targetInput.step = "1";
         targetInput.required = true;
       } else {
         targetInput.placeholder = tr("assignTargetPieceHint", "任意: 目標タイム秒");
+        targetInput.step = "0.1";
         targetInput.required = false;
       }
     }
@@ -2455,7 +2465,11 @@
     const pieceKey = kind === "standard_piece" ? $("assign-piece").value : null;
     const workoutMode = $("assign-mode").value;
     const rawTarget = $("assign-target-value").value.trim();
-    const targetVal = rawTarget !== "" ? Number(rawTarget) : null;
+    const parsedTarget = rawTarget !== "" ? Number(rawTarget) : null;
+    // iOSアプリと統一し、距離課題は km 入力をメートルに変換して送信する
+    const targetVal = (kind === "distance_total" && Number.isFinite(parsedTarget))
+      ? Math.round(parsedTarget * 1000)
+      : parsedTarget;
     const startDate = $("assign-start-date").value;
     const dueDate = $("assign-due-date").value;
     const description = $("assign-description").value.trim();
@@ -2758,6 +2772,9 @@
 
     $("btn-print").addEventListener("click", () => window.print());
     $("btn-export-csv").addEventListener("click", handleExportCsv);
+    if ($("btn-load-more-workouts")) {
+      $("btn-load-more-workouts").addEventListener("click", handleLoadMoreWorkouts);
+    }
 
     $("filter-q").addEventListener("input", applyFiltersAndRender);
     ["filter-athlete", "filter-type", "filter-piece", "filter-tag", "filter-reviewed", "filter-from", "filter-to"].forEach((id) => {
@@ -3107,10 +3124,37 @@
     }
   }
 
+  async function handleLoadMoreWorkouts() {
+    if (!state.dashboard || !state.slugOrId || state.isLoadingMoreWorkouts || !state.hasMoreWorkouts) return;
+    const btn = $("btn-load-more-workouts");
+    state.isLoadingMoreWorkouts = true;
+    if (btn) btn.disabled = true;
+    try {
+      const offset = (state.dashboard.workouts || []).length;
+      const res = await apiFetch(`/web/teams/${encodeURIComponent(state.slugOrId)}/workouts?limit=500&offset=${offset}`);
+      if (!res.ok) throw new Error("Failed to load more");
+      const data = await res.json();
+      const more = Array.isArray(data.workouts) ? data.workouts : (Array.isArray(data) ? data : []);
+      const existingIds = new Set((state.dashboard.workouts || []).map((w) => w.id));
+      for (const w of more) {
+        if (!existingIds.has(w.id)) {
+          state.dashboard.workouts.push(w);
+        }
+      }
+      state.hasMoreWorkouts = more.length >= 500;
+      renderDashboard();
+    } catch (err) {
+      showToast(formatUserErrorMessage(err, tr("errGeneric", "追加データの読み込みに失敗しました。")));
+    } finally {
+      state.isLoadingMoreWorkouts = false;
+      if (btn) btn.disabled = false;
+    }
+  }
+
   async function handleExportCsv() {
     if (!state.dashboard || !state.dashboard.team) return;
     if (!state.dashboard.team.has_csv_export) {
-      showToast(tr("csvMaxOnly", "CSVエクスポートは MAX プラン以上でご利用いただけます"));
+      showToast(tr("csvMaxOnly", "CSVエクスポートは MAX プラン限定機能です"));
       return;
     }
 
@@ -3121,8 +3165,17 @@
     if (f.from) qs.set("from", f.from);
     if (f.to) qs.set("to", f.to);
     if (f.athleteId) qs.set("athlete_id", f.athleteId);
-    if (f.type) qs.set("type", f.type);
-    if (f.piece) qs.set("piece", f.piece);
+    if (mode === "leaderboard") {
+      // リーダーボードタブの専用選択状態（種目・環境・並び順）を優先反映
+      const lbMode = $("lb-mode-filter") ? $("lb-mode-filter").value : "";
+      const lbSort = $("lb-sort-mode") ? $("lb-sort-mode").value : "raw";
+      if (state.selectedLbPiece) qs.set("piece", state.selectedLbPiece);
+      if (lbMode && lbMode !== "all") qs.set("type", lbMode);
+      if (lbSort) qs.set("sort", lbSort);
+    } else {
+      if (f.type) qs.set("type", f.type);
+      if (f.piece) qs.set("piece", f.piece);
+    }
     if (f.tag) qs.set("tag", f.tag);
     if (f.reviewed && f.reviewed !== "all") qs.set("reviewed", f.reviewed);
     if (f.q) qs.set("q", f.q);

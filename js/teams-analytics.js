@@ -210,7 +210,7 @@
       if (Math.abs(dur - 3600) <= 30) return "60min";
       return null;
     };
-    if (fmt === "time") return matchTime();
+    if (fmt === "time" && isErgType(workout.type)) return matchTime();
     if (fmt === "distance") return matchDist();
     return matchDist() || matchTime();
   }
