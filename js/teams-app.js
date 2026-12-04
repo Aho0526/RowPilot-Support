@@ -35,7 +35,16 @@
     currentModalWorkout: null,
     currentModalSeriesMetric: "split_sec",
     hasMoreWorkouts: false,
-    isLoadingMoreWorkouts: false
+    isLoadingMoreWorkouts: false,
+    isLiveMapOpen: false,
+    liveSessions: [],
+    livePollTimer: null,
+    liveMapInstance: null,
+    liveTileLayers: null,
+    liveActiveLayer: "satellite",
+    liveMarkers: new Map(),
+    liveSelectedUserId: null,
+    liveHasAutoFitted: false
   };
 
   const TA = window.TeamsAnalytics || {};
@@ -67,10 +76,17 @@
   }
 
   function showOnlyView(viewId) {
-    const ids = ["view-loading", "view-not-found", "view-set-password", "view-auth", "view-dashboard"];
+    const ids = ["view-loading", "view-not-found", "view-set-password", "view-auth", "view-dashboard", "view-live-map"];
     for (const id of ids) {
-      $(id).hidden = id !== viewId;
+      const el = $(id);
+      if (el) el.hidden = id !== viewId;
     }
+    const isLiveView = viewId === "view-live-map";
+    state.isLiveMapOpen = isLiveView;
+    if (!isLiveView) {
+      stopLiveMapPolling();
+    }
+    updateLiveMonitorHeaderButton();
     const showPortalNav = viewId === "view-auth" || viewId === "view-not-found" || viewId === "view-set-password";
     document.body.classList.toggle("show-portal-nav", showPortalNav);
     if (!showPortalNav) {
@@ -450,7 +466,8 @@
       renderDashboard();
       showOnlyView("view-dashboard");
       return true;
-    } catch {
+    } catch (err) {
+      console.error("tryLoadDashboard failed:", err);
       return false;
     }
   }
@@ -657,6 +674,7 @@
     document.body.classList.add("is-authenticated");
     $("header-actions").hidden = false;
     $("viewer-pill").textContent = `${viewer.display_name} · ${roleLabel(viewer.role)}`;
+    updateLiveMonitorHeaderButton();
 
     $("dash-team-name").textContent = team.name;
     const badge = $("dash-plan-badge");
@@ -2747,7 +2765,45 @@
 
     $("btn-contact").addEventListener("click", openContactModal);
 
+    if ($("btn-live-monitor")) {
+      $("btn-live-monitor").addEventListener("click", () => {
+        if (state.isLiveMapOpen) {
+          closeLiveMapView();
+        } else {
+          openLiveMapView();
+        }
+      });
+    }
+    if ($("btn-live-back")) {
+      $("btn-live-back").addEventListener("click", closeLiveMapView);
+    }
+    if ($("btn-live-refresh")) {
+      $("btn-live-refresh").addEventListener("click", () => fetchAndRenderLiveSessions(true));
+    }
+    if ($("btn-live-fit")) {
+      $("btn-live-fit").addEventListener("click", fitLiveMapToBoats);
+    }
+    if ($("btn-live-layer-satellite")) {
+      $("btn-live-layer-satellite").addEventListener("click", () => setLiveMapLayer("satellite"));
+    }
+    if ($("btn-live-layer-standard")) {
+      $("btn-live-layer-standard").addEventListener("click", () => setLiveMapLayer("standard"));
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (!state.isLiveMapOpen) return;
+      if (document.visibilityState === "visible") {
+        startLiveMapPolling();
+      } else {
+        stopLiveMapPolling();
+      }
+    });
+
     $("btn-refresh").addEventListener("click", async () => {
+      if (state.isLiveMapOpen) {
+        await fetchAndRenderLiveSessions(true);
+        showToast("ライブ位置情報を更新しました");
+        return;
+      }
       const ok = await tryLoadDashboard();
       if (ok) {
         showToast(tr("refreshOk", "最新の記録を取得しました"));
@@ -2757,6 +2813,7 @@
     });
 
     $("btn-logout").addEventListener("click", async () => {
+      stopLiveMapPolling();
       try {
         await apiFetch("/web-auth/logout", { method: "POST" });
       } catch {
@@ -2924,6 +2981,372 @@
         if ($("contact-modal") && !$("contact-modal").hidden) closeContactModal();
       }
     });
+  }
+
+  // ── MAX Live Boat Monitor ──
+  function escapeHtmlLive(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function liveSessionVisualClass(session) {
+    if (session.connection_state === "lost") return "lost";
+    if (session.status === "paused") return "paused";
+    if (session.connection_state === "stale") return "stale";
+    return "active";
+  }
+
+  function liveSessionStatusText(session) {
+    if (session.connection_state === "lost") return "信号途絶";
+    if (session.status === "paused") return "一時停止";
+    if (session.connection_state === "stale") return "更新遅延";
+    return "航行中";
+  }
+
+  function formatLivePace(sec) {
+    if (!Number.isFinite(sec) || sec <= 0 || sec >= 3600) return "--:--";
+    const totalTenths = Math.round(sec * 10);
+    const mins = Math.floor(totalTenths / 600);
+    const secs = Math.floor((totalTenths % 600) / 10);
+    const tenths = totalTenths % 10;
+    return `${mins}:${String(secs).padStart(2, "0")}.${tenths}`;
+  }
+
+  function formatLiveElapsed(sec) {
+    if (!Number.isFinite(sec) || sec < 0) return "00:00";
+    const total = Math.floor(sec);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    if (h > 0) {
+      return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function formatLiveDistance(m) {
+    if (!Number.isFinite(m) || m < 0) return "0 m";
+    if (m >= 1000) return `${(m / 1000).toFixed(2)} km`;
+    return `${Math.round(m)} m`;
+  }
+
+  function formatLiveAge(ageSec) {
+    const s = Number.isFinite(ageSec) ? Math.max(0, Math.floor(ageSec)) : 0;
+    if (s < 5) return "たった今";
+    if (s < 60) return `${s}秒前`;
+    const mins = Math.floor(s / 60);
+    const rem = s % 60;
+    return rem > 0 ? `${mins}分${rem}秒前` : `${mins}分前`;
+  }
+
+  function updateLiveMonitorHeaderButton() {
+    const btn = $("btn-live-monitor");
+    const label = $("btn-live-monitor-label");
+    if (!btn || !label) return;
+    const canView = Boolean(state.dashboard && state.dashboard.team && state.dashboard.team.can_view_live_tracking);
+    btn.hidden = !canView;
+    btn.classList.toggle("is-active-view", state.isLiveMapOpen);
+    label.textContent = state.isLiveMapOpen ? "ダッシュボードに戻る" : "チーム内の艇を監視する";
+  }
+
+  function ensureLiveMapInitialized() {
+    if (state.liveMapInstance) return true;
+    const container = $("live-leaflet-map");
+    if (!container) return false;
+    if (typeof window.L === "undefined") {
+      const errEl = $("live-map-error");
+      if (errEl) {
+        errEl.textContent = "地図ライブラリの読み込みに失敗しました。ページを再読み込みしてください。";
+        errEl.hidden = false;
+      }
+      return false;
+    }
+
+    const map = window.L.map(container, {
+      center: [35.6812, 139.7671],
+      zoom: 13,
+      zoomControl: true
+    });
+
+    const satelliteLayer = window.L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxZoom: 19,
+        attribution: "Tiles &copy; Esri"
+      }
+    );
+
+    const standardLayer = window.L.tileLayer(
+      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      }
+    );
+
+    state.liveTileLayers = { satellite: satelliteLayer, standard: standardLayer };
+    state.liveMapInstance = map;
+    setLiveMapLayer(state.liveActiveLayer || "satellite");
+    return true;
+  }
+
+  function setLiveMapLayer(layerName) {
+    state.liveActiveLayer = layerName === "standard" ? "standard" : "satellite";
+    const satBtn = $("btn-live-layer-satellite");
+    const stdBtn = $("btn-live-layer-standard");
+    if (satBtn) satBtn.classList.toggle("active", state.liveActiveLayer === "satellite");
+    if (stdBtn) stdBtn.classList.toggle("active", state.liveActiveLayer === "standard");
+
+    if (!state.liveMapInstance || !state.liveTileLayers) return;
+    const { satellite, standard } = state.liveTileLayers;
+    if (state.liveActiveLayer === "satellite") {
+      if (state.liveMapInstance.hasLayer(standard)) state.liveMapInstance.removeLayer(standard);
+      if (!state.liveMapInstance.hasLayer(satellite)) satellite.addTo(state.liveMapInstance);
+    } else {
+      if (state.liveMapInstance.hasLayer(satellite)) state.liveMapInstance.removeLayer(satellite);
+      if (!state.liveMapInstance.hasLayer(standard)) standard.addTo(state.liveMapInstance);
+    }
+  }
+
+  function openLiveMapView() {
+    if (!state.dashboard || !state.dashboard.team || !state.dashboard.team.can_view_live_tracking) {
+      showToast("ライブ位置監視は MAX プランで閲覧権限があるメンバーのみ利用できます");
+      return;
+    }
+    const team = state.dashboard.team;
+    const titleEl = $("live-map-team-name");
+    if (titleEl) {
+      titleEl.textContent = `${team.name} — ライブ位置監視`;
+    }
+    state.liveHasAutoFitted = false;
+    state.liveSelectedUserId = null;
+    showOnlyView("view-live-map");
+
+    if (ensureLiveMapInitialized()) {
+      setTimeout(() => {
+        if (state.liveMapInstance) {
+          state.liveMapInstance.invalidateSize();
+        }
+      }, 60);
+    }
+    startLiveMapPolling();
+  }
+
+  function closeLiveMapView() {
+    stopLiveMapPolling();
+    showOnlyView("view-dashboard");
+  }
+
+  function startLiveMapPolling() {
+    stopLiveMapPolling();
+    fetchAndRenderLiveSessions(false);
+    state.livePollTimer = setInterval(() => {
+      if (!state.isLiveMapOpen || document.visibilityState !== "visible") return;
+      fetchAndRenderLiveSessions(false);
+    }, 5000);
+  }
+
+  function stopLiveMapPolling() {
+    if (state.livePollTimer) {
+      clearInterval(state.livePollTimer);
+      state.livePollTimer = null;
+    }
+  }
+
+  async function fetchAndRenderLiveSessions(manual) {
+    if (!state.dashboard || !state.dashboard.team) return;
+    const teamKey = state.slugOrId || state.dashboard.team.slug || state.dashboard.team.id;
+    const errEl = $("live-map-error");
+    const statusEl = $("live-map-status-text");
+
+    try {
+      const res = await apiFetch(`/web/teams/${encodeURIComponent(teamKey)}/live-sessions`);
+      if (res.status === 401) {
+        stopLiveMapPolling();
+        clearFallbackToken();
+        enterAuthView();
+        return;
+      }
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        const msg = (body && body.error) || "ライブ位置情報の取得に失敗しました。";
+        if (errEl) {
+          errEl.textContent = msg;
+          errEl.hidden = false;
+        }
+        return;
+      }
+      const data = await res.json();
+      if (errEl) errEl.hidden = true;
+      renderLiveSessions(data);
+      if (statusEl) {
+        const nowStr = new Date().toLocaleTimeString("ja-JP", { hour12: false });
+        const count = Array.isArray(data.sessions) ? data.sessions.length : 0;
+        statusEl.textContent = count > 0
+          ? `${count} 艇を監視中 ・ 最終更新 ${nowStr}（5秒ごとに自動更新）`
+          : `現在航行中の艇なし ・ 最終確認 ${nowStr}（5秒ごとに自動更新）`;
+      }
+    } catch (err) {
+      if (errEl) {
+        errEl.textContent = formatUserErrorMessage(err, "ライブ位置情報を取得できませんでした。");
+        errEl.hidden = false;
+      }
+      if (manual) {
+        showToast("ライブ位置情報を更新できませんでした");
+      }
+    }
+  }
+
+  function buildLiveMarkerIcon(session) {
+    const cls = liveSessionVisualClass(session);
+    const spmText = Number.isFinite(session.spm) ? `${session.spm}` : "0";
+    const safeName = escapeHtmlLive(session.display_name || "メンバー");
+    const arrowHtml = Number.isFinite(session.course) && session.course >= 0
+      ? `<span class="live-marker-arrow" style="transform:rotate(${Math.round(session.course)}deg)"></span>`
+      : "";
+    return window.L.divIcon({
+      className: "live-marker-wrapper",
+      html: `<div class="live-marker-pin ${cls}">
+        <div class="live-marker-label">${safeName} · ${spmText}</div>
+        <div class="live-marker-dot">${arrowHtml}</div>
+      </div>`,
+      iconSize: [0, 0],
+      iconAnchor: [0, 0]
+    });
+  }
+
+  function renderLiveSessions(data) {
+    const sessions = Array.isArray(data && data.sessions) ? data.sessions : [];
+    state.liveSessions = sessions;
+
+    const emptyOverlay = $("live-empty-overlay");
+    const countPill = $("live-boat-count");
+    const listEl = $("live-boat-list");
+
+    if (countPill) countPill.textContent = `${sessions.length} 艇`;
+    if (emptyOverlay) emptyOverlay.hidden = sessions.length > 0;
+
+    if (state.liveSelectedUserId && !sessions.some((s) => s.user_id === state.liveSelectedUserId)) {
+      state.liveSelectedUserId = null;
+    }
+
+    // マップマーカー同期
+    if (state.liveMapInstance && typeof window.L !== "undefined") {
+      const activeIds = new Set(sessions.map((s) => s.user_id));
+      for (const [uid, marker] of state.liveMarkers.entries()) {
+        if (!activeIds.has(uid)) {
+          state.liveMapInstance.removeLayer(marker);
+          state.liveMarkers.delete(uid);
+        }
+      }
+
+      for (const s of sessions) {
+        const latLng = [s.latitude, s.longitude];
+        const icon = buildLiveMarkerIcon(s);
+        let marker = state.liveMarkers.get(s.user_id);
+        if (marker) {
+          marker.setLatLng(latLng);
+          marker.setIcon(icon);
+        } else {
+          marker = window.L.marker(latLng, { icon }).addTo(state.liveMapInstance);
+          marker.on("click", () => {
+            state.liveSelectedUserId = s.user_id;
+            focusLiveBoat(s);
+            renderLiveBoatSidebar(state.liveSessions);
+          });
+          state.liveMarkers.set(s.user_id, marker);
+        }
+      }
+
+      if (!state.liveHasAutoFitted && sessions.length > 0) {
+        state.liveHasAutoFitted = true;
+        fitLiveMapToBoats();
+      }
+    }
+
+    if (listEl) {
+      renderLiveBoatSidebar(sessions);
+    }
+  }
+
+  function renderLiveBoatSidebar(sessions) {
+    const listEl = $("live-boat-list");
+    if (!listEl) return;
+    clearElement(listEl);
+
+    if (!sessions.length) {
+      listEl.appendChild(
+        createEl("div", "live-boat-empty-side", "現在、チーム内の艇は出ていないようです。")
+      );
+      return;
+    }
+
+    for (const s of sessions) {
+      const card = createEl("button", `live-boat-card${state.liveSelectedUserId === s.user_id ? " selected" : ""}`);
+      card.type = "button";
+      card.addEventListener("click", () => {
+        state.liveSelectedUserId = s.user_id;
+        focusLiveBoat(s);
+        renderLiveBoatSidebar(state.liveSessions);
+      });
+
+      const head = createEl("div", "live-boat-card-head");
+      const nameWrap = createEl("div", "live-boat-name");
+      nameWrap.appendChild(createEl("span", `live-status-dot ${liveSessionVisualClass(s)}`));
+      nameWrap.appendChild(document.createTextNode(s.display_name || "メンバー"));
+      head.appendChild(nameWrap);
+      head.appendChild(createEl("span", "live-boat-age", `${liveSessionStatusText(s)} · ${formatLiveAge(s.age_sec)}`));
+      card.appendChild(head);
+
+      const metrics = createEl("div", "live-boat-metrics");
+      const addMetric = (label, val) => {
+        const box = createEl("div", "live-metric-box");
+        box.appendChild(createEl("span", "live-metric-label", label));
+        box.appendChild(createEl("span", "live-metric-val", val));
+        metrics.appendChild(box);
+      };
+      addMetric("SPM", Number.isFinite(s.spm) ? `${s.spm}` : "0");
+      addMetric("ペース", formatLivePace(s.pace_500m_sec));
+      addMetric("速度", Number.isFinite(s.speed_kmh) ? `${s.speed_kmh.toFixed(1)} km/h` : "--");
+      addMetric("距離", formatLiveDistance(s.distance_m));
+      addMetric("経過", formatLiveElapsed(s.elapsed_sec));
+      addMetric("心拍", Number.isFinite(s.heart_rate) ? `${s.heart_rate} bpm` : "--");
+      card.appendChild(metrics);
+
+      const subRow = createEl("div", "live-boat-subrow");
+      if (Number.isFinite(s.battery_level)) {
+        subRow.appendChild(createEl("span", "", `バッテリー ${Math.round(s.battery_level * 100)}%`));
+      }
+      if (Number.isFinite(s.horizontal_accuracy)) {
+        subRow.appendChild(createEl("span", "", `GPS ±${Math.round(s.horizontal_accuracy)}m`));
+      }
+      if (subRow.childNodes.length > 0) {
+        card.appendChild(subRow);
+      }
+
+      listEl.appendChild(card);
+    }
+  }
+
+  function focusLiveBoat(session) {
+    if (!state.liveMapInstance || !session) return;
+    state.liveMapInstance.setView([session.latitude, session.longitude], Math.max(state.liveMapInstance.getZoom(), 16), {
+      animate: true
+    });
+  }
+
+  function fitLiveMapToBoats() {
+    if (!state.liveMapInstance || !state.liveSessions.length) return;
+    if (state.liveSessions.length === 1) {
+      focusLiveBoat(state.liveSessions[0]);
+      return;
+    }
+    const bounds = window.L.latLngBounds(state.liveSessions.map((s) => [s.latitude, s.longitude]));
+    state.liveMapInstance.fitBounds(bounds, { padding: [48, 48], maxZoom: 16 });
   }
 
   function renderTeamSelection(teams) {

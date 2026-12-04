@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://rowpilot-api.rowpilot-jp.workers.dev https://api.rowpilot.jp http://localhost:8787 http://127.0.0.1:8787;">
+    content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com https://cdn.jsdelivr.net 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self' https://rowpilot-api.rowpilot-jp.workers.dev https://api.rowpilot.jp http://localhost:8787 http://127.0.0.1:8787;">
   <title>Team Web — RowPilot</title>
   <link rel="icon" href="/pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,6 +14,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Outfit:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
     rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/teams.css">
 </head>
@@ -62,6 +63,11 @@
           </li>
         </ul>
         <div class="header-actions" id="header-actions" hidden>
+          <button type="button" class="btn-live-monitor btn-sm" id="btn-live-monitor" hidden
+            title="RowMode計測中の艇をリアルタイム監視">
+            <span class="live-monitor-dot" aria-hidden="true"></span>
+            <span id="btn-live-monitor-label">チーム内の艇を監視する</span>
+          </button>
           <span class="viewer-pill" id="viewer-pill"></span>
           <button type="button" class="btn-ghost btn-sm" id="btn-contact" title="不具合報告・機能提案・お問い合わせ">メール</button>
           <button type="button" class="btn-ghost btn-sm" id="btn-refresh" title="最新データを取得">更新</button>
@@ -695,6 +701,55 @@
         </div>
       </section>
     </section>
+
+    <!-- Live Boat Monitor View (MAX Plan) -->
+    <section id="view-live-map" class="live-map-view" hidden>
+      <div class="live-map-toolbar">
+        <div class="live-map-title-group">
+          <button type="button" class="btn-ghost btn-sm" id="btn-live-back">← ダッシュボードに戻る</button>
+          <div>
+            <div class="live-map-heading-row">
+              <h1 id="live-map-team-name">ライブ位置監視</h1>
+              <span class="plan-badge max">MAX LIVE</span>
+            </div>
+            <p class="muted live-map-meta" id="live-map-status-text">位置情報を確認しています...</p>
+          </div>
+        </div>
+        <div class="live-map-controls">
+          <div class="live-layer-toggle" role="group" aria-label="地図表示切替">
+            <button type="button" class="btn-ghost btn-sm active" id="btn-live-layer-satellite">航空写真</button>
+            <button type="button" class="btn-ghost btn-sm" id="btn-live-layer-standard">標準地図</button>
+          </div>
+          <button type="button" class="btn-ghost btn-sm" id="btn-live-fit">全艇を表示</button>
+          <button type="button" class="btn-ghost btn-sm" id="btn-live-refresh">今すぐ更新</button>
+        </div>
+      </div>
+
+      <div class="live-map-error" id="live-map-error" hidden></div>
+
+      <div class="live-map-layout">
+        <div class="live-map-stage">
+          <div id="live-leaflet-map" class="live-leaflet-map" aria-label="チームのライブ位置マップ"></div>
+          <div class="live-empty-overlay" id="live-empty-overlay" hidden>
+            <div class="live-empty-card">
+              <div class="live-empty-badge">NO ACTIVE BOATS</div>
+              <h2 id="live-empty-title">現在、チーム内の艇は出ていないようです。</h2>
+              <p class="muted" id="live-empty-desc">
+                メンバーがアプリの設定で「RowMode ライブ位置共有」をオンにして計測を開始すると、ここにリアルタイムで表示されます。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="live-boat-sidebar">
+          <div class="live-sidebar-header">
+            <span class="live-sidebar-title">航行中の艇</span>
+            <span class="live-boat-count-pill" id="live-boat-count">0 艇</span>
+          </div>
+          <div id="live-boat-list" class="live-boat-list"></div>
+        </aside>
+      </div>
+    </section>
   </main>
 
   <!-- Workout Detail Modal -->
@@ -951,6 +1006,7 @@
   <div id="toast" class="toast" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js" defer></script>
   <script src="/js/lang-dropdown.js" defer></script>
   <script src="/js/teams-i18n.js" defer></script>
   <script src="/js/teams-analytics.js" defer></script>
