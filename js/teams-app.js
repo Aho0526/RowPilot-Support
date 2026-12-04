@@ -3067,10 +3067,24 @@
     }
 
     const map = window.L.map(container, {
-      center: [35.6812, 139.7671],
-      zoom: 13,
+      center: [36.2048, 138.2529],
+      zoom: 6,
       zoomControl: true
     });
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          if (!state.liveHasAutoFitted && state.liveMapInstance && state.liveSessions.length === 0) {
+            state.liveMapInstance.setView([pos.coords.latitude, pos.coords.longitude], 14, { animate: false });
+          }
+        },
+        () => {
+          // 位置情報未許可時は広域表示のまま維持
+        },
+        { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
+      );
+    }
 
     const satelliteLayer = window.L.tileLayer(
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
