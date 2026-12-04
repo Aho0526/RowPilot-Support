@@ -44,7 +44,9 @@
     liveActiveLayer: "satellite",
     liveMarkers: new Map(),
     liveSelectedUserId: null,
-    liveHasAutoFitted: false
+    liveHasAutoFitted: false,
+    liveFastMode: false,
+    livePollIntervalMs: 5000
   };
 
   const TA = window.TeamsAnalytics || {};
@@ -2789,6 +2791,15 @@
     if ($("btn-live-layer-standard")) {
       $("btn-live-layer-standard").addEventListener("click", () => setLiveMapLayer("standard"));
     }
+    if ($("live-map-badge")) {
+      $("live-map-badge").addEventListener("click", toggleLiveFastTestMode);
+      $("live-map-badge").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleLiveFastTestMode();
+        }
+      });
+    }
     document.addEventListener("visibilitychange", () => {
       if (!state.isLiveMapOpen) return;
       if (document.visibilityState === "visible") {
@@ -3155,13 +3166,68 @@
     showOnlyView("view-dashboard");
   }
 
-  function startLiveMapPolling() {
-    stopLiveMapPolling();
-    fetchAndRenderLiveSessions(false);
+  function updateLiveFastBadgeUI() {
+    const badge = $("live-map-badge");
+    if (!badge) return;
+    badge.classList.toggle("is-fast", Boolean(state.liveFastMode));
+    badge.textContent = state.liveFastMode ? "MAX LIVE · 1s" : "MAX LIVE";
+  }
+
+  async function toggleLiveFastTestMode() {
+    if (!state.dashboard || !state.dashboard.team) return;
+    const teamKey = state.slugOrId || state.dashboard.team.slug || state.dashboard.team.id;
+    const nextEnabled = !state.liveFastMode;
+    try {
+      const res = await apiFetch(`/web/teams/${encodeURIComponent(teamKey)}/live-tracking-test-mode`, {
+        method: "PUT",
+        body: JSON.stringify({ enabled: nextEnabled })
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        showToast((body && body.error) || "更新間隔の切り替えに失敗しました");
+        return;
+      }
+      const data = await res.json();
+      applyLivePollInterval(Boolean(data.fast_mode), Number(data.poll_interval_sec) || (data.fast_mode ? 1 : 5));
+      showToast(
+        state.liveFastMode
+          ? "テストモード: 1秒更新に切り替えました（15分で自動解除）"
+          : "通常モード: 5秒更新に戻しました"
+      );
+      await fetchAndRenderLiveSessions(false);
+    } catch {
+      showToast("更新間隔の切り替えに失敗しました");
+    }
+  }
+
+  function applyLivePollInterval(fastMode, intervalSec) {
+    const clampedSec = Math.max(1, Math.min(60, Number.isFinite(intervalSec) ? intervalSec : 5));
+    const nextMs = clampedSec * 1000;
+    const changed = state.liveFastMode !== fastMode || state.livePollIntervalMs !== nextMs;
+    state.liveFastMode = fastMode;
+    state.livePollIntervalMs = nextMs;
+    updateLiveFastBadgeUI();
+    if (changed && state.isLiveMapOpen && state.livePollTimer) {
+      restartLivePollTimerOnly();
+    }
+  }
+
+  function restartLivePollTimerOnly() {
+    if (state.livePollTimer) {
+      clearInterval(state.livePollTimer);
+      state.livePollTimer = null;
+    }
     state.livePollTimer = setInterval(() => {
       if (!state.isLiveMapOpen || document.visibilityState !== "visible") return;
       fetchAndRenderLiveSessions(false);
-    }, 5000);
+    }, state.livePollIntervalMs || 5000);
+  }
+
+  function startLiveMapPolling() {
+    stopLiveMapPolling();
+    updateLiveFastBadgeUI();
+    fetchAndRenderLiveSessions(false);
+    restartLivePollTimerOnly();
   }
 
   function stopLiveMapPolling() {
@@ -3196,13 +3262,17 @@
       }
       const data = await res.json();
       if (errEl) errEl.hidden = true;
+      const isFast = Boolean(data.fast_mode);
+      const pollSec = Number(data.poll_interval_sec) || (isFast ? 1 : 5);
+      applyLivePollInterval(isFast, pollSec);
       renderLiveSessions(data);
       if (statusEl) {
         const nowStr = new Date().toLocaleTimeString("ja-JP", { hour12: false });
         const count = Array.isArray(data.sessions) ? data.sessions.length : 0;
+        const intervalNote = isFast ? `${pollSec}秒ごとに自動更新・テストモード` : `${pollSec}秒ごとに自動更新`;
         statusEl.textContent = count > 0
-          ? `${count} 艇を監視中 ・ 最終更新 ${nowStr}（5秒ごとに自動更新）`
-          : `現在航行中の艇なし ・ 最終確認 ${nowStr}（5秒ごとに自動更新）`;
+          ? `${count} 艇を監視中 ・ 最終更新 ${nowStr}（${intervalNote}）`
+          : `現在航行中の艇なし ・ 最終確認 ${nowStr}（${intervalNote}）`;
       }
     } catch (err) {
       if (errEl) {
