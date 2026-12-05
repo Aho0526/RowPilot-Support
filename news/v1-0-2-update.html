@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>v1.0.2アップデートのお知らせと初回1ヶ月無料表示に関するお詫び — RowPilot</title>
+    <title>v1.0.2アップデートのお知らせ — RowPilot</title>
     <meta name="description"
-        content="RowPilot v1.0.2アップデートのお知らせ。全プランで1ヶ月無料トライアルが適用されていなかった件のお詫びと表示修正、BLE心拍センサー直接接続、アカウント削除機能、PM5通信・チーム同期・セキュリティの改善をご案内します。">
+        content="RowPilot v1.0.2アップデートのお知らせ。水上ペース表示の精度向上に向けた任意の匿名計測ログ提供のお願い、BLE心拍センサー直接接続、アカウント削除機能、PM5通信・チーム同期・セキュリティおよび表示修正をご案内します。">
     <link rel="icon" href="../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../css/style.css">
     <style>
@@ -266,6 +266,17 @@
         .refund-detail-list li+li {
             margin-top: 0.35rem;
         }
+
+        .flow-card-highlight {
+            border: 1.5px solid rgba(255, 179, 71, 0.55);
+            background: linear-gradient(135deg, rgba(255, 179, 71, 0.08), rgba(255, 179, 71, 0.02));
+            box-shadow: 0 8px 32px rgba(255, 179, 71, 0.08);
+        }
+
+        .flow-card-highlight h2 {
+            color: var(--gold);
+            border-bottom-color: rgba(255, 179, 71, 0.3);
+        }
     </style>
     <link rel="canonical" href="https://rowpilot.jp/news/v1-0-2-update.html">
     <link rel="alternate" hreflang="ja" href="https://rowpilot.jp/news/v1-0-2-update.html">
@@ -363,30 +374,43 @@
 
     <div class="policy-wrap" style="animation: fadeUp 0.7s both;">
         <div class="policy-hero">
-            <div class="policy-badge">Version 1.0.2 / Important Notice</div>
-            <h1>v1.0.2アップデートのお知らせと初回1ヶ月無料表示に関するお詫び</h1>
+            <div class="policy-badge">Version 1.0.2 / Release Notes</div>
+            <h1>v1.0.2アップデートのお知らせ</h1>
             <p class="policy-lead">
-                RowPilot v1.0.2
-                のアップデート内容のご案内とあわせて、すべての有料プランで初回1ヶ月無料トライアルが適用されていなかった不具合に関するお詫びおよび表示修正についてお知らせいたします。
+                RowPilot v1.0.2 における新機能・各種改善点とあわせて、水上ペース表示の精度向上に向けた任意のデータ提供ご協力のお願いをお知らせいたします。
             </p>
             <p class="policy-updated">公開日: 2026年11月21日<br>更新日: 2026年12月5日</p>
         </div>
 
         <div class="policy-content">
-            <p>日頃よりRowPilotをご利用いただきありがとうございます。このたび、最新バージョン v1.0.2
-                のご案内とともに、サブスクリプション画面の初回無料表示に関するお詫び、ならびに各種機能追加・改善点をお知らせいたします。</p>
+            <p>日頃よりRowPilotをご利用いただきありがとうございます。最新バージョン v1.0.2 で追加・改善された機能、および計測精度向上のためのご協力のお願いをご案内いたします。</p>
 
-            <div class="flow-card">
-                <h2><span>1. 初回1ヶ月無料トライアルに関するお詫びと修正</span></h2>
-                <p>これまでアプリ内のサブスクリプション画面において「初月無料」と案内しておりましたが、Pro、Manager、Team、MAX
-                    の<strong>すべての有料プランに対して1ヶ月無料トライアルの効果が適用されていなかった</strong>ことが判明いたしました。ご利用の皆様に多大なるご迷惑とご心配をおかけしましたことを、心よりお詫び申し上げます。
-                </p>
-                <p>なお、App Store Connect 上の契約履歴を確認したところ、本不具合が発生していた期間中に対象となる有料プランをご契約いただいた方はおらず、<strong>本件によって実際に影響を被ったお客様はいらっしゃらないこと</strong>を確認しております。</p>
-                <p>v1.0.2 では初回無料オファーが設定されており、かつ適用対象となるプランにのみ無料表示を行うよう修正いたしました。</p>
+            <div class="flow-card flow-card-highlight" id="filter-telemetry">
+                <h2><span>計測精度の改善へのご協力のお願い</span></h2>
+                <div class="policy-callout policy-callout-gold" style="margin-bottom: 1.15rem;">
+                    <span class="policy-callout-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    </span>
+                    <span>ご提供は完全に任意（初期設定はオフ）です。GPS 座標（緯度・経度）や計測日時などの個人を特定できる情報は一切送信されません。</span>
+                </div>
+                <p>水上 RowMode におけるペース表示の精度向上とシミュレーション検証のため、任意の匿名計測ログ提供機能を追加しました。初期状態はオフになっており、RowMode を開いた際の案内または設定画面の「計測精度の改善に協力」からいつでも切り替えられます。</p>
+                <p><strong>送信されるデータ：</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>GPS の速度・速度精度・位置精度・進行方向・前回地点からの移動距離と経過時間</li>
+                    <li>10Hz の鉛直軸回転速度（ヨー角速度）および画面に表示した速度・旋回判定</li>
+                    <li>端末モデル名・OS バージョン・アプリバージョン・セッションの長さ（開始からの相対秒）</li>
+                </ul>
+                <p><strong>送信されないデータ：</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>緯度・経度（GPS 座標）および航跡マップ</li>
+                    <li>計測した日時（絶対時刻）</li>
+                    <li>お名前・チーム情報・アカウント ID・心拍数・ワークアウトのメモ</li>
+                </ul>
+                <p>送信は初期状態で Wi-Fi 接続時のみに制限され、端末ごとにランダム生成された匿名 ID で管理されます。データは RowPilot の Cloudflare R2 ストレージに保管され、最大 2 年間で自動削除されます。また、設定画面からいつでもオフにでき、送信済みデータの削除もアプリ内から依頼できます。</p>
             </div>
 
             <div class="flow-card">
-                <h2><span>2. 新たに追加された機能</span><button type="button" class="toggle-all-btn" data-expand="すべて開く"
+                <h2><span>1. 新たに追加された機能</span><button type="button" class="toggle-all-btn" data-expand="すべて開く"
                         data-collapse="すべて閉じる">すべて開く</button></h2>
                 <p>心拍センサーの直接連携と計測データの可視化、アカウント削除機能を追加しました。</p>
 
@@ -417,7 +441,7 @@
             </div>
 
             <div class="flow-card">
-                <h2><span>3. 変更・改善された点</span><button type="button" class="toggle-all-btn" data-expand="すべて開く"
+                <h2><span>2. 変更・改善された点</span><button type="button" class="toggle-all-btn" data-expand="すべて開く"
                         data-collapse="すべて閉じる">すべて開く</button></h2>
                 <p>PM5 通信や仕様準拠の入力制御、チーム記録の読み込み、認証・セキュリティと各モードの安定性を強化しました。</p>
 
@@ -473,24 +497,14 @@
                 </div>
             </div>
 
-            <div class="flow-card" id="filter-telemetry">
-                <h2><span>4. 計測精度の改善へのご協力のお願い</span></h2>
-                <p>水上 RowMode におけるペース表示の精度向上とシミュレーション検証のため、任意の匿名計測ログ提供機能を追加しました。初期状態はオフになっており、RowMode を開いた際の案内または設定画面の「計測精度の改善に協力」からいつでも切り替えられます。</p>
-                <p><strong>送信されるデータ：</strong></p>
-                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
-                    <li>GPS の速度・速度精度・位置精度・進行方向・前回地点からの移動距離と経過時間</li>
-                    <li>10Hz の鉛直軸回転速度（ヨー角速度）および画面に表示した速度・旋回判定</li>
-                    <li>端末モデル名・OS バージョン・アプリバージョン・セッションの長さ（開始からの相対秒）</li>
-                </ul>
-                <p><strong>送信されないデータ：</strong></p>
-                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
-                    <li>緯度・経度（GPS 座標）および航跡マップ</li>
-                    <li>計測した日時（絶対時刻）</li>
-                    <li>お名前・チーム情報・アカウント ID・心拍数・ワークアウトのメモ</li>
-                </ul>
-                <p>送信は初期状態で Wi-Fi 接続時のみに制限され、端末ごとにランダム生成された匿名 ID で管理されます。データは RowPilot の Cloudflare R2 ストレージに保管され、最大 2 年間で自動削除されます。また、設定画面からいつでもオフにでき、送信済みデータの削除もアプリ内から依頼できます。</p>
+            <div class="flow-card">
+                <h2><span>3. サブスクリプション画面の無料表示修正について（影響対象者なし）</span></h2>
+                <p>これまでアプリ内のサブスクリプション画面にて「初月無料」と表示される一方で、実際には有料プラン（Pro、Manager、Team、MAX）の無料トライアルが設定・適用されていない状態となっていました。</p>
+                <p>なお、App Store Connect 上の履歴を確認したところ、<strong>該当期間中に有料プランをご契約された方は0名であり、本件によって金銭的・契約上の影響を受けたお客様はいらっしゃいません</strong>。v1.0.2 では StoreKit 2 の適用状況に応じて正しく表記されるよう修正いたしました。</p>
             </div>
 
+
+            
             <h2 style="margin-top: 3rem;">お問い合わせ</h2>
             <p>本アップデートに関するご質問やご要望はサポート窓口 <a href="mailto:rowpilot.jp@gmail.com"
                     style="color: #7dd3fc; text-decoration: underline;">rowpilot.jp@gmail.com</a> までお気軽にお問い合わせください。</p>

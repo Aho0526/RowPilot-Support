@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>v1.0.2 更新公告及全方案首月免费未生效致歉 — RowPilot</title>
+    <title>v1.0.2 更新公告 — RowPilot</title>
     <meta name="description"
-        content="RowPilot v1.0.2 更新公告：就全付费方案未能生效首月免费试用致歉并修正显示逻辑，同时新增 BLE 心率传感器直连、应用内注销账号及多项 PM5 与安全优化。">
+        content="RowPilot v1.0.2 更新公告：邀请自愿提供匿名测量日志以提升配速精度、新增 BLE 心率传感器直连、应用内注销账号，以及 PM5 通信、团队同步、安全与订阅文案优化。">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
     <style>
@@ -266,6 +266,17 @@
         .refund-detail-list li + li {
             margin-top: 0.35rem;
         }
+
+        .flow-card-highlight {
+            border: 1.5px solid rgba(255, 179, 71, 0.55);
+            background: linear-gradient(135deg, rgba(255, 179, 71, 0.08), rgba(255, 179, 71, 0.02));
+            box-shadow: 0 8px 32px rgba(255, 179, 71, 0.08);
+        }
+
+        .flow-card-highlight h2 {
+            color: var(--gold);
+            border-bottom-color: rgba(255, 179, 71, 0.3);
+        }
     </style>
   <link rel="canonical" href="https://rowpilot.jp/zh/news/v1-0-2-update.html">
   <link rel="alternate" hreflang="ja" href="https://rowpilot.jp/news/v1-0-2-update.html">
@@ -333,26 +344,43 @@
 
     <div class="policy-wrap" style="animation: fadeUp 0.7s both;">
         <div class="policy-hero">
-            <div class="policy-badge">Version 1.0.2 / 重要公告</div>
-            <h1>v1.0.2 更新公告及全方案首月免费未生效致歉</h1>
+            <div class="policy-badge">Version 1.0.2 / Release Notes</div>
+            <h1>v1.0.2 更新公告</h1>
             <p class="policy-lead">
-                在介绍 RowPilot v1.0.2 新增功能与改进的同时，我们就此前所有付费方案均未能生效首月免费试用的问题诚挚致歉，并说明本次版本的修复内容。
+                为您介绍 RowPilot v1.0.2 的新增功能与优化内容，并诚邀您自愿协助我们提升水上配速显示精度。
             </p>
             <p class="policy-updated">发布日期：2026年11月21日<br>更新日期：2026年12月5日</p>
         </div>
 
         <div class="policy-content">
-            <p>感谢您一直以来的支持与使用。现将本次首月免费试用异常的致歉与修复说明，以及 v1.0.2 的新增功能和改进内容公告如下。</p>
+            <p>感谢您一直以来的支持与使用。现将本次自愿提供匿名测量日志的说明，以及 v1.0.2 的新增功能与优化内容公告如下。</p>
 
-            <div class="flow-card">
-                <h2><span>1. 关于首月免费试用未生效的致歉与修复</span></h2>
-                <p>此前应用内订阅页面虽展示有“首月免费”“首次订阅免费1个月”等提示，但经核查确认，<strong>Pro、Manager、Team 与 MAX 的所有付费方案均未实际生效1个月免费试用</strong>。由此给各位用户带来的困扰与不便，我们深表歉意。</p>
-                <p>经核查 App Store Connect 的订阅记录，在此问题发生期间没有任何用户订阅受影响的付费方案，因此确认<strong>没有任何用户实际受到本问题的影响</strong>。</p>
-                <p>在 v1.0.2 中，已改为通过 StoreKit 2 动态检查首月免费优惠的适用资格，仅在确实配置并符合免费试用条件的方案上显示相应提示。</p>
+            <div class="flow-card flow-card-highlight" id="filter-telemetry">
+                <h2><span>协助提升测量精度的说明</span></h2>
+                <div class="policy-callout policy-callout-gold" style="margin-bottom: 1.15rem;">
+                    <span class="policy-callout-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    </span>
+                    <span>参与完全自愿（默认关闭）。系统绝不会发送经纬度（GPS 坐标）或测量日期时间等任何可识别个人身份的信息。</span>
+                </div>
+                <p>为提升水上 RowMode 的配速显示精度并验证仿真模型，我们新增了可选的匿名测量日志提供功能。默认处于关闭状态，您可在首次打开 RowMode 的提示中或设置页面随时切换。</p>
+                <p><strong>发送的数据：</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>GPS 速度、速度精度、水平精度、航向以及距上一点的移动距离和经过时间</li>
+                    <li>10Hz 垂直轴旋转角速度、显示速度及转向判定状态</li>
+                    <li>设备型号、系统版本、应用版本以及会话时长（自开始起的相对秒数）</li>
+                </ul>
+                <p><strong>绝不发送的数据：</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>纬度、经度（GPS 坐标）及航迹地图</li>
+                    <li>测量日期与时间（绝对时间戳）</li>
+                    <li>姓名、团队信息、账户 ID、心率或训练备注</li>
+                </ul>
+                <p>默认仅在连接 Wi-Fi 时上传，并使用每台设备随机生成的匿名 ID 管理，绝不关联账户。数据保存在 RowPilot 的 Cloudflare R2 存储中，最长 2 年后自动删除。您随时可在设置中关闭或申请删除已发送数据。</p>
             </div>
 
             <div class="flow-card">
-                <h2><span>2. 新增功能</span><button type="button" class="toggle-all-btn" data-expand="全部展开"
+                <h2><span>1. 新增功能</span><button type="button" class="toggle-all-btn" data-expand="全部展开"
                         data-collapse="全部收起">全部展开</button></h2>
                 <p>新增 BLE 心率传感器直接配对、心率与卡路里记录图表展示以及应用内服务器账号删除功能。</p>
 
@@ -381,7 +409,7 @@
             </div>
 
             <div class="flow-card">
-                <h2><span>3. 变更与改进</span><button type="button" class="toggle-all-btn" data-expand="全部展开"
+                <h2><span>2. 变更与改进</span><button type="button" class="toggle-all-btn" data-expand="全部展开"
                         data-collapse="全部收起">全部展开</button></h2>
                 <p>进一步强化 PM5 通信稳定性、规格校验、团队分页加载、数据一致性与安全防护。</p>
 
@@ -430,24 +458,14 @@
                 </div>
             </div>
 
-            <div class="flow-card" id="filter-telemetry">
-                <h2><span>4. 协助提升测量精度的说明</span></h2>
-                <p>为提升水上 RowMode 的配速显示精度并验证仿真模型，我们新增了可选的匿名测量日志提供功能。默认处于关闭状态，您可在首次打开 RowMode 的提示中或设置页面随时切换。</p>
-                <p><strong>发送的数据：</strong></p>
-                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
-                    <li>GPS 速度、速度精度、水平精度、航向以及距上一点的移动距离和经过时间</li>
-                    <li>10Hz 垂直轴旋转角速度、显示速度及转向判定状态</li>
-                    <li>设备型号、系统版本、应用版本以及会话时长（自开始起的相对秒数）</li>
-                </ul>
-                <p><strong>绝不发送的数据：</strong></p>
-                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
-                    <li>纬度、经度（GPS 坐标）及航迹地图</li>
-                    <li>测量日期与时间（绝对时间戳）</li>
-                    <li>姓名、团队信息、账户 ID、心率或训练备注</li>
-                </ul>
-                <p>默认仅在连接 Wi-Fi 时上传，并使用每台设备随机生成的匿名 ID 管理，绝不关联账户。数据保存在 RowPilot 的 Cloudflare R2 存储中，最长 2 年后自动删除。您随时可在设置中关闭或申请删除已发送数据。</p>
+            <div class="flow-card">
+                <h2><span>3. 订阅页面免费提示显示修正（无实际受影响用户）</span></h2>
+                <p>此前应用内订阅页面曾展示“首月免费”提示，但 Pro、Manager、Team 与 MAX 等付费方案实际上并未配置生效的首月免费试用优惠。</p>
+                <p>经核查 App Store Connect 订阅记录，<strong>在此期间订阅相关付费方案的用户数为 0 名，没有任何用户受到实际费用或合约影响</strong>。在 v1.0.2 中，应用已改为根据 StoreKit 2 的实际可用资格正确展示提示。</p>
             </div>
 
+
+            
             <h2 style="margin-top: 3rem;">联系我们</h2>
             <p>如对本次更新有任何疑问与建议，欢迎随时致信客服邮箱 <a href="mailto:rowpilot.jp@gmail.com" style="color: #7dd3fc; text-decoration: underline;">rowpilot.jp@gmail.com</a>。</p>
         </div>

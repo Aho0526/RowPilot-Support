@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Aggiornamento v1.0.2 e scuse per il mese gratuito iniziale — RowPilot</title>
+    <title>Aggiornamento v1.0.2 — RowPilot</title>
     <meta name="description"
-        content="Avviso RowPilot v1.0.2: scuse e correzione relativa alla prova gratuita iniziale, connessione diretta sensori cardio BLE, eliminazione account e miglioramenti PM5, team e sicurezza.">
+        content="Note di rilascio RowPilot v1.0.2: condivisione anonima facoltativa per migliorare l'accuratezza del passo, sensori cardio BLE diretti, eliminazione account e miglioramenti PM5, team, sicurezza e interfaccia.">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
     <style>
@@ -266,6 +266,17 @@
         .refund-detail-list li + li {
             margin-top: 0.35rem;
         }
+
+        .flow-card-highlight {
+            border: 1.5px solid rgba(255, 179, 71, 0.55);
+            background: linear-gradient(135deg, rgba(255, 179, 71, 0.08), rgba(255, 179, 71, 0.02));
+            box-shadow: 0 8px 32px rgba(255, 179, 71, 0.08);
+        }
+
+        .flow-card-highlight h2 {
+            color: var(--gold);
+            border-bottom-color: rgba(255, 179, 71, 0.3);
+        }
     </style>
   <link rel="canonical" href="https://rowpilot.jp/it/news/v1-0-2-update.html">
   <link rel="alternate" hreflang="ja" href="https://rowpilot.jp/news/v1-0-2-update.html">
@@ -333,26 +344,43 @@
 
     <div class="policy-wrap" style="animation: fadeUp 0.7s both;">
         <div class="policy-hero">
-            <div class="policy-badge">Versione 1.0.2 / Avviso importante</div>
-            <h1>Aggiornamento v1.0.2 e scuse per il mese gratuito</h1>
+            <div class="policy-badge">Versione 1.0.2 / Note di rilascio</div>
+            <h1>Aggiornamento v1.0.2</h1>
             <p class="policy-lead">
-                Insieme alle novità di RowPilot v1.0.2, ci scusiamo sentitamente perché il mese di prova gratuita non è stato applicato ad alcun piano a pagamento e illustriamo la correzione introdotta.
+                Ecco le novità e i miglioramenti di RowPilot v1.0.2, insieme a un invito facoltativo a collaborare per rendere più preciso il passo in acqua.
             </p>
             <p class="policy-updated">Pubblicato: 21 novembre 2026<br>Aggiornato: 5 dicembre 2026</p>
         </div>
 
         <div class="policy-content">
-            <p>Grazie per aver scelto RowPilot. Con questo avviso condividiamo le nostre scuse e la correzione relativa alla prova gratuita, oltre alle nuove funzioni e ai miglioramenti introdotti con la versione v1.0.2.</p>
+            <p>Grazie per aver scelto RowPilot. Di seguito trovi la richiesta di collaborazione anonima facoltativa e le novità e migliorie introdotte nella versione v1.0.2.</p>
 
-            <div class="flow-card">
-                <h2><span>1. Scuse e correzione per la prova gratuita di 1 mese</span></h2>
-                <p>Sebbene la schermata abbonamenti in-app mostrasse le diciture «Primo mese gratis» e «1 mese di prova gratuita», abbiamo riscontrato che <strong>la prova gratuita di 1 mese non ha avuto effetto su nessuno dei piani a pagamento: Pro, Manager, Team e MAX</strong>. Ci scusiamo profondamente per il disagio e l'inconveniente arrecato.</p>
-                <p>In seguito alla verifica dei registri di abbonamento su App Store Connect, abbiamo confermato che nel periodo interessato non è stata sottoscritta alcuna opzione a pagamento coinvolta e che pertanto <strong>nessun utente ha subito conseguenze da questo problema</strong>.</p>
-                <p>Nella versione v1.0.2 l'app verifica dinamicamente tramite StoreKit 2 l'idoneità alle offerte introduttive, mostrando l'indicazione gratuita solo quando un'offerta è configurata ed effettivamente applicabile.</p>
+            <div class="flow-card flow-card-highlight" id="filter-telemetry">
+                <h2><span>Aiutaci a migliorare la precisione della misurazione</span></h2>
+                <div class="policy-callout policy-callout-gold" style="margin-bottom: 1.15rem;">
+                    <span class="policy-callout-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    </span>
+                    <span>La partecipazione è del tutto facoltativa (disattivata per impostazione predefinita). Coordinate GPS e date/ore non vengono mai inviate.</span>
+                </div>
+                <p>Per migliorare l'accuratezza del passo in RowMode in acqua e validare le simulazioni, abbiamo aggiunto l'invio facoltativo e anonimo dei log di misurazione. È disattivato per impostazione predefinita e modificabile dall'avviso in RowMode o dalle Impostazioni.</p>
+                <p><strong>Dati inviati:</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>Velocità GPS, accuratezza di velocità e orizzontale, rotta, distanza e tempo dal punto precedente</li>
+                    <li>Velocità di rotazione verticale a 10 Hz, velocità mostrata e stato di virata</li>
+                    <li>Modello del dispositivo, versione OS, versione app e durata della sessione (secondi relativi)</li>
+                </ul>
+                <p><strong>Dati mai inviati:</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>Latitudine e longitudine (coordinate GPS) o tracciati</li>
+                    <li>Data e ora della misurazione</li>
+                    <li>Nome, info del team, ID account, frequenza cardiaca o note</li>
+                </ul>
+                <p>L'invio avviene per impostazione predefinita solo su Wi-Fi tramite un ID anonimo casuale non collegato all'account. I dati sono salvati su Cloudflare R2 per un massimo di 2 anni e possono essere disattivati o eliminati in qualsiasi momento dalle Impostazioni.</p>
             </div>
 
             <div class="flow-card">
-                <h2><span>2. Nuove funzionalità aggiunte</span><button type="button" class="toggle-all-btn" data-expand="Espandi tutto"
+                <h2><span>1. Nuove funzionalità aggiunte</span><button type="button" class="toggle-all-btn" data-expand="Espandi tutto"
                         data-collapse="Comprimi tutto">Espandi tutto</button></h2>
                 <p>Connessione diretta a sensori cardio BLE, salvataggio e grafici per frequenza cardiaca e calorie, ed eliminazione account server in-app.</p>
 
@@ -381,7 +409,7 @@
             </div>
 
             <div class="flow-card">
-                <h2><span>3. Modifiche e miglioramenti</span><button type="button" class="toggle-all-btn" data-expand="Espandi tutto"
+                <h2><span>2. Modifiche e miglioramenti</span><button type="button" class="toggle-all-btn" data-expand="Espandi tutto"
                         data-collapse="Comprimi tutto">Espandi tutto</button></h2>
                 <p>Comunicazione PM5 più stabile, limiti conformi alle specifiche, paginazione team, integrità dei dati e maggiore sicurezza.</p>
 
@@ -430,24 +458,14 @@
                 </div>
             </div>
 
-            <div class="flow-card" id="filter-telemetry">
-                <h2><span>4. Aiutaci a migliorare la precisione della misurazione</span></h2>
-                <p>Per migliorare l'accuratezza del passo in RowMode in acqua e validare le simulazioni, abbiamo aggiunto l'invio facoltativo e anonimo dei log di misurazione. È disattivato per impostazione predefinita e modificabile dall'avviso in RowMode o dalle Impostazioni.</p>
-                <p><strong>Dati inviati:</strong></p>
-                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
-                    <li>Velocità GPS, accuratezza di velocità e orizzontale, rotta, distanza e tempo dal punto precedente</li>
-                    <li>Velocità di rotazione verticale a 10 Hz, velocità mostrata e stato di virata</li>
-                    <li>Modello del dispositivo, versione OS, versione app e durata della sessione (secondi relativi)</li>
-                </ul>
-                <p><strong>Dati mai inviati:</strong></p>
-                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
-                    <li>Latitudine e longitudine (coordinate GPS) o tracciati</li>
-                    <li>Data e ora della misurazione</li>
-                    <li>Nome, info del team, ID account, frequenza cardiaca o note</li>
-                </ul>
-                <p>L'invio avviene per impostazione predefinita solo su Wi-Fi tramite un ID anonimo casuale non collegato all'account. I dati sono salvati su Cloudflare R2 per un massimo di 2 anni e possono essere disattivati o eliminati in qualsiasi momento dalle Impostazioni.</p>
+            <div class="flow-card">
+                <h2><span>3. Correzione testi nella schermata abbonamenti (Nessun utente coinvolto)</span></h2>
+                <p>In precedenza, la schermata degli abbonamenti mostrava diciture relative al mese gratuito nonostante sui piani a pagamento (Pro, Manager, Team e MAX) non fosse attiva alcuna offerta introduttiva.</p>
+                <p>Dai registri di App Store Connect risulta che <strong>0 utenti hanno sottoscritto un piano coinvolto in quel periodo, quindi nessuno ha subito conseguenze economiche o contrattuali</strong>. Con la v1.0.2 l'app verifica dinamicamente l'idoneità tramite StoreKit 2.</p>
             </div>
 
+
+            
             <h2 style="margin-top: 3rem;">Contatti</h2>
             <p>Per domande e segnalazioni su questo aggiornamento, scrivi al nostro supporto all'indirizzo <a href="mailto:rowpilot.jp@gmail.com" style="color: #7dd3fc; text-decoration: underline;">rowpilot.jp@gmail.com</a>.</p>
         </div>

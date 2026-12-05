@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Update v1.0.2 &amp; Entschuldigung zum 1-Monats-Gratiszeitraum — RowPilot</title>
+    <title>Update v1.0.2 Hinweise — RowPilot</title>
     <meta name="description"
-        content="RowPilot v1.0.2 Hinweise: Entschuldigung und Korrektur zur Anzeige des 1-Monats-Gratiszeitraums, plus direkte BLE-Herzfrequenzsensor-Kopplung, Kontolöschung in der App sowie PM5-, Team- und Sicherheitsverbesserungen.">
+        content="RowPilot v1.0.2 Hinweise: optionale anonyme Messprotokoll-Freigabe zur Verbesserung der Pace-Genauigkeit, direkte BLE-Herzfrequenzsensor-Kopplung, Kontolöschung sowie PM5-, Team-, Sicherheits- und Anzeige-Verbesserungen.">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
     <style>
@@ -266,6 +266,17 @@
         .refund-detail-list li + li {
             margin-top: 0.35rem;
         }
+
+        .flow-card-highlight {
+            border: 1.5px solid rgba(255, 179, 71, 0.55);
+            background: linear-gradient(135deg, rgba(255, 179, 71, 0.08), rgba(255, 179, 71, 0.02));
+            box-shadow: 0 8px 32px rgba(255, 179, 71, 0.08);
+        }
+
+        .flow-card-highlight h2 {
+            color: var(--gold);
+            border-bottom-color: rgba(255, 179, 71, 0.3);
+        }
     </style>
   <link rel="canonical" href="https://rowpilot.jp/de/news/v1-0-2-update.html">
   <link rel="alternate" hreflang="ja" href="https://rowpilot.jp/news/v1-0-2-update.html">
@@ -333,26 +344,43 @@
 
     <div class="policy-wrap" style="animation: fadeUp 0.7s both;">
         <div class="policy-hero">
-            <div class="policy-badge">Version 1.0.2 / Wichtiger Hinweis</div>
-            <h1>Update v1.0.2 &amp; Entschuldigung zum 1-Monats-Gratiszeitraum</h1>
+            <div class="policy-badge">Version 1.0.2 / Versionshinweise</div>
+            <h1>Hinweise zu Update v1.0.2</h1>
             <p class="policy-lead">
-                Zusammen mit den Neuerungen von RowPilot v1.0.2 entschuldigen wir uns aufrichtig dafür, dass der kostenlose 1-Monats-Testzeitraum bei keinem kostenpflichtigen Tarif wirksam war, und informieren über die entsprechende Korrektur.
+                Hier finden Sie die Neuerungen und Verbesserungen von RowPilot v1.0.2 sowie eine Bitte um optionale Mithilfe zur Verbesserung der Pace-Genauigkeit auf dem Wasser.
             </p>
             <p class="policy-updated">Veröffentlicht: 21. November 2026<br>Aktualisiert: 5. Dezember 2026</p>
         </div>
 
         <div class="policy-content">
-            <p>Vielen Dank, dass Sie RowPilot nutzen. In dieser Mitteilung informieren wir Sie über die Korrektur und Entschuldigung zum Fehler bei der Anzeige des 1-Monats-Gratiszeitraums sowie über alle neuen Funktionen und Verbesserungen in Version v1.0.2.</p>
+            <p>Vielen Dank, dass Sie RowPilot nutzen. Nachfolgend informieren wir über die optionale Datenspende zur Messgenauigkeit sowie alle neuen Funktionen und Verbesserungen in Version v1.0.2.</p>
 
-            <div class="flow-card">
-                <h2><span>1. Entschuldigung &amp; Korrektur zum 1-Monats-Gratiszeitraum</span></h2>
-                <p>Obwohl auf dem Abonnement-Bildschirm in der App mit „Erster Monat kostenlos“ und „1 Monat kostenlos testen“ geworben wurde, haben wir festgestellt, dass <strong>der 1-Monats-Gratiszeitraum bei keinem der kostenpflichtigen Tarife — Pro, Manager, Team und MAX — angewendet wurde</strong>. Wir bitten um Entschuldigung für die entstandenen Unannehmlichkeiten.</p>
-                <p>Eine Überprüfung der Abonnementdaten in App Store Connect hat ergeben, dass im betreffenden Zeitraum keine zahlungspflichtigen Abonnements abgeschlossen wurden und somit <strong>keine Nutzerinnen und Nutzer durch diesen Fehler beeinträchtigt wurden</strong>.</p>
-                <p>In Version v1.0.2 prüft die App nun dynamisch die StoreKit-2-Berechtigung für Einführungsangebote, sodass Hinweise auf einen kostenlosen Probemonat nur noch erscheinen, wenn tatsächlich ein anwendbares Gratisangebot hinterlegt ist.</p>
+            <div class="flow-card flow-card-highlight" id="filter-telemetry">
+                <h2><span>Bitte um Mithilfe zur Verbesserung der Messgenauigkeit</span></h2>
+                <div class="policy-callout policy-callout-gold" style="margin-bottom: 1.15rem;">
+                    <span class="policy-callout-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    </span>
+                    <span>Die Teilnahme ist völlig freiwillig (standardmäßig aus). GPS-Koordinaten und Zeitstempel werden zu keinem Zeitpunkt übertragen.</span>
+                </div>
+                <p>Zur Verbesserung der Pace-Anzeige im RowMode auf dem Wasser und zur Validierung unserer Simulationen haben wir eine optionale anonyme Messprotokoll-Freigabe hinzugefügt. Sie ist standardmäßig deaktiviert und kann beim Öffnen von RowMode oder in den Einstellungen geändert werden.</p>
+                <p><strong>Gesendete Daten:</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>GPS-Geschwindigkeit, Geschwindigkeits- und Positionsgenauigkeit, Kurs sowie Distanz und Zeit zum vorherigen Punkt</li>
+                    <li>10-Hz-Drehrate um die Hochachse sowie angezeigte Geschwindigkeit und Kurvenstatus</li>
+                    <li>Gerätemodell, OS-Version, App-Version und Sitzungsdauer in relativen Sekunden ab Start</li>
+                </ul>
+                <p><strong>Nicht gesendete Daten:</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>Breiten- und Längengrad (GPS-Koordinaten) sowie Routenkarten</li>
+                    <li>Datum und Uhrzeit der Messung</li>
+                    <li>Name, Team-Informationen, Konto-ID, Herzfrequenz oder Trainingsnotizen</li>
+                </ul>
+                <p>Der Upload erfolgt standardmäßig nur über WLAN unter einer zufälligen gerätebezogenen ID ohne Kontoverknüpfung. Die Speicherung erfolgt in Cloudflare R2 von RowPilot für maximal 2 Jahre. Sie können dies jederzeit in den Einstellungen deaktivieren und gesendete Daten löschen lassen.</p>
             </div>
 
             <div class="flow-card">
-                <h2><span>2. Neu hinzugefügte Funktionen</span><button type="button" class="toggle-all-btn" data-expand="Alle öffnen"
+                <h2><span>1. Neu hinzugefügte Funktionen</span><button type="button" class="toggle-all-btn" data-expand="Alle öffnen"
                         data-collapse="Alle schließen">Alle öffnen</button></h2>
                 <p>Direkte BLE-Herzfrequenzsensor-Verbindung, Speicherung und Diagramme für Herzfrequenz und Kalorien sowie Kontolöschung direkt in der App.</p>
 
@@ -381,7 +409,7 @@
             </div>
 
             <div class="flow-card">
-                <h2><span>3. Änderungen &amp; Verbesserungen</span><button type="button" class="toggle-all-btn" data-expand="Alle öffnen"
+                <h2><span>2. Änderungen &amp; Verbesserungen</span><button type="button" class="toggle-all-btn" data-expand="Alle öffnen"
                         data-collapse="Alle schließen">Alle öffnen</button></h2>
                 <p>Optimierte PM5-Kommunikation, spezifikationskonforme Eingabegrenzen, Paginierung für Team-Workouts, Datenintegrität sowie Sicherheits- und Stabilitätsverbesserungen.</p>
 
@@ -430,24 +458,14 @@
                 </div>
             </div>
 
-            <div class="flow-card" id="filter-telemetry">
-                <h2><span>4. Bitte um Mithilfe zur Verbesserung der Messgenauigkeit</span></h2>
-                <p>Zur Verbesserung der Pace-Anzeige im RowMode auf dem Wasser und zur Validierung unserer Simulationen haben wir eine optionale anonyme Messprotokoll-Freigabe hinzugefügt. Sie ist standardmäßig deaktiviert und kann beim Öffnen von RowMode oder in den Einstellungen geändert werden.</p>
-                <p><strong>Gesendete Daten:</strong></p>
-                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
-                    <li>GPS-Geschwindigkeit, Geschwindigkeits- und Positionsgenauigkeit, Kurs sowie Distanz und Zeit zum vorherigen Punkt</li>
-                    <li>10-Hz-Drehrate um die Hochachse sowie angezeigte Geschwindigkeit und Kurvenstatus</li>
-                    <li>Gerätemodell, OS-Version, App-Version und Sitzungsdauer in relativen Sekunden ab Start</li>
-                </ul>
-                <p><strong>Nicht gesendete Daten:</strong></p>
-                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
-                    <li>Breiten- und Längengrad (GPS-Koordinaten) sowie Routenkarten</li>
-                    <li>Datum und Uhrzeit der Messung</li>
-                    <li>Name, Team-Informationen, Konto-ID, Herzfrequenz oder Trainingsnotizen</li>
-                </ul>
-                <p>Der Upload erfolgt standardmäßig nur über WLAN unter einer zufälligen gerätebezogenen ID ohne Kontoverknüpfung. Die Speicherung erfolgt in Cloudflare R2 von RowPilot für maximal 2 Jahre. Sie können dies jederzeit in den Einstellungen deaktivieren und gesendete Daten löschen lassen.</p>
+            <div class="flow-card">
+                <h2><span>3. Korrektur der Abo-Anzeige (Keine Nutzer betroffen)</span></h2>
+                <p>Auf dem Abonnement-Bildschirm in der App wurden zuvor Hinweise auf einen kostenlosen Testmonat angezeigt, obwohl für die kostenpflichtigen Tarife (Pro, Manager, Team, MAX) kein Einführungsangebot aktiv war.</p>
+                <p>Laut den Aufzeichnungen in App Store Connect <strong>haben in diesem Zeitraum 0 Nutzer ein betroffenes kostenpflichtiges Abonnement abgeschlossen, sodass niemand finanziell oder vertraglich beeinträchtigt wurde</strong>. In v1.0.2 prüft die App die StoreKit-2-Berechtigung dynamisch.</p>
             </div>
 
+
+            
             <h2 style="margin-top: 3rem;">Kontakt</h2>
             <p>Bei Fragen oder Rückmeldungen zu diesem Update wenden Sie sich bitte an unseren Support unter <a href="mailto:rowpilot.jp@gmail.com" style="color: #7dd3fc; text-decoration: underline;">rowpilot.jp@gmail.com</a>.</p>
         </div>

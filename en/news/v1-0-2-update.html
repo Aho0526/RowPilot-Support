@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>v1.0.2 Update Notice &amp; Apology Regarding the 1-Month Free Trial — RowPilot</title>
+    <title>v1.0.2 Update Notice — RowPilot</title>
     <meta name="description"
-        content="RowPilot v1.0.2 announcement: apology and fix for the 1-month free trial display issue, plus direct BLE heart rate sensor pairing, in-app account deletion, and PM5/team/security improvements.">
+        content="RowPilot v1.0.2 release notes: optional anonymous measurement log sharing to improve pace accuracy, direct BLE heart rate sensor pairing, in-app account deletion, PM5/team/security improvements, and subscription label fixes.">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
     <style>
@@ -266,6 +266,17 @@
         .refund-detail-list li + li {
             margin-top: 0.35rem;
         }
+
+        .flow-card-highlight {
+            border: 1.5px solid rgba(255, 179, 71, 0.55);
+            background: linear-gradient(135deg, rgba(255, 179, 71, 0.08), rgba(255, 179, 71, 0.02));
+            box-shadow: 0 8px 32px rgba(255, 179, 71, 0.08);
+        }
+
+        .flow-card-highlight h2 {
+            color: var(--gold);
+            border-bottom-color: rgba(255, 179, 71, 0.3);
+        }
     </style>
   <link rel="canonical" href="https://rowpilot.jp/en/news/v1-0-2-update.html">
   <link rel="alternate" hreflang="ja" href="https://rowpilot.jp/news/v1-0-2-update.html">
@@ -333,26 +344,43 @@
 
     <div class="policy-wrap" style="animation: fadeUp 0.7s both;">
         <div class="policy-hero">
-            <div class="policy-badge">Version 1.0.2 / Important Notice</div>
-            <h1>v1.0.2 Update Notice &amp; Apology Regarding the 1-Month Free Trial</h1>
+            <div class="policy-badge">Version 1.0.2 / Release Notes</div>
+            <h1>v1.0.2 Update Notice</h1>
             <p class="policy-lead">
-                Alongside the release details for RowPilot v1.0.2, we sincerely apologize that the 1-month free trial did not take effect across any paid plan and share the fix applied in this update.
+                Here are the new features and improvements in RowPilot v1.0.2, along with an invitation to optionally help improve on-water pace accuracy.
             </p>
             <p class="policy-updated">Published: November 21, 2026<br>Updated: December 5, 2026</p>
         </div>
 
         <div class="policy-content">
-            <p>Thank you for using RowPilot. In this notice, we share our sincere apology regarding the 1-month free trial display issue, together with the new features and improvements introduced in v1.0.2.</p>
+            <p>Thank you for using RowPilot. Below you will find an overview of the optional pace accuracy contribution, new features, and improvements in v1.0.2.</p>
 
-            <div class="flow-card">
-                <h2><span>1. Apology &amp; Fix Regarding the 1-Month Free Trial</span></h2>
-                <p>Although the in-app subscription screen displayed "First Month Free" and "1-Month Free Trial", we discovered that <strong>the 1-month free trial did not take effect for any of the paid plans: Pro, Manager, Team, and MAX</strong>. We deeply apologize for the inconvenience and concern this has caused.</p>
-                <p>After reviewing our subscription records in App Store Connect, we confirmed that no users subscribed to any affected paid plan during the period in which this issue occurred, and therefore <strong>no users were actually impacted by this bug</strong>.</p>
-                <p>In v1.0.2, we updated the subscription screen to check StoreKit 2 introductory offer eligibility dynamically so that free trial labels are shown only when a free trial offer is configured and actually applicable.</p>
+            <div class="flow-card flow-card-highlight" id="filter-telemetry">
+                <h2><span>Help Improve Pace Accuracy (Optional)</span></h2>
+                <div class="policy-callout policy-callout-gold" style="margin-bottom: 1.15rem;">
+                    <span class="policy-callout-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    </span>
+                    <span>Participation is completely optional (off by default). GPS coordinates (latitude/longitude) and measurement timestamps are never transmitted.</span>
+                </div>
+                <p>To improve on-water RowMode pace filtering accuracy and validate our simulations, we added an optional anonymous measurement log sharing feature. Sharing is turned off by default and can be toggled anytime from the prompt shown when opening RowMode or under Settings.</p>
+                <p><strong>Data Shared:</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>GPS speed, speed accuracy, horizontal accuracy, course, and distance/elapsed time from the previous point</li>
+                    <li>10 Hz vertical-axis rotation rate (yaw rate), displayed speed, and turn detection state</li>
+                    <li>Device model, OS version, app version, and session duration (relative seconds from start)</li>
+                </ul>
+                <p><strong>Data Never Shared:</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>Latitude and longitude (GPS coordinates) or route maps</li>
+                    <li>Date and time of measurement (absolute timestamps)</li>
+                    <li>Your name, team info, account ID, heart rate, or workout notes</li>
+                </ul>
+                <p>Uploads are limited to Wi-Fi by default and managed under a random per-device anonymous ID without linking to any account. Data is stored in RowPilot's Cloudflare R2 storage and automatically deleted after up to 2 years. You can opt out or request deletion of sent data anytime in Settings.</p>
             </div>
 
             <div class="flow-card">
-                <h2><span>2. New Features Added</span><button type="button" class="toggle-all-btn" data-expand="Expand all"
+                <h2><span>1. New Features Added</span><button type="button" class="toggle-all-btn" data-expand="Expand all"
                         data-collapse="Collapse all">Expand all</button></h2>
                 <p>Added direct BLE heart rate sensor pairing, heart rate and calorie tracking with charts, and in-app server account deletion.</p>
 
@@ -381,7 +409,7 @@
             </div>
 
             <div class="flow-card">
-                <h2><span>3. Changes &amp; Improvements</span><button type="button" class="toggle-all-btn" data-expand="Expand all"
+                <h2><span>2. Changes &amp; Improvements</span><button type="button" class="toggle-all-btn" data-expand="Expand all"
                         data-collapse="Collapse all">Expand all</button></h2>
                 <p>Strengthened PM5 communication reliability, spec-compliant workout validation, team workout pagination, data integrity, security, and sensor stability.</p>
 
@@ -430,24 +458,14 @@
                 </div>
             </div>
 
-            <div class="flow-card" id="filter-telemetry">
-                <h2><span>4. Help Improve Pace Accuracy (Optional)</span></h2>
-                <p>To improve on-water RowMode pace filtering accuracy and validate our simulations, we added an optional anonymous measurement log sharing feature. Sharing is turned off by default and can be toggled anytime from the prompt shown when opening RowMode or under Settings.</p>
-                <p><strong>Data Shared:</strong></p>
-                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
-                    <li>GPS speed, speed accuracy, horizontal accuracy, course, and distance/elapsed time from the previous point</li>
-                    <li>10 Hz vertical-axis rotation rate (yaw rate), displayed speed, and turn detection state</li>
-                    <li>Device model, OS version, app version, and session duration (relative seconds from start)</li>
-                </ul>
-                <p><strong>Data Never Shared:</strong></p>
-                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
-                    <li>Latitude and longitude (GPS coordinates) or route maps</li>
-                    <li>Date and time of measurement (absolute timestamps)</li>
-                    <li>Your name, team info, account ID, heart rate, or workout notes</li>
-                </ul>
-                <p>Uploads are limited to Wi-Fi by default and managed under a random per-device anonymous ID without linking to any account. Data is stored in RowPilot's Cloudflare R2 storage and automatically deleted after up to 2 years. You can opt out or request deletion of sent data anytime in Settings.</p>
+            <div class="flow-card">
+                <h2><span>3. Subscription Screen Label Fix (No Users Affected)</span></h2>
+                <p>Previously, parts of the in-app subscription screen displayed a "1-Month Free Trial" label even though no introductory free offer was configured on the paid plans (Pro, Manager, Team, and MAX).</p>
+                <p>According to App Store Connect subscription records, <strong>0 users subscribed to an affected paid plan during that period, meaning no customers were financially or contractually impacted</strong>. In v1.0.2, the screen dynamically checks StoreKit 2 offer eligibility so labels match actual availability.</p>
             </div>
 
+
+            
             <h2 style="margin-top: 3rem;">Contact</h2>
             <p>For any questions or feedback regarding this update, please contact our support desk at <a href="mailto:rowpilot.jp@gmail.com" style="color: #7dd3fc; text-decoration: underline;">rowpilot.jp@gmail.com</a>.</p>
         </div>
