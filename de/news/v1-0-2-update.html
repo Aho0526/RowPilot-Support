@@ -338,7 +338,7 @@
             <p class="policy-lead">
                 Zusammen mit den Neuerungen von RowPilot v1.0.2 entschuldigen wir uns aufrichtig dafür, dass der kostenlose 1-Monats-Testzeitraum bei keinem kostenpflichtigen Tarif wirksam war, und informieren über die entsprechende Korrektur.
             </p>
-            <p class="policy-updated">Veröffentlicht: 21. November 2026</p>
+            <p class="policy-updated">Veröffentlicht: 21. November 2026<br>Aktualisiert: 5. Dezember 2026</p>
         </div>
 
         <div class="policy-content">
@@ -428,6 +428,24 @@
                         </p>
                     </div>
                 </div>
+            </div>
+
+            <div class="flow-card" id="filter-telemetry">
+                <h2><span>4. Bitte um Mithilfe zur Verbesserung der Messgenauigkeit</span></h2>
+                <p>Zur Verbesserung der Pace-Anzeige im RowMode auf dem Wasser und zur Validierung unserer Simulationen haben wir eine optionale anonyme Messprotokoll-Freigabe hinzugefügt. Sie ist standardmäßig deaktiviert und kann beim Öffnen von RowMode oder in den Einstellungen geändert werden.</p>
+                <p><strong>Gesendete Daten:</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>GPS-Geschwindigkeit, Geschwindigkeits- und Positionsgenauigkeit, Kurs sowie Distanz und Zeit zum vorherigen Punkt</li>
+                    <li>10-Hz-Drehrate um die Hochachse sowie angezeigte Geschwindigkeit und Kurvenstatus</li>
+                    <li>Gerätemodell, OS-Version, App-Version und Sitzungsdauer in relativen Sekunden ab Start</li>
+                </ul>
+                <p><strong>Nicht gesendete Daten:</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>Breiten- und Längengrad (GPS-Koordinaten) sowie Routenkarten</li>
+                    <li>Datum und Uhrzeit der Messung</li>
+                    <li>Name, Team-Informationen, Konto-ID, Herzfrequenz oder Trainingsnotizen</li>
+                </ul>
+                <p>Der Upload erfolgt standardmäßig nur über WLAN unter einer zufälligen gerätebezogenen ID ohne Kontoverknüpfung. Die Speicherung erfolgt in Cloudflare R2 von RowPilot für maximal 2 Jahre. Sie können dies jederzeit in den Einstellungen deaktivieren und gesendete Daten löschen lassen.</p>
             </div>
 
             <h2 style="margin-top: 3rem;">Kontakt</h2>

@@ -78,7 +78,7 @@
             <h1>개인정보처리방침</h1>
             <p class="policy-lead">
                 RowPilot은 데이터를 단순하고 투명하게 다루도록 설계되었습니다. 본 페이지에서는 앱과 웹 팀 포털이 사용하는 권한, 데이터 종류, 저장 위치, 외부 서비스 연동 및 삭제 방법을 안내합니다.</p>
-            <p class="policy-updated">최종 업데이트일: 2026년 12월 3일</p>
+            <p class="policy-updated">최종 업데이트일: 2026년 12월 5일</p>
         </div>
 
         <nav class="policy-toc">
@@ -101,7 +101,7 @@
 
             <h2 id="section-1">1. 개발자의 데이터 접근에 대하여</h2>
             <p>RowPilot은 온디바이스 처리를 기본 설계로 하며, 개인 훈련 데이터와 설정은 기기 내 또는 사용자 본인의 iCloud 영역에서 관리됩니다.</p>
-            <p>팀 동기화, 문의 전송, 기상·조류 데이터 조회 등 본 방침에 명시된 기능을 제외하고 개발자가 열람할 수 있는 서버로 자동 전송하지 않습니다.</p>
+            <p>팀 동기화, 문의 전송, 기상·조류 데이터 조회 및 사용자가 자발적으로 켠 익명 측정 로그 제공 기능 등 본 방침에 명시된 기능을 제외하고 개발자가 열람할 수 있는 서버로 자동 전송하지 않습니다.</p>
             <div class="policy-callout policy-callout-green">
                 <span class="policy-callout-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-lock"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
                 <span>RowPilot의 소스 코드는 투명성과 보안 검증을 위해 GitHub에 공개되어 있습니다(열람·참조 전용 라이선스).</span>
@@ -154,6 +154,28 @@
                     <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-alert-triangle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span><div><strong>SOS 연락처 및 문의 정보</strong></div></div>
                     <p>긴급 연락처는 기기 내에 저장되고 SOS는 메시지 앱(SMS/MMS)으로 전송됩니다. 앱 내 문의 양식 이용 시 문의 내용, 선택적 이메일, 구독 플랜 및 사용자가 켠 경우에만 현재 좌표가 전송됩니다.</p>
                 </div>
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" class="feather feather-bar-chart-2">
+                                <line x1="18" y1="20" x2="18" y2="10"></line>
+                                <line x1="12" y1="20" x2="12" y2="4"></line>
+                                <line x1="6" y1="20" x2="6" y2="14"></line>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>선택형 익명 측정 로그 제공(정확도 개선)</strong>
+                        </div>
+                    </div>
+                    <p>수상 RowMode의 페이스 정확도 개선과 시뮬레이션 검증을 위해, 사용자가 자발적으로 동의한 경우에만 익명 세션 로그를 Cloudflare R2로 전송합니다(기본값 꺼짐).</p>
+                    <ul>
+                        <li>전송 데이터: GPS 속도, 정확도, 진행 방향, 이전 지점과의 거리·시간차, 10Hz 수직 회전 각속도, 필터 출력값, 기기 모델, OS/앱 버전, 상대 초</li>
+                        <li>미전송 데이터: 위도·경도(GPS 좌표), 항적 지도, 절대 시각, 이름, 팀 정보, 심박수, 메모</li>
+                        <li>보관 및 삭제: 계정과 무관한 기기별 무작위 익명 ID로 관리되며 최대 2년 후 자동 삭제됩니다. 설정에서 언제든 끄거나 삭제를 요청할 수 있습니다.</li>
+                    </ul>
+                </div>
             </div>
 
             <h2 id="section-3">3. 데이터의 저장 위치 및 관리</h2>
@@ -167,6 +189,11 @@
                         <tr><td>앱 설정</td><td>기기 내 / 개인 iCloud</td><td class="td-no">불가</td></tr>
                         <tr><td>팀 관리·공유 데이터(Team 이상)</td><td>Cloudflare D1</td><td class="td-partial">운영·유지보수 목적*</td></tr>
                         <tr><td>문의 접수 데이터</td><td>Google Apps Script 경유 개발자 관리 영역</td><td class="td-partial">문의 응대 목적만 가능</td></tr>
+                        <tr>
+                            <td>선택형 익명 측정 로그(동의 시)</td>
+                            <td>Cloudflare R2(최대 2년 보관)</td>
+                            <td class="td-partial">가능(익명 ID만·좌표 없음)</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>

@@ -108,7 +108,7 @@
             <h1>プライバシーポリシー</h1>
             <p class="policy-lead">
                 RowPilotは、データの扱い方をシンプルかつ透明に保つことを基本に設計されています。このページでは、アプリおよびWebチームポータルが利用する権限・データの種類・保存場所・外部サービスとの連携・削除方法について説明します。</p>
-            <p class="policy-updated">最終更新日: 2026年12月3日</p>
+            <p class="policy-updated">最終更新日: 2026年12月5日</p>
         </div>
 
         <nav class="policy-toc">
@@ -131,7 +131,7 @@
 
             <h2 id="section-1">1. 開発者のデータアクセスについて</h2>
             <p>RowPilotはオンデバイス処理を基本設計としており、個人のトレーニングデータや設定等はデバイス内またはユーザー自身のiCloud領域で管理されます。</p>
-            <p>個人のトレーニング記録・GPS軌跡・設定情報・SOS連絡先は、デバイス内（ローカルストレージ）での保管を基本としています。チーム同期機能、お問い合わせ送信、気象・潮汐データ取得など本ポリシーで明示した機能を除き、開発者が閲覧できるサーバーへの自動送信は行いません。</p>
+            <p>個人のトレーニング記録・GPS軌跡・設定情報・SOS連絡先は、デバイス内（ローカルストレージ）での保管を基本としています。チーム同期機能、お問い合わせ送信、気象・潮汐データ取得、およびユーザーが任意でオンにした匿名計測ログ提供機能など本ポリシーで明示した機能を除き、開発者が閲覧できるサーバーへの自動送信は行いません。</p>
             <div class="policy-callout policy-callout-green">
                 <span class="policy-callout-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
@@ -281,6 +281,28 @@
                     </div>
                     <p>ユーザーが手動登録した緊急連絡先（電話番号・使用者名）はデバイス内に保存され、SOSメッセージはメッセージアプリ（SMS/MMS）を通じて送信されます。また、アプリ内のお問い合わせフォームを利用した場合、入力されたお問い合わせ内容、任意のメールアドレス、契約プラン、およびユーザーがオンにした場合のみ現在地の緯度・経度が送信されます。</p>
                 </div>
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" class="feather feather-bar-chart-2">
+                                <line x1="18" y1="20" x2="18" y2="10"></line>
+                                <line x1="12" y1="20" x2="12" y2="4"></line>
+                                <line x1="6" y1="20" x2="6" y2="14"></line>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>任意の匿名計測ログ提供（計測精度改善）</strong>
+                        </div>
+                    </div>
+                    <p>水上 RowMode のペース表示精度改善およびシミュレーション検証のため、ユーザーが任意で同意した場合に限り、計測セッション中の匿名ログを Cloudflare R2 へ送信します（初期設定はオフ）。</p>
+                    <ul>
+                        <li>送信されるデータ：GPS の速度・速度精度・位置精度・進行方向、前回地点からの移動距離と経過時間、10Hz 鉛直軸回転速度、フィルタ出力値、端末モデル・OS/アプリバージョン、開始からの相対秒数</li>
+                        <li>送信されないデータ：緯度・経度（GPS 座標）、航跡マップ、計測日時（絶対時刻）、ユーザー名、チーム情報、心拍数、メモ</li>
+                        <li>管理・保持・削除：アカウントと紐付かない端末ごとのランダムな匿名 ID で管理し、最大 2 年で自動削除されます。設定画面からいつでもオフにでき、「送信済みデータの削除を依頼」から即座に削除できます。</li>
+                    </ul>
+                </div>
             </div>
 
             <h2 id="section-3">3. データの保存場所と管理</h2>
@@ -324,6 +346,11 @@
                             <td>お問い合わせ送信データ</td>
                             <td>Google Apps Script経由の開発者管理領域</td>
                             <td class="td-partial">対応目的のみ可</td>
+                        </tr>
+                        <tr>
+                            <td>任意の匿名計測ログ（同意時のみ）</td>
+                            <td>Cloudflare R2（最大2年保持）</td>
+                            <td class="td-partial">可（匿名IDのみ・座標なし）</td>
                         </tr>
                     </tbody>
                 </table>

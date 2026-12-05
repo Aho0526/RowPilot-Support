@@ -78,7 +78,7 @@
             <h1>隐私政策</h1>
             <p class="policy-lead">
                 RowPilot 秉持简洁与透明的原则处理用户数据。本页面说明本应用及网页团队门户所使用的权限、数据类型、保存位置、第三方服务协作及数据删除方式。</p>
-            <p class="policy-updated">最后更新日期：2026年12月3日</p>
+            <p class="policy-updated">最后更新日期：2026年12月5日</p>
         </div>
 
         <nav class="policy-toc">
@@ -101,7 +101,7 @@
 
             <h2 id="section-1">1. 关于开发者的数据访问权限</h2>
             <p>RowPilot 以设备端本地处理为核心设计，个人训练数据及设置均保存在您的设备或个人 iCloud 空间内。</p>
-            <p>除团队同步、意见反馈提交以及气象与潮汐数据获取等本政策明确说明的功能外，不会向开发者可查看的服务器自动发送任何数据。</p>
+            <p>除团队同步、意见反馈提交、气象与潮汐数据获取以及用户主动开启的可选匿名测量日志提供功能等本政策明确说明的功能外，不会向开发者可查看的服务器自动发送任何数据。</p>
             <div class="policy-callout policy-callout-green">
                 <span class="policy-callout-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-lock"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
                 <span>为确保实现透明度与安全性核验，RowPilot 的源代码已在 GitHub 公开供查看（仅限浏览参考许可）。</span>
@@ -154,6 +154,28 @@
                     <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-alert-triangle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span><div><strong>SOS 联系人与意见反馈信息</strong></div></div>
                     <p>紧急联系人信息保存在本地，SOS 信息通过信息应用（SMS/MMS）发送。使用应用内反馈表单时，将发送反馈内容、可选邮箱、当前方案及（仅在开启时）当前经纬度。</p>
                 </div>
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" class="feather feather-bar-chart-2">
+                                <line x1="18" y1="20" x2="18" y2="10"></line>
+                                <line x1="12" y1="20" x2="12" y2="4"></line>
+                                <line x1="6" y1="20" x2="6" y2="14"></line>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>可选匿名测量日志（用于提升测量精度）</strong>
+                        </div>
+                    </div>
+                    <p>为提升水上 RowMode 配速精度并验证仿真模型，仅在用户主动同意开启时，才会将匿名会话日志上传至 Cloudflare R2（默认关闭）。</p>
+                    <ul>
+                        <li>发送的数据：GPS 速度、精度、航向、距上一点距离与时间差、10Hz 垂直旋转角速度、滤波器输出、设备型号、系统/应用版本、相对秒数</li>
+                        <li>绝不发送的数据：经纬度（GPS 坐标）、轨迹地图、绝对日期时间、姓名、团队信息、心率或备注</li>
+                        <li>管理与删除：采用与账户完全分离的随机匿名 ID 管理，最长 2 年后自动删除。随时可在设置中关闭或请求删除已发送数据。</li>
+                    </ul>
+                </div>
             </div>
 
             <h2 id="section-3">3. 数据的保存位置与管理</h2>
@@ -167,6 +189,11 @@
                         <tr><td>应用设置</td><td>设备本地 / 个人 iCloud</td><td class="td-no">不可访问</td></tr>
                         <tr><td>团队管理与共享数据（Team 及以上）</td><td>Cloudflare D1</td><td class="td-partial">仅运维维护需要*</td></tr>
                         <tr><td>意见反馈数据</td><td>经由 Google Apps Script 的开发者管理区域</td><td class="td-partial">仅客服处理</td></tr>
+                        <tr>
+                            <td>可选匿名测量日志（仅同意后）</td>
+                            <td>Cloudflare R2（最长保留2年）</td>
+                            <td class="td-partial">可（仅匿名ID・无坐标）</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>

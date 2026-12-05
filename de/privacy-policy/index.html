@@ -78,7 +78,7 @@
             <h1>Datenschutzerklärung</h1>
             <p class="policy-lead">
                 RowPilot ist auf einen einfachen und transparenten Umgang mit Ihren Daten ausgelegt. Diese Seite erläutert verwendete Berechtigungen, Datentypen, Speicherorte, Drittanbieterdienste und Löschmöglichkeiten für App und Web-Team-Portal.</p>
-            <p class="policy-updated">Zuletzt aktualisiert: 3. Dezember 2026</p>
+            <p class="policy-updated">Zuletzt aktualisiert: 5. Dezember 2026</p>
         </div>
 
         <nav class="policy-toc">
@@ -101,7 +101,7 @@
 
             <h2 id="section-1">1. Datenzugriff durch den Entwickler</h2>
             <p>RowPilot basiert auf lokaler Verarbeitung. Persönliche Trainingsdaten und Einstellungen werden auf Ihrem Gerät oder in Ihrer eigenen iCloud verwaltet.</p>
-            <p>Persönliche Aufzeichnungen, GPS-Routen, Einstellungen und Notfallkontakte verbleiben standardmäßig lokal. Mit Ausnahme der ausdrücklich genannten Funktionen wie Teamsynchronisation, Kontaktformular sowie Wetter- und Gezeitenabruf erfolgt keine Übertragung an vom Entwickler einsehbare Server.</p>
+            <p>Persönliche Aufzeichnungen, GPS-Routen, Einstellungen und Notfallkontakte verbleiben standardmäßig lokal. Mit Ausnahme der ausdrücklich genannten Funktionen wie Teamsynchronisation, Kontaktformular, Wetter- und Gezeitenabruf sowie der freiwillig aktivierten anonymen Messprotokoll-Freigabe erfolgt keine Übertragung an vom Entwickler einsehbare Server.</p>
             <div class="policy-callout policy-callout-green">
                 <span class="policy-callout-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-lock"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
                 <span>Der Quellcode von RowPilot ist zur Transparenz und Sicherheitsüberprüfung auf GitHub einsehbar (reine Ansichtslizenz).</span>
@@ -180,6 +180,28 @@
                     </div>
                     <p>Manuell eingetragene Notfallkontakte werden lokal gespeichert; SOS-Nachrichten werden über die Nachrichten-App (SMS/MMS) versendet. Beim Kontaktformular in der App werden Ihre Nachricht, eine optionale E-Mail-Adresse, Ihr Tarif und – nur bei aktiver Zustimmung – Ihre Koordinaten übermittelt.</p>
                 </div>
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" class="feather feather-bar-chart-2">
+                                <line x1="18" y1="20" x2="18" y2="10"></line>
+                                <line x1="12" y1="20" x2="12" y2="4"></line>
+                                <line x1="6" y1="20" x2="6" y2="14"></line>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Optionale anonyme Messprotokolle (Genauigkeitsverbesserung)</strong>
+                        </div>
+                    </div>
+                    <p>Zur Verbesserung der RowMode-Pace-Genauigkeit werden anonyme Sitzungsprotokolle nur bei ausdrücklicher Zustimmung des Nutzers an Cloudflare R2 gesendet (standardmäßig aus).</p>
+                    <ul>
+                        <li>Gesendete Daten: GPS-Geschwindigkeit, Genauigkeiten, Kurs, Distanz/Zeit zum vorherigen Punkt, 10-Hz-Drehrate, Filterausgaben, Gerätemodell, OS-/App-Version, relative Sekunden</li>
+                        <li>Nicht gesendete Daten: Breiten-/Längengrad (GPS-Koordinaten), Routenkarten, absolute Zeitstempel, Name, Team-Daten, Herzfrequenz oder Notizen</li>
+                        <li>Speicherung &amp; Löschung: Verwaltung unter einer zufälligen gerätebezogenen ID ohne Kontoverknüpfung; automatische Löschung nach maximal 2 Jahren. In den Einstellungen jederzeit deaktivierbar und löschbar.</li>
+                    </ul>
+                </div>
             </div>
 
             <h2 id="section-3">3. Speicherorte und Datenverwaltung</h2>
@@ -194,6 +216,11 @@
                         <tr><td>App-Einstellungen</td><td>Lokal / Persönliche iCloud</td><td class="td-no">Keiner</td></tr>
                         <tr><td>Teamdaten (ab Team-Tarif)</td><td>Cloudflare D1</td><td class="td-partial">Betrieb &amp; Wartung*</td></tr>
                         <tr><td>Support-Anfragen</td><td>Entwicklerbereich über Google Apps Script</td><td class="td-partial">Nur Support-Bearbeitung</td></tr>
+                        <tr>
+                            <td>Optionale anonyme Messprotokolle (Opt-in)</td>
+                            <td>Cloudflare R2 (max. 2 Jahre)</td>
+                            <td class="td-partial">Ja (nur anonyme ID, ohne Koordinaten)</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>

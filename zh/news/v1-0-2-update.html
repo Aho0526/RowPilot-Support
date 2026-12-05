@@ -338,7 +338,7 @@
             <p class="policy-lead">
                 在介绍 RowPilot v1.0.2 新增功能与改进的同时，我们就此前所有付费方案均未能生效首月免费试用的问题诚挚致歉，并说明本次版本的修复内容。
             </p>
-            <p class="policy-updated">发布日期：2026年11月21日</p>
+            <p class="policy-updated">发布日期：2026年11月21日<br>更新日期：2026年12月5日</p>
         </div>
 
         <div class="policy-content">
@@ -428,6 +428,24 @@
                         </p>
                     </div>
                 </div>
+            </div>
+
+            <div class="flow-card" id="filter-telemetry">
+                <h2><span>4. 协助提升测量精度的说明</span></h2>
+                <p>为提升水上 RowMode 的配速显示精度并验证仿真模型，我们新增了可选的匿名测量日志提供功能。默认处于关闭状态，您可在首次打开 RowMode 的提示中或设置页面随时切换。</p>
+                <p><strong>发送的数据：</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>GPS 速度、速度精度、水平精度、航向以及距上一点的移动距离和经过时间</li>
+                    <li>10Hz 垂直轴旋转角速度、显示速度及转向判定状态</li>
+                    <li>设备型号、系统版本、应用版本以及会话时长（自开始起的相对秒数）</li>
+                </ul>
+                <p><strong>绝不发送的数据：</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>纬度、经度（GPS 坐标）及航迹地图</li>
+                    <li>测量日期与时间（绝对时间戳）</li>
+                    <li>姓名、团队信息、账户 ID、心率或训练备注</li>
+                </ul>
+                <p>默认仅在连接 Wi-Fi 时上传，并使用每台设备随机生成的匿名 ID 管理，绝不关联账户。数据保存在 RowPilot 的 Cloudflare R2 存储中，最长 2 年后自动删除。您随时可在设置中关闭或申请删除已发送数据。</p>
             </div>
 
             <h2 style="margin-top: 3rem;">联系我们</h2>

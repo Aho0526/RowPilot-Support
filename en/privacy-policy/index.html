@@ -78,7 +78,7 @@
             <h1>Privacy Policy</h1>
             <p class="policy-lead">
                 RowPilot is designed around keeping data handling simple and transparent. This page explains the permissions and data handled by the app and Web Team Portal, where data is stored, third-party integrations, and how to delete your data.</p>
-            <p class="policy-updated">Last Updated: December 3, 2026</p>
+            <p class="policy-updated">Last Updated: December 5, 2026</p>
         </div>
 
         <nav class="policy-toc">
@@ -101,7 +101,7 @@
 
             <h2 id="section-1">1. Developer Access to Data</h2>
             <p>RowPilot is fundamentally designed around on-device processing. Your personal training data and settings are managed on your device or in your own iCloud storage.</p>
-            <p>Personal training records, GPS routes, settings, and SOS contacts are stored locally on your device by default. Except for features explicitly described in this Policy—such as team synchronization, inquiry submissions, and weather/tide lookups—data is never automatically transmitted to servers viewable by the developer.</p>
+            <p>Personal training records, GPS routes, settings, and SOS contacts are stored locally on your device by default. Except for features explicitly described in this Policy—such as team synchronization, inquiry submissions, weather/tide lookups, and optional anonymous measurement log sharing when explicitly enabled by the user—data is never automatically transmitted to servers viewable by the developer.</p>
             <div class="policy-callout policy-callout-green">
                 <span class="policy-callout-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
@@ -251,6 +251,28 @@
                     </div>
                     <p>Emergency contacts manually registered by the user (phone number and user name) are stored locally on the device, and SOS messages are sent via the Messages app (SMS/MMS). When using the in-app inquiry form, your message, optional email address, current plan, and—only if enabled—your location coordinates are transmitted.</p>
                 </div>
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" class="feather feather-bar-chart-2">
+                                <line x1="18" y1="20" x2="18" y2="10"></line>
+                                <line x1="12" y1="20" x2="12" y2="4"></line>
+                                <line x1="6" y1="20" x2="6" y2="14"></line>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Optional Anonymous Measurement Logs (Accuracy Improvement)</strong>
+                        </div>
+                    </div>
+                    <p>To improve on-water RowMode pace filtering accuracy and validate simulations, anonymous session logs are uploaded to Cloudflare R2 only when explicitly enabled by the user (off by default).</p>
+                    <ul>
+                        <li>Data shared: GPS speed, speed accuracy, horizontal accuracy, course, delta distance/time from the previous point, 10 Hz vertical rotation rate, filter outputs, device model, OS/app versions, and relative seconds from session start</li>
+                        <li>Data never shared: Latitude/longitude (GPS coordinates), route maps, absolute dates/times, user name, team info, heart rate, or workout notes</li>
+                        <li>Retention &amp; deletion: Managed under a random per-device anonymous ID unlinked from your account and automatically deleted after up to 2 years. You can disable sharing or request deletion anytime in Settings.</li>
+                    </ul>
+                </div>
             </div>
 
             <h2 id="section-3">3. Data Storage Locations and Management</h2>
@@ -294,6 +316,11 @@
                             <td>Inquiry form submissions</td>
                             <td>Developer storage via Google Apps Script</td>
                             <td class="td-partial">Support only</td>
+                        </tr>
+                        <tr>
+                            <td>Optional Anonymous Measurement Logs (Opt-in)</td>
+                            <td>Cloudflare R2 (up to 2 years)</td>
+                            <td class="td-partial">Yes (Anonymous ID only, no coordinates)</td>
                         </tr>
                     </tbody>
                 </table>

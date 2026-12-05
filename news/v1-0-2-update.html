@@ -369,7 +369,7 @@
                 RowPilot v1.0.2
                 のアップデート内容のご案内とあわせて、すべての有料プランで初回1ヶ月無料トライアルが適用されていなかった不具合に関するお詫びおよび表示修正についてお知らせいたします。
             </p>
-            <p class="policy-updated">公開日: 2026年11月21日</p>
+            <p class="policy-updated">公開日: 2026年11月21日<br>更新日: 2026年12月5日</p>
         </div>
 
         <div class="policy-content">
@@ -471,6 +471,24 @@
                         </p>
                     </div>
                 </div>
+            </div>
+
+            <div class="flow-card" id="filter-telemetry">
+                <h2><span>4. 計測精度の改善へのご協力のお願い</span></h2>
+                <p>水上 RowMode におけるペース表示の精度向上とシミュレーション検証のため、任意の匿名計測ログ提供機能を追加しました。初期状態はオフになっており、RowMode を開いた際の案内または設定画面の「計測精度の改善に協力」からいつでも切り替えられます。</p>
+                <p><strong>送信されるデータ：</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>GPS の速度・速度精度・位置精度・進行方向・前回地点からの移動距離と経過時間</li>
+                    <li>10Hz の鉛直軸回転速度（ヨー角速度）および画面に表示した速度・旋回判定</li>
+                    <li>端末モデル名・OS バージョン・アプリバージョン・セッションの長さ（開始からの相対秒）</li>
+                </ul>
+                <p><strong>送信されないデータ：</strong></p>
+                <ul style="color: var(--text-2); font-size: 0.92rem; line-height: 1.75; margin: 0.4rem 0 1rem; padding-left: 1.35rem;">
+                    <li>緯度・経度（GPS 座標）および航跡マップ</li>
+                    <li>計測した日時（絶対時刻）</li>
+                    <li>お名前・チーム情報・アカウント ID・心拍数・ワークアウトのメモ</li>
+                </ul>
+                <p>送信は初期状態で Wi-Fi 接続時のみに制限され、端末ごとにランダム生成された匿名 ID で管理されます。データは RowPilot の Cloudflare R2 ストレージに保管され、最大 2 年間で自動削除されます。また、設定画面からいつでもオフにでき、送信済みデータの削除もアプリ内から依頼できます。</p>
             </div>
 
             <h2 style="margin-top: 3rem;">お問い合わせ</h2>

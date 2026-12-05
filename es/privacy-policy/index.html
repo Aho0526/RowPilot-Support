@@ -108,7 +108,7 @@
             <h1>Política de privacidad</h1>
             <p class="policy-lead">
                 RowPilot está diseñado para mantener el tratamiento de datos claro y transparente. Aquí explicamos los permisos y datos utilizados por la app y el Portal Web de Equipos, su almacenamiento, integraciones externas y eliminación.</p>
-            <p class="policy-updated">Última actualización: 3 de diciembre de 2026</p>
+            <p class="policy-updated">Última actualización: 5 de diciembre de 2026</p>
         </div>
 
         <nav class="policy-toc">
@@ -131,7 +131,7 @@
 
             <h2 id="section-1">1. Acceso del desarrollador a los datos</h2>
             <p>RowPilot se basa en el procesamiento local en el dispositivo. Tus entrenamientos y ajustes personales se gestionan en tu dispositivo o en tu propia cuenta de iCloud.</p>
-            <p>Por defecto, no se envían datos al desarrollador salvo en las funciones expresamente descritas en esta política, como la sincronización de equipos, el formulario de contacto y la obtención de datos meteorológicos o de mareas.</p>
+            <p>Por defecto, no se envían datos al desarrollador salvo en las funciones expresamente descritas en esta política, como la sincronización de equipos, el formulario de contacto, la obtención de datos meteorológicos o de mareas y el envío voluntario y anónimo de registros de medición activado por el usuario.</p>
             <div class="policy-callout policy-callout-green">
                 <span class="policy-callout-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-lock"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
                 <span>El código fuente de RowPilot puede consultarse en GitHub para garantizar la transparencia y verificación de seguridad (licencia de solo lectura).</span>
@@ -184,6 +184,28 @@
                     <div class="policy-permission-header"><span class="policy-permission-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-alert-triangle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span><div><strong>Contactos SOS y formulario de consulta</strong></div></div>
                     <p>Los contactos de emergencia se guardan localmente y los SOS se envían mediante Mensajes (SMS/MMS). El formulario de consulta envía tu mensaje, correo opcional, plan y, solo si lo activas, tus coordenadas.</p>
                 </div>
+                <div class="policy-permission-item">
+                    <div class="policy-permission-header">
+                        <span class="policy-permission-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" class="feather feather-bar-chart-2">
+                                <line x1="18" y1="20" x2="18" y2="10"></line>
+                                <line x1="12" y1="20" x2="12" y2="4"></line>
+                                <line x1="6" y1="20" x2="6" y2="14"></line>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Registros de medición anónimos opcionales</strong>
+                        </div>
+                    </div>
+                    <p>Para mejorar la precisión del ritmo en RowMode en el agua, se envían registros anónimos a Cloudflare R2 solo cuando el usuario lo activa voluntariamente (desactivado por defecto).</p>
+                    <ul>
+                        <li>Datos enviados: velocidad GPS, precisiones, rumbo, distancia/tiempo desde el punto anterior, rotación vertical a 10 Hz, salidas del filtro, modelo de dispositivo, versiones OS/app, segundos relativos</li>
+                        <li>Datos que nunca se envían: latitud/longitud (coordenadas GPS), mapas de ruta, fechas/horas absolutas, nombre, equipo, frecuencia cardíaca o notas</li>
+                        <li>Conservación y eliminación: gestionados con un ID anónimo aleatorio sin vínculo de cuenta y eliminados automáticamente en máximo 2 años. Puedes desactivarlo o solicitar borrado en Ajustes.</li>
+                    </ul>
+                </div>
             </div>
 
             <h2 id="section-3">3. Ubicación y gestión de datos</h2>
@@ -197,6 +219,11 @@
                         <tr><td>Ajustes de la app</td><td>Dispositivo / iCloud personal</td><td class="td-no">Ninguno</td></tr>
                         <tr><td>Datos de equipo (Team y superior)</td><td>Cloudflare D1</td><td class="td-partial">Operación y mantenimiento*</td></tr>
                         <tr><td>Consultas de soporte</td><td>Almacenamiento vía Google Apps Script</td><td class="td-partial">Solo soporte</td></tr>
+                        <tr>
+                            <td>Registros de medición anónimos (Opt-in)</td>
+                            <td>Cloudflare R2 (máx. 2 años)</td>
+                            <td class="td-partial">Sí (solo ID anónimo, sin coordenadas)</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
