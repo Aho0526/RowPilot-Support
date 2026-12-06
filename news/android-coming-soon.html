@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Android版の開発および2027年初頭頃の公開予定について — RowPilot</title>
+    <meta name="description"
+        content="RowPilot Android版の開発状況および2027年初頭頃の公開予定、iPhone・Android間データ移行への対応予定、現在Android端末から利用できるTeam Webについてご案内します。">
+    <link rel="icon" href="../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .policy-wrap {
+            max-width: 1160px;
+            width: calc(100% - 2rem);
+        }
+
+        .policy-lead {
+            max-width: 880px;
+        }
+
+        .flow-card {
+            background: var(--bg-2);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .flow-card h2 {
+            font-family: var(--font-h);
+            font-size: 1.35rem;
+            font-weight: 800;
+            margin-top: 0;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            color: var(--text);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.75rem;
+        }
+
+        .flow-card>p {
+            color: var(--text-2);
+            font-size: 0.95rem;
+            line-height: 1.7;
+            margin-bottom: 1.15rem;
+        }
+
+        .flow-card>p:last-child {
+            margin-bottom: 0;
+        }
+
+        .feat-highlight-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1.25rem;
+            margin: 1.25rem 0 0.25rem;
+        }
+
+        .feat-highlight-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.35rem;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .feat-highlight-item:hover {
+            border-color: rgba(77, 203, 255, 0.3);
+            background: rgba(255, 255, 255, 0.045);
+        }
+
+        .feat-highlight-item h3 {
+            font-size: 1.05rem;
+            color: var(--accent);
+            margin-top: 0;
+            margin-bottom: 0.6rem;
+            line-height: 1.45;
+        }
+
+        .feat-highlight-item p {
+            color: var(--text-2);
+            font-size: 0.9rem;
+            line-height: 1.65;
+            margin: 0;
+        }
+
+        .roadmap-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.85rem;
+            margin: 1rem 0 1.25rem;
+        }
+
+        .roadmap-meta-item {
+            background: rgba(77, 203, 255, 0.05);
+            border: 1px solid rgba(77, 203, 255, 0.2);
+            border-radius: 12px;
+            padding: 1rem 1.15rem;
+        }
+
+        .roadmap-meta-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: var(--accent);
+            margin-bottom: 0.3rem;
+        }
+
+        .roadmap-meta-value {
+            display: block;
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        @media (max-width: 900px) {
+            .feat-highlight-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .policy-wrap {
+                width: calc(100% - 1rem);
+                margin: 5.5rem auto 3rem;
+                padding: 1.5rem 1rem;
+                border-radius: 16px;
+            }
+
+            .flow-card {
+                padding: 1.25rem;
+                margin-bottom: 1.5rem;
+                border-radius: 14px;
+            }
+
+            .flow-card h2 {
+                font-size: 1.15rem;
+            }
+
+            .roadmap-meta-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <link rel="canonical" href="https://rowpilot.jp/news/android-coming-soon.html">
+    <link rel="alternate" hreflang="ja" href="https://rowpilot.jp/news/android-coming-soon.html">
+    <link rel="alternate" hreflang="en" href="https://rowpilot.jp/en/news/android-coming-soon.html">
+    <link rel="alternate" hreflang="de" href="https://rowpilot.jp/de/news/android-coming-soon.html">
+    <link rel="alternate" hreflang="fr" href="https://rowpilot.jp/fr/news/android-coming-soon.html">
+    <link rel="alternate" hreflang="es" href="https://rowpilot.jp/es/news/android-coming-soon.html">
+    <link rel="alternate" hreflang="it" href="https://rowpilot.jp/it/news/android-coming-soon.html">
+    <link rel="alternate" hreflang="zh" href="https://rowpilot.jp/zh/news/android-coming-soon.html">
+    <link rel="alternate" hreflang="ko" href="https://rowpilot.jp/ko/news/android-coming-soon.html">
+    <link rel="alternate" hreflang="x-default" href="https://rowpilot.jp/news/android-coming-soon.html">
+</head>
+
+<body>
+
+    <header>
+        <div class="nav-wrap">
+            <a href="../" class="logo" id="nav-logo">
+                <img src="../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" alt="RowPilot">
+                <span class="logo-text">RowPilot</span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../">ホーム</a></li>
+                <li><a href="./" class="active">お知らせ</a></li>
+                <li><a href="../support/">サポート</a></li>
+                <li><a href="../privacy-policy/">プライバシー</a></li>
+                <li><a href="../terms/">利用規約</a></li>
+                <li><a href="/dev/">開発</a></li>
+                <li><a href="/teams/">チーム</a></li>
+                <li class="lang-dropdown-wrapper">
+                    <button class="lang-btn" type="button" aria-label="Select Language">
+                        <span class="lang-globe">🌐</span>
+                        <span>JP</span>
+                        <span class="lang-arrow">▾</span>
+                    </button>
+                    <div class="lang-dropdown-menu">
+                        <a href="android-coming-soon.html" class="lang-dropdown-item active"
+                            data-lang="ja"><span>日本語</span><span class="lang-code-badge">🇯🇵</span></a><a
+                            href="../en/news/android-coming-soon.html" class="lang-dropdown-item"
+                            data-lang="en"><span>English</span><span class="lang-code-badge">🇺🇸</span></a><a
+                            href="../de/news/android-coming-soon.html" class="lang-dropdown-item"
+                            data-lang="de"><span>Deutsch</span><span class="lang-code-badge">🇩🇪</span></a><a
+                            href="../fr/news/android-coming-soon.html" class="lang-dropdown-item"
+                            data-lang="fr"><span>Français</span><span class="lang-code-badge">🇫🇷</span></a><a
+                            href="../es/news/android-coming-soon.html" class="lang-dropdown-item"
+                            data-lang="es"><span>Español</span><span class="lang-code-badge">🇪🇸</span></a><a
+                            href="../it/news/android-coming-soon.html" class="lang-dropdown-item"
+                            data-lang="it"><span>Italiano</span><span class="lang-code-badge">🇮🇹</span></a><a
+                            href="../zh/news/android-coming-soon.html" class="lang-dropdown-item"
+                            data-lang="zh"><span>简体中文</span><span class="lang-code-badge">🇨🇳</span></a><a
+                            href="../ko/news/android-coming-soon.html" class="lang-dropdown-item"
+                            data-lang="ko"><span>한국어</span><span class="lang-code-badge">🇰🇷</span></a>
+                    </div>
+                </li>
+            </ul>
+            <button class="nav-toggle" id="nav-toggle" aria-label="メニュー">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </header>
+
+    <nav class="mobile-menu" id="mobile-menu">
+        <div class="mobile-menu-inner">
+            <a href="../">ホーム</a>
+            <a href="./" class="active">お知らせ</a>
+            <a href="../support/">サポート</a>
+            <a href="../privacy-policy/">プライバシー</a>
+            <a href="../terms/">利用規約</a>
+            <a href="/dev/">開発</a>
+            <a href="/teams/">チーム</a>
+            <div class="mobile-menu-divider"></div>
+            <div class="mobile-lang-sec">
+                <div class="mobile-lang-title">🌐 Language / 言語</div>
+                <div class="mobile-lang-grid">
+                    <a href="android-coming-soon.html" class="mobile-lang-item active"
+                        data-lang="ja"><span>日本語</span><span class="lang-code-badge">🇯🇵</span></a><a
+                        href="../en/news/android-coming-soon.html" class="mobile-lang-item"
+                        data-lang="en"><span>English</span><span class="lang-code-badge">🇺🇸</span></a><a
+                        href="../de/news/android-coming-soon.html" class="mobile-lang-item"
+                        data-lang="de"><span>Deutsch</span><span class="lang-code-badge">🇩🇪</span></a><a
+                        href="../fr/news/android-coming-soon.html" class="mobile-lang-item"
+                        data-lang="fr"><span>Français</span><span class="lang-code-badge">🇫🇷</span></a><a
+                        href="../es/news/android-coming-soon.html" class="mobile-lang-item"
+                        data-lang="es"><span>Español</span><span class="lang-code-badge">🇪🇸</span></a><a
+                        href="../it/news/android-coming-soon.html" class="mobile-lang-item"
+                        data-lang="it"><span>Italiano</span><span class="lang-code-badge">🇮🇹</span></a><a
+                        href="../zh/news/android-coming-soon.html" class="mobile-lang-item"
+                        data-lang="zh"><span>简体中文</span><span class="lang-code-badge">🇨🇳</span></a><a
+                        href="../ko/news/android-coming-soon.html" class="mobile-lang-item"
+                        data-lang="ko"><span>한국어</span><span class="lang-code-badge">🇰🇷</span></a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="policy-wrap" style="animation: fadeUp 0.7s both;">
+        <div class="policy-hero">
+            <div class="policy-badge">Roadmap / Coming Soon</div>
+            <h1>Android版の開発および公開予定について</h1>
+            <p class="policy-lead">
+                これまでiPhone・iPadでのみ使えたRowPilotが、2027年初頭頃にAndroidへ対応する予定です。
+            </p>
+            <p class="policy-updated">公開日: 2026年12月6日</p>
+        </div>
+
+        <div class="policy-content">
+            <div class="flow-card">
+                <h2><span>提供状況と公開予定</span></h2>
+                <div class="roadmap-meta-grid">
+                    <div class="roadmap-meta-item">
+                        <span class="roadmap-meta-label">現在</span>
+                        <span class="roadmap-meta-value">iOS版のみ提供中</span>
+                    </div>
+                    <div class="roadmap-meta-item">
+                        <span class="roadmap-meta-label">Android版</span>
+                        <span class="roadmap-meta-value">2027年初頭頃に公開予定</span>
+                    </div>
+                </div>
+                <p>開発やストア審査の状況により、時期は前後する可能性があります。正式な日程が決まり次第、このページと公式サイトでお知らせします。</p>
+            </div>
+
+            <div class="flow-card">
+                <h2><span>Android版の対応予定</span></h2>
+                <p>iPhoneとAndroidが混在するチームでも、同じように使える状態を目指しています。</p>
+                <div class="feat-highlight-grid">
+                    <div class="feat-highlight-item">
+                        <h3>iPhoneとのデータ移行</h3>
+                        <p>これまで非対応だった、iPhoneとAndroid間のデータ移行に対応します。</p>
+                    </div>
+                    <div class="feat-highlight-item">
+                        <h3>チーム機能の共通利用</h3>
+                        <p>iOS版と同じチームに参加し、練習記録の共有やチーム管理ができるようにします。</p>
+                    </div>
+                    <div class="feat-highlight-item">
+                        <h3>段階的な機能対応</h3>
+                        <p>初回公開では一部の機能が未対応の場合があります。対応状況は公開時にお知らせします。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flow-card">
+                <h2><span>公開前でもAndroidで使える機能</span></h2>
+                <p>Team・MAXプランのチームに所属している場合は、Androidのブラウザから <a href="/teams/" style="color: var(--accent); text-decoration: none; font-weight: 600;">Team Webポータル</a> を開いて、練習記録を確認できます。</p>
+                <p>詳しくは <a href="../support/#faq-android" style="color: var(--accent); text-decoration: none; font-weight: 600;">サポートのFAQ</a> をご覧ください。</p>
+            </div>
+
+            <h2 style="margin-top: 3rem;">お問い合わせ</h2>
+            <p>Android 版の対応予定に関するご質問や機能リクエストは、サポート窓口 <a href="mailto:rowpilot.jp@gmail.com"
+                    style="color: #7dd3fc; text-decoration: underline;">rowpilot.jp@gmail.com</a> までお気軽にお問い合わせください。</p>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-inner">
+            <a href="../" class="footer-logo">
+                <img src="../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" alt="RowPilot">
+                RowPilot
+            </a>
+            <div class="footer-links">
+                <a href="../">ホーム</a>
+                <a href="./">お知らせ</a>
+                <a href="../support/">サポート</a>
+                <a href="../privacy-policy/">プライバシーポリシー</a>
+                <a href="../terms/">利用規約</a>
+                <a href="/dev/">開発</a>
+                <a href="/teams/">チーム</a>
+            </div>
+            <div class="footer-copy">&copy; 2026 RowPilot. All rights reserved.</div>
+        </div>
+    </footer>
+
+    <script>
+        const toggle = document.getElementById('nav-toggle');
+        const mMenu = document.getElementById('mobile-menu');
+        toggle.addEventListener('click', () => {
+            const open = mMenu.classList.toggle('open');
+            toggle.classList.toggle('open', open);
+        });
+        mMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+            mMenu.classList.remove('open'); toggle.classList.remove('open');
+        }));
+    </script>
+    <script src="../js/lang-dropdown.js"></script>
+</body>
+
+</html>

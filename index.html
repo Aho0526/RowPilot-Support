@@ -109,6 +109,11 @@
       <a href="#features" class="btn btn-primary" id="hero-cta-feat">機能を見る</a>
       <a href="#story" class="btn btn-ghost" id="hero-cta-story">開発ストーリー</a>
     </div>
+    <a href="news/android-coming-soon.html" class="hero-platform-note" id="hero-android-note">
+      <span class="hero-platform-badge">予告</span>
+      <span>Android版は2027年初頭に登場予定</span>
+      <span class="hero-platform-arrow">→</span>
+    </a>
   </section>
 
   <!-- ── FEATURES ───────────────────────────── -->
@@ -154,7 +159,9 @@
             </svg>
           </div>
           <h3>PM5連携 (練習タブ)</h3>
-          <p>Concept2のローイングエルゴ（PM5）とBluetooth接続。目標メニューの送受信に対応。複数台の同時トレーニング・一括送信にはProプラン（最大4台）またはManagerプラン以上（最大10台）が必要です。</p>
+          <p>
+            Concept2のローイングエルゴ（PM5）とBluetooth接続。目標メニューの送受信に対応。複数台の同時トレーニング・一括送信にはProプラン（最大4台）またはManagerプラン以上（最大10台）が必要です。
+          </p>
         </div>
 
 
@@ -269,7 +276,8 @@
                 </div>
               </div>
               <div class="video-container">
-                <video src="pictures/SimultaneousTransmission.MP4" poster="pictures/SimultaneousTransmission-poster.jpg" autoplay loop muted playsinline webkit-playsinline preload="auto"></video>
+                <video src="pictures/SimultaneousTransmission.MP4" poster="pictures/SimultaneousTransmission-poster.jpg"
+                  autoplay loop muted playsinline webkit-playsinline preload="auto"></video>
               </div>
               <div class="video-caption">
                 <span>接続したすべてのエルゴへ一斉にワークアウトを送信・同期開始</span>
@@ -290,7 +298,8 @@
     <div class="rv-pin">
       <div class="rv-stage" id="rv-stage">
         <div class="rv-video-frame" id="rv-frame">
-          <video src="pictures/RaceView.MP4" poster="pictures/RaceView-poster.jpg" autoplay loop muted playsinline webkit-playsinline preload="auto"></video>
+          <video src="pictures/RaceView.MP4" poster="pictures/RaceView-poster.jpg" autoplay loop muted playsinline
+            webkit-playsinline preload="auto"></video>
           <div class="rv-veil" id="rv-veil"></div>
         </div>
         <div class="rv-mask" id="rv-mask" aria-hidden="true">
@@ -307,348 +316,349 @@
   </section>
 
   <!-- ── PREMIUM ─────────────────────────────── -->
-    <section id="premium" class="premium-sec">
-      <div class="container">
-        <div class="sec-header">
-          <span class="sec-label">Plans</span>
-          <h2>あなたに合った<br>プランを選ぼう</h2>
-          <p>無料から始められます。チームの規模に合わせてアップグレード。</p>
-        </div>
-        <div class="plans-grid">
-
-          <!-- Free -->
-          <div class="plan-card" id="plan-free">
-            <div class="plan-card-top">
-              <div class="plan-name">Free</div>
-              <div class="plan-price">¥0<span>/月</span></div>
-              <p class="plan-tagline">まずは試してみたい方へ</p>
-            </div>
-            <ul class="plan-features">
-              <li class="feat-yes">GPS計測・SPMリアルタイム表示</li>
-              <li class="feat-yes">気象庁の潮汐グラフ・天気予報（最寄り自動取得）</li>
-              <li class="feat-yes">無制限セッション履歴</li>
-              <li class="feat-yes">1台のPM5と双方向通信</li>
-              <li class="feat-yes">緊急SOS送信</li>
-              <li class="feat-no">ForceCurveグラフ表示</li>
-              <li class="feat-no">マネージャーモード</li>
-            </ul>
-            <button class="plan-btn" data-plan="free">このプランの詳細</button>
-          </div>
-
-          <!-- Pro -->
-          <div class="plan-card" id="plan-pro">
-            <div class="plan-card-top">
-              <div class="plan-name">Pro</div>
-              <div class="plan-price">¥200<span>/月</span></div>
-              <p class="plan-tagline">個人の上級者向け</p>
-            </div>
-            <ul class="plan-features">
-              <li class="feat-yes">Free の全機能</li>
-              <li class="feat-yes">ForceCurveグラフ表示</li>
-              <li class="feat-yes">全国の潮位観測所から任意選択・事前確認</li>
-              <li class="feat-yes">最大4台までのPM5接続（メニュー送受信）</li>
-              <li class="feat-yes">クルー管理・ゴーストレース</li>
-              <li class="feat-no">マネージャーモード</li>
-            </ul>
-            <button class="plan-btn" data-plan="pro">このプランの詳細</button>
-          </div>
-
-          <!-- Manager -->
-          <div class="plan-card" id="plan-manager">
-            <div class="plan-card-top">
-              <div class="plan-name">Manager</div>
-              <div class="plan-price">¥500<span>/月</span></div>
-              <p class="plan-tagline">マネージャー・顧問向け</p>
-            </div>
-            <ul class="plan-features">
-              <li class="feat-yes">Pro の全機能</li>
-              <li class="feat-yes">マネージャーモード（最大10台までのメニュー一括送信・受信）</li>
-              <li class="feat-yes">リアルタイム進捗モニタリング</li>
-              <li class="feat-yes">進捗データを選手に共有</li>
-              <li class="feat-no">チーム管理機能</li>
-              <li class="feat-no">レースビュー</li>
-            </ul>
-            <button class="plan-btn" data-plan="manager">このプランの詳細</button>
-          </div>
-
-          <!-- Team -->
-          <div class="plan-card" id="plan-team">
-            <div class="plan-card-top">
-              <div class="plan-name">Team</div>
-              <div class="plan-price">¥1,000<span>/月</span></div>
-              <p class="plan-tagline">部活・小規模団体向け</p>
-            </div>
-            <ul class="plan-features">
-              <li class="feat-yes">Manager の全機能</li>
-              <li class="feat-yes">マネージャー権限を1名に付与可能</li>
-              <li class="feat-yes">30人までのチーム管理（オーナー除く）</li>
-              <li class="feat-yes">クラウド同期・Team Web（Webコーチ3名まで）</li>
-              <li class="feat-no">管理者権限の付与</li>
-              <li class="feat-no">レースビュー・CSV出力</li>
-            </ul>
-            <button class="plan-btn" data-plan="team">このプランの詳細</button>
-          </div>
-
-          <!-- MAX -->
-          <div class="plan-card" id="plan-max">
-            <div class="plan-card-top">
-              <div class="plan-name">MAX</div>
-              <div class="plan-price">¥3,000<span>/月</span></div>
-              <p class="plan-tagline">部活・中規模団体向け</p>
-            </div>
-            <ul class="plan-features">
-              <li class="feat-yes">Team の全機能</li>
-              <li class="feat-yes">マネージャー権限を3名に付与可能</li>
-              <li class="feat-yes">管理者権限を3名に付与可能（兼任可）</li>
-              <li class="feat-yes">100人までのチーム管理・Webコーチ10名まで</li>
-              <li class="feat-yes">レースビュー解放・CSVエクスポート</li>
-            </ul>
-            <button class="plan-btn" data-plan="max">このプランの詳細</button>
-          </div>
-
-
-        </div>
-        <p class="plans-note">※ご購入はアプリ内（App Store）の定期購読からのみ行えます。このサイトでの直接販売は行っておりません。</p>
-        <p class="plans-note">競技に集中してもらいたいので、広告はプランに関わらず一切表示されません。</p>
+  <section id="premium" class="premium-sec">
+    <div class="container">
+      <div class="sec-header">
+        <span class="sec-label">Plans</span>
+        <h2>あなたに合った<br>プランを選ぼう</h2>
+        <p>無料から始められます。チームの規模に合わせてアップグレード。</p>
       </div>
-    </section>
+      <div class="plans-grid">
 
-    <!-- ── STORY ───────────────────────────────── -->
-    <section id="story" class="story-sec">
-      <div class="container">
-        <div class="story-wrap">
-          <h2>RowPilot が生まれた背景</h2>
-          <div class="story-body">
-            <p>
-              部活でGPSレート計が圧倒的に足りない——それが開発のスタート地点でした。市販品は高価で、艇の人数分を揃えることは難しい。なら、みんなが持っているスマホを使えばいい。そのひらめきから、約1年間の開発が始まりました。
-            </p>
-            <p>当初はシンプルな計測アプリを想定していましたが、「潮汐情報もアプリ内で見たい」「エルゴのデータも連携したい」という要求が積み重なり、気づけば水上と陸上の両方をカバーする統合アプリになっていました。</p>
-            <div class="story-quote">
-              「PM5との通信は本当に難しかった。AIと何日も話し合っても解決しない壁にぶつかり、ダメ元で Concept2 本社に英語でメールを送ったら、エンジニアの Ryan
-              さんがとても親身に手伝ってくれた。最終的に9台のエルゴに同時メニューを送り、8台で相互通信を成功させることができた。」<br>
-              「おそらく世界初の快挙であろう」
-            </div>
-            <p>収益の一部は、高知県ローイング協会への寄贈に充てられます。一人の高校生がAIとともに作ったアプリが、ローイング界の底上げに少しでも貢献できればと切に願い開発を続けています。
-
-            </p>
+        <!-- Free -->
+        <div class="plan-card" id="plan-free">
+          <div class="plan-card-top">
+            <div class="plan-name">Free</div>
+            <div class="plan-price">¥0<span>/月</span></div>
+            <p class="plan-tagline">まずは試してみたい方へ</p>
           </div>
-          <div class="story-footer">
-            <div class="dev-info">
-              <img src="pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" alt="developer icon">
-              <div>
-                <div class="dev-name">Kaito Nakahira</div>
-                <div class="dev-role">RowPilot Developer</div>
-              </div>
-            </div>
-            <div class="donate-tag">
-              収益の一部は開発者を通じて<br><strong>高知県ローイング協会</strong>へ寄贈されます
+          <ul class="plan-features">
+            <li class="feat-yes">GPS計測・SPMリアルタイム表示</li>
+            <li class="feat-yes">気象庁の潮汐グラフ・天気予報（最寄り自動取得）</li>
+            <li class="feat-yes">無制限セッション履歴</li>
+            <li class="feat-yes">1台のPM5と双方向通信</li>
+            <li class="feat-yes">緊急SOS送信</li>
+            <li class="feat-no">ForceCurveグラフ表示</li>
+            <li class="feat-no">マネージャーモード</li>
+          </ul>
+          <button class="plan-btn" data-plan="free">このプランの詳細</button>
+        </div>
+
+        <!-- Pro -->
+        <div class="plan-card" id="plan-pro">
+          <div class="plan-card-top">
+            <div class="plan-name">Pro</div>
+            <div class="plan-price">¥200<span>/月</span></div>
+            <p class="plan-tagline">個人の上級者向け</p>
+          </div>
+          <ul class="plan-features">
+            <li class="feat-yes">Free の全機能</li>
+            <li class="feat-yes">ForceCurveグラフ表示</li>
+            <li class="feat-yes">全国の潮位観測所から任意選択・事前確認</li>
+            <li class="feat-yes">最大4台までのPM5接続（メニュー送受信）</li>
+            <li class="feat-yes">クルー管理・ゴーストレース</li>
+            <li class="feat-no">マネージャーモード</li>
+          </ul>
+          <button class="plan-btn" data-plan="pro">このプランの詳細</button>
+        </div>
+
+        <!-- Manager -->
+        <div class="plan-card" id="plan-manager">
+          <div class="plan-card-top">
+            <div class="plan-name">Manager</div>
+            <div class="plan-price">¥500<span>/月</span></div>
+            <p class="plan-tagline">マネージャー・顧問向け</p>
+          </div>
+          <ul class="plan-features">
+            <li class="feat-yes">Pro の全機能</li>
+            <li class="feat-yes">マネージャーモード（最大10台までのメニュー一括送信・受信）</li>
+            <li class="feat-yes">リアルタイム進捗モニタリング</li>
+            <li class="feat-yes">進捗データを選手に共有</li>
+            <li class="feat-no">チーム管理機能</li>
+            <li class="feat-no">レースビュー</li>
+          </ul>
+          <button class="plan-btn" data-plan="manager">このプランの詳細</button>
+        </div>
+
+        <!-- Team -->
+        <div class="plan-card" id="plan-team">
+          <div class="plan-card-top">
+            <div class="plan-name">Team</div>
+            <div class="plan-price">¥1,000<span>/月</span></div>
+            <p class="plan-tagline">部活・小規模団体向け</p>
+          </div>
+          <ul class="plan-features">
+            <li class="feat-yes">Manager の全機能</li>
+            <li class="feat-yes">マネージャー権限を1名に付与可能</li>
+            <li class="feat-yes">30人までのチーム管理（オーナー除く）</li>
+            <li class="feat-yes">クラウド同期・Team Web（Webコーチ3名まで）</li>
+            <li class="feat-no">管理者権限の付与</li>
+            <li class="feat-no">レースビュー・CSV出力</li>
+          </ul>
+          <button class="plan-btn" data-plan="team">このプランの詳細</button>
+        </div>
+
+        <!-- MAX -->
+        <div class="plan-card" id="plan-max">
+          <div class="plan-card-top">
+            <div class="plan-name">MAX</div>
+            <div class="plan-price">¥3,000<span>/月</span></div>
+            <p class="plan-tagline">部活・中規模団体向け</p>
+          </div>
+          <ul class="plan-features">
+            <li class="feat-yes">Team の全機能</li>
+            <li class="feat-yes">マネージャー権限を3名に付与可能</li>
+            <li class="feat-yes">管理者権限を3名に付与可能（兼任可）</li>
+            <li class="feat-yes">100人までのチーム管理・Webコーチ10名まで</li>
+            <li class="feat-yes">レースビュー解放・CSVエクスポート</li>
+          </ul>
+          <button class="plan-btn" data-plan="max">このプランの詳細</button>
+        </div>
+
+
+      </div>
+      <p class="plans-note">※ご購入はアプリ内（App Store）の定期購読からのみ行えます。このサイトでの直接販売は行っておりません。</p>
+      <p class="plans-note">※現在はiOS版のみ対応しています。Android版は2027年初頭頃の公開に向けて開発中です。</p>
+      <p class="plans-note">競技に集中してもらいたいので、広告はプランに関わらず一切表示されません。</p>
+    </div>
+  </section>
+
+  <!-- ── STORY ───────────────────────────────── -->
+  <section id="story" class="story-sec">
+    <div class="container">
+      <div class="story-wrap">
+        <h2>RowPilot が生まれた背景</h2>
+        <div class="story-body">
+          <p>
+            部活でGPSレート計が圧倒的に足りない——それが開発のスタート地点でした。市販品は高価で、艇の人数分を揃えることは難しい。なら、みんなが持っているスマホを使えばいい。そのひらめきから、約1年間の開発が始まりました。
+          </p>
+          <p>当初はシンプルな計測アプリを想定していましたが、「潮汐情報もアプリ内で見たい」「エルゴのデータも連携したい」という要求が積み重なり、気づけば水上と陸上の両方をカバーする統合アプリになっていました。</p>
+          <div class="story-quote">
+            「PM5との通信は本当に難しかった。AIと何日も話し合っても解決しない壁にぶつかり、ダメ元で Concept2 本社に英語でメールを送ったら、エンジニアの Ryan
+            さんがとても親身に手伝ってくれた。最終的に9台のエルゴに同時メニューを送り、8台で相互通信を成功させることができた。」<br>
+            「おそらく世界初の快挙であろう」
+          </div>
+          <p>収益の一部は、高知県ローイング協会への寄贈に充てられます。一人の高校生がAIとともに作ったアプリが、ローイング界の底上げに少しでも貢献できればと切に願い開発を続けています。
+
+          </p>
+        </div>
+        <div class="story-footer">
+          <div class="dev-info">
+            <img src="pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" alt="developer icon">
+            <div>
+              <div class="dev-name">Kaito Nakahira</div>
+              <div class="dev-role">RowPilot Developer</div>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── FOOTER ──────────────────────────────── -->
-    <footer>
-      <div class="footer-inner">
-        <a href="#" class="footer-logo">
-          <img src="pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" alt="RowPilot">
-          RowPilot
-        </a>
-        <div class="footer-links">
-          <a href="#">ホーム</a>
-          <a href="news/">お知らせ</a>
-          <a href="support/">サポート</a>
-          <a href="privacy-policy/">プライバシーポリシー</a>
-          <a href="terms/">利用規約</a>
-          <a href="/dev/">開発</a>
-          <a href="/teams/">チーム</a>
-        </div>
-      </div>
-      <p class="footer-disclaimer">
-        &copy; 2026 RowPilot<br>
-        RowPilot は独立したアプリであり、他の&quot;RowPilot&quot;の名前を有するアプリ、Concept2, Inc.、または Cloudflare, Inc. と提携、承認、後援の関係はありません。<br>
-        Concept2、RowErg、PM5、Cloudflare はそれぞれの所有者の商標です。
-      </p>
-    </footer>
-
-    <!-- ── PLAN DETAIL MODAL ───────────────────── -->
-    <div class="overlay" id="plan-overlay">
-      <div class="modal" id="plan-modal">
-        <button class="modal-close-btn" id="modal-close">&times;</button>
-        <div class="modal-plan-name" id="m-name"></div>
-        <div class="modal-plan-price" id="m-price"></div>
-        <div class="modal-plan-desc" id="m-desc"></div>
-        <ul class="modal-list" id="m-feats"></ul>
-        <div id="m-note" class="modal-note">※このプランはRowPilotアプリ内（App Storeの定期購読）からご加入いただけます。このWebサイトでの直接販売・決済は行っておりません。
+          <div class="donate-tag">
+            収益の一部は開発者を通じて<br><strong>高知県ローイング協会</strong>へ寄贈されます
+          </div>
         </div>
       </div>
     </div>
+  </section>
 
-    <script>
-      // ─ Hamburger ─────────────────────────────
-      const toggle = document.getElementById('nav-toggle');
-      const mMenu = document.getElementById('mobile-menu');
+  <!-- ── FOOTER ──────────────────────────────── -->
+  <footer>
+    <div class="footer-inner">
+      <a href="#" class="footer-logo">
+        <img src="pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" alt="RowPilot">
+        RowPilot
+      </a>
+      <div class="footer-links">
+        <a href="#">ホーム</a>
+        <a href="news/">お知らせ</a>
+        <a href="support/">サポート</a>
+        <a href="privacy-policy/">プライバシーポリシー</a>
+        <a href="terms/">利用規約</a>
+        <a href="/dev/">開発</a>
+        <a href="/teams/">チーム</a>
+      </div>
+    </div>
+    <p class="footer-disclaimer">
+      &copy; 2026 RowPilot<br>
+      RowPilot は独立したアプリであり、他の&quot;RowPilot&quot;の名前を有するアプリ、Concept2, Inc.、または Cloudflare, Inc. と提携、承認、後援の関係はありません。<br>
+      Concept2、RowErg、PM5、Cloudflare はそれぞれの所有者の商標です。
+    </p>
+  </footer>
 
-      toggle.addEventListener('click', () => {
-        const open = mMenu.classList.toggle('open');
-        toggle.classList.toggle('open', open);
+  <!-- ── PLAN DETAIL MODAL ───────────────────── -->
+  <div class="overlay" id="plan-overlay">
+    <div class="modal" id="plan-modal">
+      <button class="modal-close-btn" id="modal-close">&times;</button>
+      <div class="modal-plan-name" id="m-name"></div>
+      <div class="modal-plan-price" id="m-price"></div>
+      <div class="modal-plan-desc" id="m-desc"></div>
+      <ul class="modal-list" id="m-feats"></ul>
+      <div id="m-note" class="modal-note">※このプランはRowPilotアプリ内（App Storeの定期購読）からご加入いただけます。このWebサイトでの直接販売・決済は行っておりません。
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ─ Hamburger ─────────────────────────────
+    const toggle = document.getElementById('nav-toggle');
+    const mMenu = document.getElementById('mobile-menu');
+
+    toggle.addEventListener('click', () => {
+      const open = mMenu.classList.toggle('open');
+      toggle.classList.toggle('open', open);
+    });
+
+    // Close on link click
+    mMenu.querySelectorAll('a').forEach(a => {
+      a.addEventListener('click', () => {
+        mMenu.classList.remove('open');
+        toggle.classList.remove('open');
       });
+    });
 
-      // Close on link click
-      mMenu.querySelectorAll('a').forEach(a => {
-        a.addEventListener('click', () => {
-          mMenu.classList.remove('open');
-          toggle.classList.remove('open');
-        });
+    // ─ Plan modal ────────────────────────────
+    const plans = {
+      free: {
+        name: 'RowPilot Free', price: '¥0 / 月',
+        desc: 'まずは試してみたい方向けの無料プランです。インストール後すぐに使い始められます。',
+        feats: [
+          'GPS計測・SPMリアルタイム表示',
+          '気象庁の潮汐グラフ・天気予報（最寄り自動取得）',
+          '無制限セッション履歴',
+          '1台のPM5と双方向通信',
+          '緊急SOS送信'
+        ]
+      },
+      pro: {
+        name: 'RowPilot Pro', price: '¥200 / 月',
+        desc: '記録を深く分析したい個人選手向けのプランです。',
+        feats: [
+          'Free の全機能',
+          'ForceCurveグラフ表示',
+          '全国の潮位観測所から任意選択・事前確認',
+          '最大4台までのPM5接続（メニュー送受信）',
+          'クルー管理・ゴーストレース'
+        ]
+      },
+      manager: {
+        name: 'RowPilot Manager', price: '¥500 / 月',
+        desc: 'エルゴ練習を管理したいマネージャー・顧問向けのプランです。Bluetooth で最大10台に接続できます。',
+        feats: [
+          'Pro の全機能',
+          'マネージャーモード（最大10台までのメニュー一括送信・受信）',
+          'リアルタイム進捗モニタリング',
+          '進捗データを選手に共有'
+        ]
+      },
+      team: {
+        name: 'RowPilot Team', price: '¥1,000 / 月',
+        desc: '部活・小規模団体向けプランです。複数人でマネージャーモードを使用し、チーム全体を管理できます。',
+        feats: [
+          'Manager の全機能',
+          'マネージャー権限を1名に付与可能',
+          '30人までのチーム管理（オーナー除く）',
+          'クラウド同期（Cloudflare D1）・Team Web（Webコーチ3名まで）'
+        ]
+      },
+      max: {
+        name: 'RowPilot MAX', price: '¥3,000 / 月',
+        desc: '部活・中規模団体向けプランです。レースビューで練習に競争要素を加えられ、CSV出力や複数指導者体制にも対応します。',
+        feats: [
+          'Team の全機能',
+          'マネージャー権限を3名に付与可能',
+          '管理者権限を3名に付与可能（マネージャー共有と兼任可）',
+          '100人までのチーム管理（オーナー除く）・Webコーチ10名まで',
+          'レースビュー解放',
+          'CSV形式での記録エクスポート（アプリ・Team Web）'
+        ]
+      }
+    };
+
+    const overlay = document.getElementById('plan-overlay');
+
+    document.querySelectorAll('.plan-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = plans[btn.dataset.plan];
+        if (!p) return;
+        document.getElementById('m-name').textContent = p.name;
+        document.getElementById('m-price').textContent = p.price;
+        document.getElementById('m-desc').textContent = p.desc;
+        const ul = document.getElementById('m-feats');
+        ul.innerHTML = '';
+        p.feats.forEach(f => { const li = document.createElement('li'); li.textContent = f; ul.appendChild(li); });
+        const note = document.getElementById('m-note');
+        if (btn.dataset.plan === 'free') {
+          note.textContent = 'このプランは完全無料です。RowPilotをApp Storeからダウンロードするだけで、すぐにお使いいただけます。';
+        } else {
+          note.textContent = '※このプランはRowPilotアプリ内（App Storeの定期購読）からご加入いただけます。このWebサイトでの直接販売・決済は行っておりません。';
+        }
+        overlay.classList.add('open');
       });
+    });
 
-      // ─ Plan modal ────────────────────────────
-      const plans = {
-        free: {
-          name: 'RowPilot Free', price: '¥0 / 月',
-          desc: 'まずは試してみたい方向けの無料プランです。インストール後すぐに使い始められます。',
-          feats: [
-            'GPS計測・SPMリアルタイム表示',
-            '気象庁の潮汐グラフ・天気予報（最寄り自動取得）',
-            '無制限セッション履歴',
-            '1台のPM5と双方向通信',
-            '緊急SOS送信'
-          ]
-        },
-        pro: {
-          name: 'RowPilot Pro', price: '¥200 / 月',
-          desc: '記録を深く分析したい個人選手向けのプランです。',
-          feats: [
-            'Free の全機能',
-            'ForceCurveグラフ表示',
-            '全国の潮位観測所から任意選択・事前確認',
-            '最大4台までのPM5接続（メニュー送受信）',
-            'クルー管理・ゴーストレース'
-          ]
-        },
-        manager: {
-          name: 'RowPilot Manager', price: '¥500 / 月',
-          desc: 'エルゴ練習を管理したいマネージャー・顧問向けのプランです。Bluetooth で最大10台に接続できます。',
-          feats: [
-            'Pro の全機能',
-            'マネージャーモード（最大10台までのメニュー一括送信・受信）',
-            'リアルタイム進捗モニタリング',
-            '進捗データを選手に共有'
-          ]
-        },
-        team: {
-          name: 'RowPilot Team', price: '¥1,000 / 月',
-          desc: '部活・小規模団体向けプランです。複数人でマネージャーモードを使用し、チーム全体を管理できます。',
-          feats: [
-            'Manager の全機能',
-            'マネージャー権限を1名に付与可能',
-            '30人までのチーム管理（オーナー除く）',
-            'クラウド同期（Cloudflare D1）・Team Web（Webコーチ3名まで）'
-          ]
-        },
-        max: {
-          name: 'RowPilot MAX', price: '¥3,000 / 月',
-          desc: '部活・中規模団体向けプランです。レースビューで練習に競争要素を加えられ、CSV出力や複数指導者体制にも対応します。',
-          feats: [
-            'Team の全機能',
-            'マネージャー権限を3名に付与可能',
-            '管理者権限を3名に付与可能（マネージャー共有と兼任可）',
-            '100人までのチーム管理（オーナー除く）・Webコーチ10名まで',
-            'レースビュー解放',
-            'CSV形式での記録エクスポート（アプリ・Team Web）'
-          ]
-        }
-      };
+    const closeModal = () => overlay.classList.remove('open');
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+  </script>
+  <script>
+    (function () {
+      const sec = document.getElementById('race-view');
+      if (!sec) return;
+      const frame = document.getElementById('rv-frame');
+      const mask = document.getElementById('rv-mask');
+      const title = document.getElementById('rv-title');
+      const caption = document.getElementById('rv-caption');
+      const veil = document.getElementById('rv-veil');
+      const video = frame.querySelector('video');
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+      const ease = t => t * t * (3 - 2 * t);
+      let ticking = false;
 
-      const overlay = document.getElementById('plan-overlay');
+      function update() {
+        ticking = false;
+        if (reduce.matches) return;
+        const vh = window.innerHeight, vw = window.innerWidth;
+        const rect = sec.getBoundingClientRect();
+        const total = rect.height - vh;
+        const p = clamp(-rect.top / total, 0, 1);
 
-      document.querySelectorAll('.plan-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const p = plans[btn.dataset.plan];
-          if (!p) return;
-          document.getElementById('m-name').textContent = p.name;
-          document.getElementById('m-price').textContent = p.price;
-          document.getElementById('m-desc').textContent = p.desc;
-          const ul = document.getElementById('m-feats');
-          ul.innerHTML = '';
-          p.feats.forEach(f => { const li = document.createElement('li'); li.textContent = f; ul.appendChild(li); });
-          const note = document.getElementById('m-note');
-          if (btn.dataset.plan === 'free') {
-            note.textContent = 'このプランは完全無料です。RowPilotをApp Storeからダウンロードするだけで、すぐにお使いいただけます。';
-          } else {
-            note.textContent = '※このプランはRowPilotアプリ内（App Storeの定期購読）からご加入いただけます。このWebサイトでの直接販売・決済は行っておりません。';
-          }
-          overlay.classList.add('open');
-        });
-      });
+        // 0.00-0.18 文字から動画が見える / 0.18-0.65 文字が上へ移動し動画のみに / 0.65- 説明表示
+        const t = ease(clamp((p - 0.18) / 0.47, 0, 1));
+        const fw = frame.offsetWidth, fh = frame.offsetHeight;
+        const cover = Math.max(vw / fw, vh / fh) * 1.02;
+        const scale = cover + (1 - cover) * t;
 
-      const closeModal = () => overlay.classList.remove('open');
-      document.getElementById('modal-close').addEventListener('click', closeModal);
-      overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
-      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
-    </script>
-    <script>
-      (function () {
-        const sec = document.getElementById('race-view');
-        if (!sec) return;
-        const frame = document.getElementById('rv-frame');
-        const mask = document.getElementById('rv-mask');
-        const title = document.getElementById('rv-title');
-        const caption = document.getElementById('rv-caption');
-        const veil = document.getElementById('rv-veil');
-        const video = frame.querySelector('video');
-        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-        const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-        const ease = t => t * t * (3 - 2 * t);
-        let ticking = false;
+        veil.style.opacity = 1 - ease(clamp((p - 0.05) / 0.13, 0, 1));
+        video.style.opacity = clamp((p - 0.04) / 0.14, 0, 1);
+        frame.style.transform = 'scale(' + scale + ')';
+        frame.style.borderRadius = (28 * t) + 'px';
+        mask.style.setProperty('--t', t);
+        title.style.transform = 'translateY(' + (-t * (vh * 0.75)) + 'px)';
+        title.style.opacity = 1 - clamp((t - 0.6) / 0.4, 0, 1);
+        mask.style.visibility = t >= 1 ? 'hidden' : 'visible';
 
-        function update() {
-          ticking = false;
-          if (reduce.matches) return;
-          const vh = window.innerHeight, vw = window.innerWidth;
-          const rect = sec.getBoundingClientRect();
-          const total = rect.height - vh;
-          const p = clamp(-rect.top / total, 0, 1);
+        const c = ease(clamp((p - 0.7) / 0.2, 0, 1));
+        caption.style.opacity = c;
+        caption.style.transform = 'translateY(' + ((1 - c) * 24) + 'px)';
+      }
 
-          // 0.00-0.18 文字から動画が見える / 0.18-0.65 文字が上へ移動し動画のみに / 0.65- 説明表示
-          const t = ease(clamp((p - 0.18) / 0.47, 0, 1));
-          const fw = frame.offsetWidth, fh = frame.offsetHeight;
-          const cover = Math.max(vw / fw, vh / fh) * 1.02;
-          const scale = cover + (1 - cover) * t;
+      function onScroll() {
+        if (!ticking) { ticking = true; requestAnimationFrame(update); }
+      }
 
-          veil.style.opacity = 1 - ease(clamp((p - 0.05) / 0.13, 0, 1));
-          video.style.opacity = clamp((p - 0.04) / 0.14, 0, 1);
-          frame.style.transform = 'scale(' + scale + ')';
-          frame.style.borderRadius = (28 * t) + 'px';
-          mask.style.setProperty('--t', t);
-          title.style.transform = 'translateY(' + (-t * (vh * 0.75)) + 'px)';
-          title.style.opacity = 1 - clamp((t - 0.6) / 0.4, 0, 1);
-          mask.style.visibility = t >= 1 ? 'hidden' : 'visible';
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      if (reduce.matches) sec.classList.add('rv-static');
+      update();
 
-          const c = ease(clamp((p - 0.7) / 0.2, 0, 1));
-          caption.style.opacity = c;
-          caption.style.transform = 'translateY(' + ((1 - c) * 24) + 'px)';
-        }
-
-        function onScroll() {
-          if (!ticking) { ticking = true; requestAnimationFrame(update); }
-        }
-
-        window.addEventListener('scroll', onScroll, { passive: true });
-        window.addEventListener('resize', onScroll);
-        if (reduce.matches) sec.classList.add('rv-static');
-        update();
-
-        if ('IntersectionObserver' in window) {
-          new IntersectionObserver(entries => {
-            entries.forEach(e => { e.isIntersecting ? video.play().catch(() => {}) : video.pause(); });
-          }, { threshold: 0 }).observe(sec);
-        }
-      })();
-    </script>
-    <script src="js/home-fx.js"></script>
-    <script src="js/lang-dropdown.js"></script>
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(entries => {
+          entries.forEach(e => { e.isIntersecting ? video.play().catch(() => { }) : video.pause(); });
+        }, { threshold: 0 }).observe(sec);
+      }
+    })();
+  </script>
+  <script src="js/home-fx.js"></script>
+  <script src="js/lang-dropdown.js"></script>
 </body>
 
 </html>

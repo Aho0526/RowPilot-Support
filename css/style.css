@@ -277,6 +277,51 @@ header {
     animation: fadeUp 0.8s 0.3s var(--ease) both;
 }
 
+.hero-platform-note {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-top: 1.5rem;
+    padding: 0.5rem 1.05rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-2);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    text-decoration: none;
+    max-width: 100%;
+    transition: border-color 0.2s var(--ease), background 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
+    animation: fadeUp 0.8s 0.4s var(--ease) both;
+}
+.hero-platform-note:hover {
+    border-color: rgba(77, 203, 255, 0.35);
+    background: rgba(77, 203, 255, 0.08);
+    color: var(--text);
+    transform: translateY(-1px);
+}
+.hero-platform-badge {
+    padding: 0.14rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    background: rgba(255, 179, 71, 0.14);
+    color: var(--gold);
+    border: 1px solid rgba(255, 179, 71, 0.3);
+    flex-shrink: 0;
+}
+.hero-platform-arrow {
+    color: var(--accent);
+    font-weight: 700;
+    transition: transform 0.2s var(--ease);
+}
+.hero-platform-note:hover .hero-platform-arrow {
+    transform: translateX(3px);
+}
+
 /* ── BUTTONS ─────────────────────────────────── */
 .btn {
     display: inline-flex;
@@ -1250,6 +1295,7 @@ footer {
 @media (max-width: 480px) {
     .plans-grid { grid-template-columns: 1fr; }
     .hero-cta { flex-direction: column; align-items: stretch; }
+    .hero-platform-note { border-radius: 14px; padding: 0.65rem 0.9rem; font-size: 0.78rem; }
     .btn { justify-content: center; }
 }
 

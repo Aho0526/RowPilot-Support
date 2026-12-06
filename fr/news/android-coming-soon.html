@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Version Android : développement et calendrier de sortie — RowPilot</title>
+    <meta name="description"
+        content="RowPilot pour Android est prévu début 2027. Transfert de données entre iPhone et Android, fonctions d'équipe et ce que vous pouvez déjà utiliser sur Android.">
+    <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <style>
+        .policy-wrap {
+            max-width: 1160px;
+            width: calc(100% - 2rem);
+        }
+
+        .policy-lead {
+            max-width: 880px;
+        }
+
+        .flow-card {
+            background: var(--bg-2);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .flow-card h2 {
+            font-family: var(--font-h);
+            font-size: 1.35rem;
+            font-weight: 800;
+            margin-top: 0;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            color: var(--text);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.75rem;
+        }
+
+        .flow-card>p {
+            color: var(--text-2);
+            font-size: 0.95rem;
+            line-height: 1.7;
+            margin-bottom: 1.35rem;
+        }
+
+        .feat-highlight-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1.25rem;
+            margin: 1.25rem 0 0.25rem;
+        }
+
+        .feat-highlight-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.35rem;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .feat-highlight-item:hover {
+            border-color: rgba(77, 203, 255, 0.3);
+            background: rgba(255, 255, 255, 0.045);
+        }
+
+        .feat-highlight-item h3 {
+            font-size: 1.05rem;
+            color: var(--accent);
+            margin-top: 0;
+            margin-bottom: 0.6rem;
+            line-height: 1.45;
+        }
+
+        .feat-highlight-item p {
+            color: var(--text-2);
+            font-size: 0.9rem;
+            line-height: 1.65;
+            margin: 0;
+        }
+
+        .pro-summary-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.75rem 2rem;
+            margin-top: 1rem;
+            margin-bottom: 0;
+        }
+
+        .toggle-all-btn {
+            display: none;
+            background: none;
+            border: none;
+            padding: 0.25rem 0;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--accent);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 1024px) {
+            .feat-highlight-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .policy-wrap {
+                width: calc(100% - 1rem);
+                margin: 5.5rem auto 3rem;
+                padding: 1.5rem 1rem;
+                border-radius: 16px;
+            }
+
+            .flow-card {
+                padding: 1.25rem;
+                margin-bottom: 1.5rem;
+                border-radius: 14px;
+            }
+
+            .flow-card h2 {
+                font-size: 1.15rem;
+            }
+
+            .toggle-all-btn {
+                display: inline-block;
+            }
+
+            .feat-highlight-grid {
+                grid-template-columns: 1fr;
+                gap: 0.65rem;
+                margin-top: 1rem;
+            }
+
+            .feat-highlight-item {
+                padding: 0.95rem 1.05rem;
+                cursor: pointer;
+            }
+
+            .feat-highlight-item h3 {
+                font-size: 0.98rem;
+                margin-bottom: 0;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.75rem;
+            }
+
+            .feat-highlight-item h3::after {
+                content: '▾';
+                font-size: 0.85rem;
+                color: var(--text-2);
+                transition: transform 0.2s ease;
+                flex-shrink: 0;
+            }
+
+            .feat-highlight-item.is-open h3 {
+                margin-bottom: 0.55rem;
+            }
+
+            .feat-highlight-item.is-open h3::after {
+                transform: rotate(180deg);
+                color: var(--accent);
+            }
+
+            .feat-highlight-item p {
+                display: none;
+                font-size: 0.88rem;
+            }
+
+            .feat-highlight-item.is-open p {
+                display: block;
+            }
+
+            .pro-summary-list {
+                grid-template-columns: 1fr;
+            }
+
+            .refund-meta-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .policy-callout {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.85rem;
+            padding: 1.25rem 1.35rem;
+            border-radius: 14px;
+            margin: 1.25rem 0 0;
+            font-size: 0.92rem;
+            line-height: 1.75;
+        }
+
+        .policy-callout-gold {
+            background: rgba(255, 179, 71, 0.06);
+            border: 1px solid rgba(255, 179, 71, 0.28);
+            color: var(--text);
+        }
+
+        .policy-callout-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            margin-top: 0.15rem;
+            color: var(--gold);
+        }
+
+        .policy-callout-icon svg {
+            width: 100%;
+            height: 100%;
+            color: inherit;
+        }
+
+        .refund-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.85rem;
+            margin: 1rem 0 1.25rem;
+        }
+
+        .refund-meta-item {
+            background: rgba(255, 179, 71, 0.05);
+            border: 1px solid rgba(255, 179, 71, 0.22);
+            border-radius: 12px;
+            padding: 1rem 1.15rem;
+        }
+
+        .refund-meta-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: var(--gold);
+            margin-bottom: 0.3rem;
+        }
+
+        .refund-meta-value {
+            display: block;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .refund-detail-list {
+            margin: 0.65rem 0 0;
+            padding-left: 1.25rem;
+            color: var(--text-2);
+            font-size: 0.88rem;
+            line-height: 1.75;
+        }
+
+        .refund-detail-list li + li {
+            margin-top: 0.35rem;
+        }
+
+        .flow-card-highlight {
+            border: 1.5px solid rgba(255, 179, 71, 0.55);
+            background: linear-gradient(135deg, rgba(255, 179, 71, 0.08), rgba(255, 179, 71, 0.02));
+            box-shadow: 0 8px 32px rgba(255, 179, 71, 0.08);
+        }
+
+        .flow-card-highlight h2 {
+            color: var(--gold);
+            border-bottom-color: rgba(255, 179, 71, 0.3);
+        }
+    
+        .flow-card>p:last-child { margin-bottom: 0; }
+
+        .roadmap-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.85rem;
+            margin: 1rem 0 1.25rem;
+        }
+
+        .roadmap-meta-item {
+            background: rgba(77, 203, 255, 0.05);
+            border: 1px solid rgba(77, 203, 255, 0.2);
+            border-radius: 12px;
+            padding: 1rem 1.15rem;
+        }
+
+        .roadmap-meta-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: var(--accent);
+            margin-bottom: 0.3rem;
+        }
+
+        .roadmap-meta-value {
+            display: block;
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        @media (max-width: 768px) {
+            .roadmap-meta-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+  <link rel="canonical" href="https://rowpilot.jp/fr/news/android-coming-soon.html">
+  <link rel="alternate" hreflang="ja" href="https://rowpilot.jp/news/android-coming-soon.html">
+  <link rel="alternate" hreflang="en" href="https://rowpilot.jp/en/news/android-coming-soon.html">
+  <link rel="alternate" hreflang="de" href="https://rowpilot.jp/de/news/android-coming-soon.html">
+  <link rel="alternate" hreflang="fr" href="https://rowpilot.jp/fr/news/android-coming-soon.html">
+  <link rel="alternate" hreflang="es" href="https://rowpilot.jp/es/news/android-coming-soon.html">
+  <link rel="alternate" hreflang="it" href="https://rowpilot.jp/it/news/android-coming-soon.html">
+  <link rel="alternate" hreflang="zh" href="https://rowpilot.jp/zh/news/android-coming-soon.html">
+  <link rel="alternate" hreflang="ko" href="https://rowpilot.jp/ko/news/android-coming-soon.html">
+  <link rel="alternate" hreflang="x-default" href="https://rowpilot.jp/news/android-coming-soon.html">
+</head>
+
+<body>
+
+    <header>
+        <div class="nav-wrap">
+            <a href="../" class="logo" id="nav-logo">
+                <img src="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" alt="RowPilot">
+                <span class="logo-text">RowPilot</span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../">Accueil</a></li>
+                <li><a href="./" class="active">Actualités</a></li>
+                <li><a href="../support/">Support</a></li>
+                <li><a href="../privacy-policy/">Confidentialité</a></li>
+                <li><a href="../terms/">Conditions</a></li>
+                <li><a href="/fr/dev/">Dév.</a></li>
+                <li><a href="/teams/?lang=fr">Équipes</a></li>
+                <li class="lang-dropdown-wrapper">
+                    <button class="lang-btn" type="button" aria-label="Choisir la langue">
+                        <span class="lang-globe">🌐</span>
+                        <span>FR</span>
+                        <span class="lang-arrow">▾</span>
+                    </button>
+                    <div class="lang-dropdown-menu">
+                        <a href="../../news/android-coming-soon.html" class="lang-dropdown-item"
+                            data-lang="ja"><span>日本語</span><span class="lang-code-badge">🇯🇵</span></a><a
+                            href="../../en/news/android-coming-soon.html" class="lang-dropdown-item"
+                            data-lang="en"><span>English</span><span class="lang-code-badge">🇺🇸</span></a><a
+                            href="../../de/news/android-coming-soon.html" class="lang-dropdown-item"
+                            data-lang="de"><span>Deutsch</span><span class="lang-code-badge">🇩🇪</span></a><a
+                            href="android-coming-soon.html" class="lang-dropdown-item active"
+                            data-lang="fr"><span>Français</span><span class="lang-code-badge">🇫🇷</span></a><a
+                            href="../../es/news/android-coming-soon.html" class="lang-dropdown-item"
+                            data-lang="es"><span>Español</span><span class="lang-code-badge">🇪🇸</span></a><a
+                            href="../../it/news/android-coming-soon.html" class="lang-dropdown-item"
+                            data-lang="it"><span>Italiano</span><span class="lang-code-badge">🇮🇹</span></a><a
+                            href="../../zh/news/android-coming-soon.html" class="lang-dropdown-item"
+                            data-lang="zh"><span>简体中文</span><span class="lang-code-badge">🇨🇳</span></a><a
+                            href="../../ko/news/android-coming-soon.html" class="lang-dropdown-item"
+                            data-lang="ko"><span>한국어</span><span class="lang-code-badge">🇰🇷</span></a>
+                    </div>
+                </li>
+            </ul>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Menu">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </header>
+
+    <nav class="mobile-menu" id="mobile-menu">
+        <div class="mobile-menu-inner">
+            <a href="../">Accueil</a>
+            <a href="./" class="active">Actualités</a>
+            <a href="../support/">Support</a>
+            <a href="../privacy-policy/">Confidentialité</a>
+            <a href="../terms/">Conditions</a>
+            <a href="/fr/dev/">Dév.</a>
+            <a href="/teams/?lang=fr">Équipes</a>
+            <div class="mobile-menu-divider"></div>
+            <div class="mobile-lang-sec">
+                <div class="mobile-lang-title">🌐 Langue</div>
+                <div class="mobile-lang-grid">
+                    <a href="../../news/android-coming-soon.html" class="mobile-lang-item"
+                        data-lang="ja"><span>日本語</span><span class="lang-code-badge">🇯🇵</span></a><a
+                        href="../../en/news/android-coming-soon.html" class="mobile-lang-item"
+                        data-lang="en"><span>English</span><span class="lang-code-badge">🇺🇸</span></a><a
+                        href="../../de/news/android-coming-soon.html" class="mobile-lang-item"
+                        data-lang="de"><span>Deutsch</span><span class="lang-code-badge">🇩🇪</span></a><a
+                        href="android-coming-soon.html" class="mobile-lang-item active"
+                        data-lang="fr"><span>Français</span><span class="lang-code-badge">🇫🇷</span></a><a
+                        href="../../es/news/android-coming-soon.html" class="mobile-lang-item"
+                        data-lang="es"><span>Español</span><span class="lang-code-badge">🇪🇸</span></a><a
+                        href="../../it/news/android-coming-soon.html" class="mobile-lang-item"
+                        data-lang="it"><span>Italiano</span><span class="lang-code-badge">🇮🇹</span></a><a
+                        href="../../zh/news/android-coming-soon.html" class="mobile-lang-item"
+                        data-lang="zh"><span>简体中文</span><span class="lang-code-badge">🇨🇳</span></a><a
+                        href="../../ko/news/android-coming-soon.html" class="mobile-lang-item"
+                        data-lang="ko"><span>한국어</span><span class="lang-code-badge">🇰🇷</span></a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="policy-wrap" style="animation: fadeUp 0.7s both;">
+        <div class="policy-hero">
+            <div class="policy-badge">Roadmap / Coming Soon</div>
+            <h1>Version Android : développement et calendrier de sortie</h1>
+            <p class="policy-lead">
+                RowPilot, jusqu'ici disponible uniquement sur iPhone et iPad, devrait arriver sur Android début 2027.
+            </p>
+            <p class="policy-updated">Publié le : 6 décembre 2026</p>
+        </div>
+
+        <div class="policy-content">
+            <div class="flow-card">
+                <h2><span>Disponibilité et calendrier</span></h2>
+                <div class="roadmap-meta-grid">
+                    <div class="roadmap-meta-item">
+                        <span class="roadmap-meta-label">Actuellement</span>
+                        <span class="roadmap-meta-value">Disponible uniquement sur iOS</span>
+                    </div>
+                    <div class="roadmap-meta-item">
+                        <span class="roadmap-meta-label">Version Android</span>
+                        <span class="roadmap-meta-value">Prévue début 2027</span>
+                    </div>
+                </div>
+                <p>Le calendrier peut évoluer selon l'avancement du développement et la validation par les stores. Nous annoncerons la date officielle sur cette page et sur notre site dès qu'elle sera fixée.</p>
+            </div>
+
+            <div class="flow-card">
+                <h2><span>Prise en charge d'Android prévue</span></h2>
+                <p>Notre objectif est que RowPilot fonctionne de la même manière dans les équipes qui utilisent à la fois des iPhone et des appareils Android.</p>
+                <div class="feat-highlight-grid">
+                    <div class="feat-highlight-item">
+                        <h3>Transfert de données avec iPhone</h3>
+                        <p>Le transfert de données entre iPhone et Android, jusqu'ici non pris en charge, sera disponible.</p>
+                    </div>
+                    <div class="feat-highlight-item">
+                        <h3>Fonctions d'équipe partagées</h3>
+                        <p>Vous pourrez rejoindre la même équipe que les utilisateurs iOS, partager les enregistrements d'entraînement et gérer l'équipe.</p>
+                    </div>
+                    <div class="feat-highlight-item">
+                        <h3>Disponibilité progressive des fonctions</h3>
+                        <p>Certaines fonctions pourraient ne pas être disponibles lors de la première version. Nous indiquerons les fonctions prises en charge à la sortie.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flow-card">
+                <h2><span>Déjà utilisable sur Android avant la sortie</span></h2>
+                <p>Si vous appartenez à une équipe avec le plan Team ou MAX, vous pouvez déjà consulter les enregistrements d'entraînement en ouvrant le <a href="/teams/?lang=fr" style="color: var(--accent); text-decoration: none; font-weight: 600;">portail Team Web</a> dans le navigateur de votre appareil Android.</p>
+                <p>Pour plus de détails, consultez la <a href="../support/#faq-android" style="color: var(--accent); text-decoration: none; font-weight: 600;">FAQ du support</a>.</p>
+            </div>
+
+            <h2 style="margin-top: 3rem;">Contact</h2>
+            <p>Pour toute question ou demande de fonctionnalité concernant la version Android, contactez notre support à l'adresse <a href="mailto:rowpilot.jp@gmail.com" style="color: #7dd3fc; text-decoration: underline;">rowpilot.jp@gmail.com</a>.</p>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-inner">
+            <a href="../" class="footer-logo">
+                <img src="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" alt="RowPilot">
+                RowPilot
+            </a>
+            <div class="footer-links">
+                <a href="../">Accueil</a>
+                <a href="./">Actualités</a>
+                <a href="../support/">Support</a>
+                <a href="../privacy-policy/">Confidentialité</a>
+                <a href="../terms/">Conditions</a>
+                <a href="/fr/dev/">Dév.</a>
+                <a href="/teams/?lang=fr">Équipes</a>
+            </div>
+            <div class="footer-copy">&copy; 2026 RowPilot. Tous droits réservés.</div>
+        </div>
+    </footer>
+
+    <script>
+        const toggle = document.getElementById('nav-toggle');
+        const mMenu = document.getElementById('mobile-menu');
+        toggle.addEventListener('click', () => {
+            const open = mMenu.classList.toggle('open');
+            toggle.classList.toggle('open', open);
+        });
+        mMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+            mMenu.classList.remove('open'); toggle.classList.remove('open');
+        }));
+
+        document.querySelectorAll('.flow-card').forEach(card => {
+            const items = card.querySelectorAll('.feat-highlight-item');
+            const toggleAllBtn = card.querySelector('.toggle-all-btn');
+            if (!items.length) return;
+
+            const syncToggleAllLabel = () => {
+                if (!toggleAllBtn) return;
+                const allOpen = Array.from(items).every(el => el.classList.contains('is-open'));
+                toggleAllBtn.textContent = allOpen ? toggleAllBtn.dataset.collapse : toggleAllBtn.dataset.expand;
+            };
+
+            items.forEach(item => {
+                item.addEventListener('click', () => {
+                    if (window.innerWidth > 768) return;
+                    item.classList.toggle('is-open');
+                    syncToggleAllLabel();
+                });
+            });
+
+            if (toggleAllBtn) {
+                toggleAllBtn.addEventListener('click', () => {
+                    const allOpen = Array.from(items).every(el => el.classList.contains('is-open'));
+                    items.forEach(item => item.classList.toggle('is-open', !allOpen));
+                    syncToggleAllLabel();
+                });
+                syncToggleAllLabel();
+            }
+        });
+    </script>
+    <script src="../../js/lang-dropdown.js"></script>
+</body>
+
+</html>
