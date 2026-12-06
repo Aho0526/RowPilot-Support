@@ -509,7 +509,6 @@
                 }
 
                 if (pushHash) {
-                    history.replaceState(null, '', `#${chapters[activeIndex].id}`);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
 
@@ -533,9 +532,9 @@
             nextBtn.addEventListener('click', () => selectChapter(activeIndex + 1, true));
             window.addEventListener('scroll', updateActiveSection, { passive: true });
 
-            const hash = location.hash.replace('#', '');
-            const initialIdx = chapters.findIndex(c => c.id === hash || c.querySelector(`#${CSS.escape(hash)}`));
-            selectChapter(initialIdx >= 0 ? initialIdx : 0, false);
+            // URLにハッシュを付けず、常に先頭（初めに）から表示する
+            if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+            selectChapter(0, false);
         })();
     </script>
 </body>
