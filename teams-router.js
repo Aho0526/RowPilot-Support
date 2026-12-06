@@ -224,6 +224,11 @@ p{margin:0;color:#ff8a8a;font-size:.85rem;min-height:1.2em}
 }
 
 async function handleThink(request, env, url) {
+  // ローカル開発専用。.dev.vars に THINK_DEV_BYPASS=1 がある場合のみ認証を飛ばす。
+  // .dev.vars はデプロイされないため、本番では常に無効
+  if (env.THINK_DEV_BYPASS === "1" && (url.pathname === "/think" || url.pathname === "/think/")) {
+    return new Response(thinkHtml, { status: 200, headers: THINK_SECURE_HEADERS });
+  }
   if (!env.THINK_PASSWORD) {
     return new Response("Not configured", { status: 503, headers: THINK_SECURE_HEADERS });
   }
@@ -254,7 +259,10 @@ async function handleThink(request, env, url) {
     return new Response("Method not allowed", { status: 405, headers: THINK_SECURE_HEADERS });
   }
   if (await verifyThinkToken(env, getCookie(request, THINK_COOKIE))) {
-    return new Response(request.method === "HEAD" ? null : thinkHtml, { status: 200, headers: THINK_SECURE_HEADERS });
+    // 1回表示したらセッションを破棄する。リロードするとログイン画面に戻る
+    const headers = new Headers(THINK_SECURE_HEADERS);
+    headers.append("Set-Cookie", `${THINK_COOKIE}=; Max-Age=0; Path=/think; HttpOnly; Secure; SameSite=Strict`);
+    return new Response(request.method === "HEAD" ? null : thinkHtml, { status: 200, headers });
   }
   return thinkLoginPage(false);
 }
