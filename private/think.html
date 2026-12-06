@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <title>Think — RowPilot</title>
+    <link rel="icon" href="../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .think-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(9, 9, 15, 0.82);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .think-nav {
+            padding: 0 1.75rem;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .think-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            text-decoration: none;
+            color: var(--text);
+            font-family: var(--font-h);
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: -0.01em;
+        }
+
+        .think-brand img {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+        }
+
+        .think-nav-label {
+            font-family: var(--font-h);
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-2);
+        }
+
+        .think-layout {
+            padding: 4.5rem 1.5rem 7rem;
+        }
+
+        .think-layout>main {
+            max-width: 760px;
+            margin: 0 auto;
+        }
+
+        /* 左端：思考フォルダとチャプターツリー */
+        .think-sidebar {
+            position: fixed;
+            top: 92px;
+            left: 1.75rem;
+            width: 230px;
+            max-height: calc(100vh - 116px);
+            overflow-y: auto;
+        }
+
+        .think-folder-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: var(--font-h);
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: var(--text);
+            padding-bottom: 0.75rem;
+            margin-bottom: 0.6rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .think-folder-icon {
+            width: 15px;
+            height: 15px;
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .think-tree {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+            margin-left: 0.55rem;
+            padding-left: 0.6rem;
+            border-left: 1px solid var(--border);
+        }
+
+        .think-chapter-item[data-kind="intro"] {
+            margin-bottom: 0.4rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px dashed var(--border);
+        }
+
+        .think-chapter-btn {
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: none;
+            padding: 0.45rem 0.65rem;
+            border-radius: 7px;
+            cursor: pointer;
+            font-family: var(--font-b);
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-2);
+            display: flex;
+            align-items: baseline;
+            gap: 0.55rem;
+            transition: background var(--t), color var(--t);
+        }
+
+        .think-chapter-btn:hover {
+            background: var(--bg-3h);
+            color: var(--text);
+        }
+
+        .think-chapter-item.active .think-chapter-btn {
+            background: var(--bg-3h);
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        .think-chapter-num {
+            font-family: var(--font-h);
+            font-size: 0.75rem;
+            color: var(--text-3);
+            flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .think-chapter-item.active .think-chapter-num {
+            color: var(--accent);
+        }
+
+        /* 選択中チャプター内の小さい枠（サブセクション） */
+        .think-sublist {
+            list-style: none;
+            margin: 0.25rem 0 0.65rem 1.15rem;
+            padding-left: 0.85rem;
+            border-left: 1px solid var(--border);
+            display: none;
+            flex-direction: column;
+            gap: 0.15rem;
+        }
+
+        .think-chapter-item.active .think-sublist {
+            display: flex;
+        }
+
+        .think-sublist a {
+            display: block;
+            padding: 0.3rem 0;
+            text-decoration: none;
+            font-size: 0.83rem;
+            line-height: 1.4;
+            color: var(--text-3);
+            transition: color var(--t);
+        }
+
+        .think-sublist a:hover {
+            color: var(--text-2);
+        }
+
+        .think-sublist a.active {
+            color: var(--accent);
+        }
+
+        /* 右側：独立した1つのチャプター本文 */
+        .think-chapter {
+            display: none;
+            color: rgba(240, 242, 248, 0.92);
+            font-size: 1.15rem;
+            line-height: 2.05;
+        }
+
+        .think-chapter.active {
+            display: block;
+        }
+
+        .think-chapter-kicker {
+            font-family: var(--font-h);
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 0.65rem;
+        }
+
+        .think-chapter h1 {
+            font-family: var(--font-h);
+            font-size: clamp(2rem, 4vw, 2.75rem);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.3;
+            color: var(--text);
+            margin-bottom: 2.75rem;
+        }
+
+        /* チャプター内で続いていく区切り。枠は使わず余白と細い線で区切る */
+        .think-section {
+            margin-top: 4rem;
+            padding-top: 2.75rem;
+            border-top: 1px solid var(--border);
+            scroll-margin-top: 88px;
+        }
+
+        .think-section:first-of-type {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: none;
+        }
+
+        .think-section h2 {
+            font-family: var(--font-h);
+            font-size: 1.4rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            line-height: 1.5;
+            color: var(--text);
+            margin-bottom: 1.75rem;
+            padding-left: 0.9rem;
+            border-left: 3px solid var(--accent);
+        }
+
+        .think-chapter p {
+            margin-bottom: 2rem;
+            line-height: 2.2;
+            letter-spacing: 0.02em;
+            line-break: strict;
+            word-break: auto-phrase;
+            text-wrap: pretty;
+        }
+
+        .think-chapter p:last-child {
+            margin-bottom: 0;
+        }
+
+        .think-chapter b {
+            color: var(--text);
+            font-weight: 700;
+            background: linear-gradient(transparent 62%, rgba(77, 203, 255, 0.22) 62%);
+        }
+
+        .think-chapter h6 {
+            font-size: 1rem;
+            font-weight: 400;
+            color: var(--text-3);
+            margin-top: -1rem;
+        }
+
+        .think-pager {
+            margin-top: 3.5rem;
+            padding-top: 1.75rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .think-pager-btn {
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.65rem 1rem;
+            color: var(--text-2);
+            font-family: var(--font-b);
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: border-color var(--t), color var(--t), background var(--t);
+        }
+
+        .think-pager-btn:hover {
+            border-color: var(--border-h);
+            color: var(--text);
+            background: var(--bg-3h);
+        }
+
+        .think-pager-btn[hidden] {
+            visibility: hidden;
+            display: block;
+        }
+
+        @media (max-width: 1280px) {
+            .think-layout {
+                padding: 2.5rem 1.25rem 4.5rem;
+            }
+
+            .think-sidebar {
+                position: static;
+                width: auto;
+                max-height: none;
+                max-width: 760px;
+                margin: 0 auto 2.25rem;
+                padding: 1.1rem 1.15rem;
+                background: var(--bg-3);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+            }
+
+            .think-section {
+                padding: 1.4rem 1.3rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="think-header">
+        <div class="think-nav">
+            <a href="../" class="think-brand">
+                <img src="../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" alt="RowPilot">
+                <span>RowPilot</span>
+            </a>
+            <span class="think-nav-label">Think</span>
+        </div>
+    </header>
+
+    <div class="think-layout">
+        <aside class="think-sidebar" aria-label="思考フォルダ">
+            <div class="think-folder-header">
+                <svg class="think-folder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>思考</span>
+            </div>
+            <ul class="think-tree" id="chapter-tree"></ul>
+        </aside>
+
+        <main id="think-main">
+            <!-- 前座（チャプターとは別枠。data-kind="intro" を付ける） -->
+            <article class="think-chapter" id="intro" data-kind="intro" data-title="初めに">
+                <div class="think-chapter-kicker">Prologue</div>
+                <h1>至高の思考</h1>
+
+                <section class="think-section">
+                    <h2>Hello. Thinker</h2>
+                    <p>
+                        こんにちは。RowPilot開発者の中平です。
+                    </p>
+                    <p>
+                        ここでは私が自分自身と向き合い、その先で得た思考を書き連ねていきます。
+                        書いてあるのはあくまで現時点の考えで、後から変わることもあります。
+                    </p>
+                </section>
+            </article>
+
+            <!-- チャプター1（独立したチャプター。中に小さい枠が続いていく） -->
+            <article class="think-chapter" id="chapter-1" data-title="自分とは？">
+                <div class="think-chapter-kicker">Chapter 01</div>
+                <h1>自分とは？</h1>
+
+                <section class="think-section">
+                    <h2>メタ認知で遊んでいたときの気づき</h2>
+                    <p>
+                        なんとも、周りから見える自分が本当に凄いんだと思う。<br>
+                        たまに自分を客観視してAIに「こんな友達がいるんだけど〜」みたいな話をする。<br>
+                        すると、書き連ねていく実績は全部自分のものなのに、それが信じられない。嘘だ。<br>と言いたくなる。<br>
+                        俺はもっとも怠惰な人間である。勉強に飽きたらすぐゲームをし、最近の寒い時期では作業はろくに進まないためすぐに布団に籠ってYoutubeを見る。<br>
+                    </p>
+                    <p>
+                        自分を過小評価してるんだな。きっと。<br>
+                        「自分をいう実体を全部知ってる自分」が、「他人から見た自分」を客観視したときのギャップ＝怠惰な部分だけ隠した完璧人間を見てしまうのが嫌なんだ。<br>
+                        それ故周囲からの期待も増加する。中身はこんなのなのに。<br>
+                        んでその期待をプレッシャーだと感じるだろ？昔からそうなんだ。「期待通りにしなくちゃ」って思う人間で、幸か不幸か、それを全部期待通りにしてきたから期待通り以外の結果が怖いんだ。<br>
+                        これは今更変えろなんて言われても無理に決まっている。脳に言い聞かせること自体はできるけどその脳自体が期待通り以外のことなんて無理ってずっと叫んでいる。逃げようがないんだ。<br>
+                    </p>
+                </section>
+
+                <section class="think-section">
+                    <h2>どこかで得たことば</h2>
+                    <p>
+                        俺の好きな言葉にこんな言葉がある。<br>
+                        <b>「高くジャンプするには深く屈まなくてはならない」</b><br>
+                        そのまんまだ。幼稚園児でも理解できる。<br>
+                        高く飛びたければ直立では無理だ。深く屈んで力一杯地面を蹴ることで高く飛べる。<br>
+                        何普通のこと言ってんだって？いやいや、これは普通のことに加えて少し面白い事実が隠されてるんですよなんてね。<br><br>
+
+                        ここで、わかりやすいように<br>
+                        高くジャンプ＝より良い結果<br>
+                        深く屈む＝落ち込み・落胆等<br>
+                        と置き換えてみよう。そして、俺の経験と重ねてみよう。<br><br>
+                        俺はマネージャーになるという判断をした。そしてその際、「周囲に何か言われるのではないか」「結果が出せなかったらどうしよう」と悩み・苦しんだ時期があった。まぁそれも自己批判の一部なのだが、今回は触れないことにしよう。
+                        これが所謂<b>「深く屈む」</b>だ。<br>
+                        で、結果はというと、飛び過ぎた。RowPilotの開発が功を奏し、なんやかんやあって立命館の一次を突破まで行った。<br>
+                        これは<b>「高いジャンプ」</b>だ。<br>
+
+                        そうだ。「高くジャンプするには深く屈まなくてはならない」というさも当然のような言葉をよく見てみると、人生と通ずる部分があるではないか。<br>
+                        俺はその「深く屈む」を今経験しているのではないか。なんて妄想してみる。<br>
+                        今だけを見れば「ただ怠惰でそれを正当化してるだけ」に見えるだろう。<br>
+                        でももし、それが「マネージャーになる以前」も内包していて、RowPilotの開発、マネージャーとしての成功も立命館のための「深く屈む」に繋がっていたら？って想像、結構楽しいよな<br>
+                </section>
+            </article>
+
+            <!-- チャプター2 -->
+            <article class="think-chapter" id="chapter-2" data-title="Comming Soon...">
+                <div class="think-chapter-kicker">Chapter 02</div>
+                <h1>Comming Soon...</h1>
+                <h6>病んだら書きます</h6>
+            </article>
+
+
+
+            <nav class="think-pager" aria-label="チャプター移動">
+                <button type="button" class="think-pager-btn" id="prev-chapter" hidden></button>
+                <button type="button" class="think-pager-btn" id="next-chapter" hidden></button>
+            </nav>
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            const chapters = Array.from(document.querySelectorAll('.think-chapter'));
+            const tree = document.getElementById('chapter-tree');
+            const prevBtn = document.getElementById('prev-chapter');
+            const nextBtn = document.getElementById('next-chapter');
+            if (!chapters.length || !tree) return;
+
+            let activeIndex = 0;
+            let chapterCount = 0;
+            const treeItems = [];
+
+            chapters.forEach((chapter, idx) => {
+                if (!chapter.id) chapter.id = `chapter-${idx + 1}`;
+                const title = chapter.dataset.title || chapter.querySelector('h1')?.textContent || `Chapter ${idx + 1}`;
+
+                const li = document.createElement('li');
+                li.className = 'think-chapter-item';
+
+                const isIntro = chapter.dataset.kind === 'intro';
+                if (isIntro) li.dataset.kind = 'intro';
+                else chapterCount++;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'think-chapter-btn';
+                btn.innerHTML = `<span class="think-chapter-num">${isIntro ? 'Think' : String(chapterCount).padStart(2, '0')}</span><span></span>`;
+                btn.querySelector('span:last-child').textContent = title;
+                btn.addEventListener('click', () => selectChapter(idx, true));
+
+                const subList = document.createElement('ul');
+                subList.className = 'think-sublist';
+
+                const sections = Array.from(chapter.querySelectorAll('.think-section'));
+                const subLinks = sections.map((sec, sIdx) => {
+                    if (!sec.id) sec.id = `${chapter.id}-s${sIdx + 1}`;
+                    const headingText = sec.querySelector('h2')?.textContent || `Section ${sIdx + 1}`;
+                    const subLi = document.createElement('li');
+                    const a = document.createElement('a');
+                    a.href = `#${sec.id}`;
+                    a.textContent = headingText;
+                    a.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
+                    subLi.appendChild(a);
+                    subList.appendChild(subLi);
+                    return { section: sec, link: a };
+                });
+
+                li.appendChild(btn);
+                if (subLinks.length > 0) li.appendChild(subList);
+                tree.appendChild(li);
+
+                treeItems.push({ item: li, chapter, title, subLinks });
+            });
+
+            function selectChapter(idx, pushHash) {
+                activeIndex = Math.max(0, Math.min(idx, chapters.length - 1));
+
+                treeItems.forEach((entry, i) => {
+                    const isActive = i === activeIndex;
+                    entry.item.classList.toggle('active', isActive);
+                    entry.chapter.classList.toggle('active', isActive);
+                });
+
+                if (activeIndex > 0) {
+                    prevBtn.hidden = false;
+                    prevBtn.textContent = `← ${treeItems[activeIndex - 1].title}`;
+                } else {
+                    prevBtn.hidden = true;
+                }
+
+                if (activeIndex < chapters.length - 1) {
+                    nextBtn.hidden = false;
+                    nextBtn.textContent = `${treeItems[activeIndex + 1].title} →`;
+                } else {
+                    nextBtn.hidden = true;
+                }
+
+                if (pushHash) {
+                    history.replaceState(null, '', `#${chapters[activeIndex].id}`);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+
+                updateActiveSection();
+            }
+
+            function updateActiveSection() {
+                const subLinks = treeItems[activeIndex]?.subLinks || [];
+                if (!subLinks.length) return;
+                const offset = 140;
+                let current = 0;
+                for (let i = 0; i < subLinks.length; i++) {
+                    if (subLinks[i].section.getBoundingClientRect().top <= offset) {
+                        current = i;
+                    }
+                }
+                subLinks.forEach((s, i) => s.link.classList.toggle('active', i === current));
+            }
+
+            prevBtn.addEventListener('click', () => selectChapter(activeIndex - 1, true));
+            nextBtn.addEventListener('click', () => selectChapter(activeIndex + 1, true));
+            window.addEventListener('scroll', updateActiveSection, { passive: true });
+
+            const hash = location.hash.replace('#', '');
+            const initialIdx = chapters.findIndex(c => c.id === hash || c.querySelector(`#${CSS.escape(hash)}`));
+            selectChapter(initialIdx >= 0 ? initialIdx : 0, false);
+        })();
+    </script>
+</body>
+
+</html>

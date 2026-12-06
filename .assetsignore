@@ -8,3 +8,8 @@ server.py
 scripts/
 document-worker/
 scratch/
+
+private/
+.dev.vars
+.git/
+**/node_modules/
