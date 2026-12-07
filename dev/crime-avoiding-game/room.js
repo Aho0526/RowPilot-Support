@@ -1,8 +1,8 @@
 /**
  * ルーム管理モジュール (room.js)
  *
- * - タイトル画面、2人対戦選択、ルーム作成・参加、ロビー待機
- * - 一人でプレイ (AI即時開始)
+ * - タイトル画面、2人対戦選択、ルーム作成・参加、ロビー待機・退出
+ * - 1人プレイの即時開始
  */
 
 class RoomManager {
@@ -10,6 +10,8 @@ class RoomManager {
         this.roomId = null;
         this.isHost = false;
         this.pollTimer = null;
+        this.pollInFlight = false;
+        this.isStarting = false;
         this.onGameStartCallback = null;
     }
 
@@ -18,8 +20,23 @@ class RoomManager {
         this.bindEvents();
     }
 
+    escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    isInLobbyScreen() {
+        const lobbyEl = document.getElementById('screenLobby');
+        return !!(this.roomId && lobbyEl && !lobbyEl.classList.contains('hidden'));
+    }
+
     bindEvents() {
-        // 1. タイトル画面: 「一人でプレイ」ボタン
+        // 1. タイトル画面: 一人でプレイ
         const btnPlaySolo = document.getElementById('btnPlaySolo');
         const modalSoloMapSelect = document.getElementById('modalSoloMapSelect');
         const btnCancelSoloModal = document.getElementById('btnCancelSoloModal');
@@ -46,7 +63,7 @@ class RoomManager {
             });
         }
 
-        // 2. タイトル画面: 「2人でプレイ (オンライン)」ボタン
+        // 2. タイトル画面: 2人でプレイ
         const btnPlayPvp = document.getElementById('btnPlayPvp');
         if (btnPlayPvp) {
             btnPlayPvp.addEventListener('click', () => {
@@ -55,7 +72,7 @@ class RoomManager {
             });
         }
 
-        // 3. 2人対戦画面: 「← タイトルに戻る」ボタン
+        // 3. 2人対戦画面: タイトルに戻る
         const btnBackToTitle = document.getElementById('btnBackToTitleFromPvp');
         if (btnBackToTitle) {
             btnBackToTitle.addEventListener('click', () => {
@@ -64,15 +81,33 @@ class RoomManager {
             });
         }
 
-        // 4. ロビー画面: 「← 退出する」ボタン
+        // 4. ロビー画面: 退出する
         const btnLeaveLobby = document.getElementById('btnLeaveLobby');
         if (btnLeaveLobby) {
-            btnLeaveLobby.addEventListener('click', () => {
-                this.stopLobbyPolling();
-                document.getElementById('screenLobby').classList.add('hidden');
-                document.getElementById('screenPvpSelect').classList.remove('hidden');
-            });
+            btnLeaveLobby.addEventListener('click', () => this.handleLeaveLobby());
         }
+
+        // タブを閉じる際のロビー退出通知
+        window.addEventListener('pagehide', () => {
+            if (!this.isInLobbyScreen() || !window.playerManager?.myId) return;
+            const roomId = this.roomId;
+            const playerId = window.playerManager.myId;
+            if (window.apiService.isRemoteMode() && !window.apiService.isAiRoom(roomId)) {
+                const payload = JSON.stringify({ roomId, playerId });
+                try {
+                    fetch(`${window.apiService.serverUrl}/api/room/leave`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: payload,
+                        keepalive: true
+                    });
+                } catch (e) {
+                    // ページ離脱時は無視
+                }
+            } else {
+                window.apiService.leaveRoom(roomId, playerId).catch(() => {});
+            }
+        });
 
         // 5. ルール説明モーダル
         const btnHowToPlay = document.getElementById('btnHowToPlay');
@@ -121,17 +156,23 @@ class RoomManager {
         // 8. ルームコードコピーボタン
         const btnCopyCode = document.getElementById('btnCopyCode');
         if (btnCopyCode) {
-            btnCopyCode.addEventListener('click', () => {
+            btnCopyCode.addEventListener('click', async () => {
                 const codeEl = document.getElementById('lobbyRoomCode');
-                if (codeEl) {
-                    navigator.clipboard.writeText(codeEl.textContent.trim());
-                    btnCopyCode.textContent = 'コピー完了！';
-                    setTimeout(() => { btnCopyCode.textContent = 'コードをコピー'; }, 2000);
+                if (!codeEl) return;
+                try {
+                    await navigator.clipboard.writeText(codeEl.textContent.trim());
+                    const lm = window.languageManager;
+                    btnCopyCode.textContent = lm && lm.isKidsMode ? 'コピーしたよ！' : 'コピー完了！';
+                    setTimeout(() => {
+                        btnCopyCode.textContent = lm ? lm.t('lobbyBtnCopy') : 'コードをコピー';
+                    }, 2000);
+                } catch (e) {
+                    console.error('Copy failed:', e);
                 }
             });
         }
 
-        // 9. ホストによる「ゲーム開始」ボタン
+        // 9. ホストによるゲーム開始ボタン
         const btnHostStart = document.getElementById('btnHostStart');
         if (btnHostStart) {
             btnHostStart.addEventListener('click', () => this.handleHostStart());
@@ -139,11 +180,10 @@ class RoomManager {
 
         // 10. オンライン/オフライン接続バッジ監視
         const headerOnlineBadge = document.getElementById('headerOnlineBadge');
-
         const updateConnectionBadge = () => {
             const isNavigatorOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
             const isOnline = window.apiService.isRemoteMode() && isNavigatorOnline;
-            const lm = window.langManager;
+            const lm = window.languageManager;
             const onlineText = lm ? lm.t('badgeOnline') : '● オンライン';
             const offlineText = lm ? (lm.t('badgeOffline') || '● オフライン') : '● オフライン';
             const localText = lm ? lm.t('badgeLocal') : '● ローカル';
@@ -167,37 +207,55 @@ class RoomManager {
         window.updateConnectionBadgeUI = updateConnectionBadge;
         updateConnectionBadge();
 
-        window.addEventListener('online', () => {
-            updateConnectionBadge();
-        });
-        window.addEventListener('offline', () => {
-            updateConnectionBadge();
+        window.addEventListener('online', updateConnectionBadge);
+        window.addEventListener('offline', updateConnectionBadge);
+
+        window.addEventListener('kidsModeChanged', () => {
+            if (!this.isInLobbyScreen()) return;
+            const myRoleBadge = document.getElementById('lobbyMyRole');
+            const lm = window.languageManager;
+            const role = window.playerManager ? window.playerManager.myRole : 'victim';
+            if (myRoleBadge && lm) {
+                myRoleBadge.textContent = role === 'victim' ? lm.t('roleBadgeVictim') : lm.t('roleBadgeCriminal');
+            }
+            this.pollLobbyOnce();
         });
     }
 
-    // 「一人でプレイ (AI対戦)」を即時開始
+    async handleLeaveLobby() {
+        const currentRoomId = this.roomId;
+        const currentPlayerId = window.playerManager ? window.playerManager.myId : null;
+        this.stopLobbyPolling();
+        this.roomId = null;
+        this.isHost = false;
+        this.isStarting = false;
+
+        if (currentRoomId && currentPlayerId) {
+            try {
+                await window.apiService.leaveRoom(currentRoomId, currentPlayerId);
+            } catch (e) {
+                console.error('Leave lobby error:', e);
+            }
+        }
+
+        document.getElementById('screenLobby').classList.add('hidden');
+        document.getElementById('screenPvpSelect').classList.remove('hidden');
+    }
+
+    // 1人プレイを即時開始
     async handleStartSoloAi(mapType = '3x3', mapTheme = 'residential') {
         const playerName = 'あなた';
-        const role = 'victim'; // AI戦はプレイヤーが逃げる側
+        const role = 'victim';
 
         try {
             const res = await window.apiService.createRoom(playerName, role, mapType, true, mapTheme);
             this.roomId = res.roomId;
             this.isHost = true;
 
-            // Workers / ローカル両対応: 確実にゲーム状態を playing に確定
-            try {
-                await window.apiService.startGame(res.roomId, res.playerId);
-            } catch (e) {
-                // すでに playing の場合などはスキップ
-                console.log('Solo game started state confirmed:', e.message);
-            }
-
             const startNode = res.startNode || 'node_0_3';
             window.playerManager.setMe(res.playerId, playerName, role, startNode);
             window.mapManager.initMapData(mapType, mapTheme);
 
-            // コールバック呼び出しでゲーム画面へ直行！
             if (this.onGameStartCallback) {
                 this.onGameStartCallback(this.roomId, res.playerId, role, mapType, true, mapTheme);
             }
@@ -206,10 +264,10 @@ class RoomManager {
         }
     }
 
-    // ルーム作成処理 (2人対戦)
+    // ルーム作成処理
     async handleCreateRoom() {
         const nameInput = document.getElementById('hostPlayerName');
-        const playerName = nameInput ? nameInput.value.trim() : 'プレイヤー1';
+        const playerName = (nameInput ? nameInput.value.trim() : '') || 'プレイヤー1';
 
         const roleEl = document.querySelector('input[name="hostRole"]:checked');
         const role = roleEl ? roleEl.value : 'victim';
@@ -220,10 +278,14 @@ class RoomManager {
         const mapThemeEl = document.querySelector('input[name="hostMapTheme"]:checked');
         const mapTheme = mapThemeEl ? mapThemeEl.value : 'residential';
 
+        const btn = document.getElementById('btnCreateRoom');
+        if (btn) btn.disabled = true;
+
         try {
             const res = await window.apiService.createRoom(playerName, role, mapType, false, mapTheme);
             this.roomId = res.roomId;
             this.isHost = true;
+            this.isStarting = false;
 
             const startNode = res.startNode || (mapType === '5x5'
                 ? (role === 'victim' ? 'node_0_5' : 'node_5_0')
@@ -234,11 +296,12 @@ class RoomManager {
             window.playerManager.setMe(res.playerId, playerName, role, startNode);
             window.mapManager.initMapData(mapType, mapTheme);
 
-            // ロビー画面へ遷移
             this.showLobby(res.roomId, role);
             this.startLobbyPolling();
         } catch (err) {
             alert('ルーム作成エラー: ' + err.message);
+        } finally {
+            if (btn) btn.disabled = false;
         }
     }
 
@@ -253,25 +316,32 @@ class RoomManager {
             .slice(0, 4);
         if (roomInput) roomInput.value = roomId;
 
-        const playerName = nameInput ? nameInput.value.trim() : 'プレイヤー2';
+        const playerName = (nameInput ? nameInput.value.trim() : '') || 'プレイヤー2';
 
         if (!roomId || roomId.length !== 4) {
             alert('数字4桁のルームコードを入力してください');
             return;
         }
 
+        const btn = document.getElementById('btnJoinRoom');
+        if (btn) btn.disabled = true;
+
         try {
             const res = await window.apiService.joinRoom(roomId, playerName);
             this.roomId = res.roomId;
             this.isHost = false;
+            this.isStarting = false;
 
             const startNode = res.startNode || (res.role === 'victim' ? 'node_0_3' : 'node_3_0');
             window.playerManager.setMe(res.playerId, playerName, res.role, startNode);
+            window.mapManager.initMapData(res.mapType || '3x3', res.mapTheme || 'residential');
 
             this.showLobby(res.roomId, res.role);
             this.startLobbyPolling();
         } catch (err) {
             alert('ルーム参加エラー: ' + err.message);
+        } finally {
+            if (btn) btn.disabled = false;
         }
     }
 
@@ -291,6 +361,8 @@ class RoomManager {
 
         const hostControls = document.getElementById('lobbyHostControls');
         const guestWaiting = document.getElementById('lobbyGuestWaiting');
+        const btnStart = document.getElementById('btnHostStart');
+        if (btnStart) btnStart.disabled = true;
 
         if (this.isHost) {
             if (hostControls) hostControls.classList.remove('hidden');
@@ -301,75 +373,127 @@ class RoomManager {
         }
     }
 
-    // ロビー待機ポーリング
-    startLobbyPolling() {
-        this.stopLobbyPolling();
-        this.pollTimer = setInterval(async () => {
-            try {
-                const state = await window.apiService.getGameState(this.roomId, window.playerManager.myId);
-                const players = state.players || [];
-                const lm = window.languageManager;
-                const isKids = lm && lm.isKidsMode;
+    async pollLobbyOnce() {
+        if (!this.roomId || this.pollInFlight) return;
+        this.pollInFlight = true;
 
-                // 参加人数の表示更新
-                const countEl = document.getElementById('lobbyPlayerCount');
-                if (countEl) {
-                    const unit = isKids ? 'にん' : '人';
-                    countEl.textContent = `${players.length} / 2 ${unit}`;
-                }
+        try {
+            const state = await window.apiService.getGameState(this.roomId, window.playerManager.myId);
+            if (!this.roomId) return;
 
-                const playerListEl = document.getElementById('lobbyPlayerList');
-                if (playerListEl) {
-                    playerListEl.innerHTML = players.map(p => {
-                        const selfTag = isKids ? '(あなた)' : '(あなた)';
-                        const roleText = p.role === 'criminal'
-                            ? (isKids ? 'おうがわ' : '追跡側')
-                            : (isKids ? 'にげるがわ' : '逃走側');
-                        return `
-                            <div class="lobby-player-item ${p.isSelf ? 'is-me' : ''}">
-                                <div style="display:flex; align-items:center; gap:8px;">
-                                    <span>${p.name} ${p.isSelf ? `<small style="color:var(--text-muted);">${selfTag}</small>` : ''}</span>
-                                </div>
-                                <span class="role-badge badge-${p.role}">${roleText}</span>
+            const players = state.players || [];
+            const lm = window.languageManager;
+            const isKids = !!(lm && lm.isKidsMode);
+
+            // 自分がサーバーから削除されていた場合
+            const me = players.find(p => p.id === window.playerManager.myId);
+            if (!me) {
+                this.stopLobbyPolling();
+                this.roomId = null;
+                document.getElementById('screenLobby').classList.add('hidden');
+                document.getElementById('screenPvpSelect').classList.remove('hidden');
+                alert(isKids ? 'へやが とじられました。' : 'ルームが閉じられました。');
+                return;
+            }
+
+            const countEl = document.getElementById('lobbyPlayerCount');
+            if (countEl) {
+                const unit = isKids ? 'にん' : '人';
+                countEl.textContent = `${players.length} / 2 ${unit}`;
+            }
+
+            const playerListEl = document.getElementById('lobbyPlayerList');
+            if (playerListEl) {
+                playerListEl.innerHTML = players.map(p => {
+                    const roleText = p.role === 'criminal'
+                        ? (isKids ? 'おうがわ' : '追跡側')
+                        : (isKids ? 'にげるがわ' : '逃走側');
+                    const safeName = this.escapeHtml(p.name);
+                    return `
+                        <div class="lobby-player-item ${p.isSelf ? 'is-me' : ''}">
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <span>${safeName} ${p.isSelf ? '<small style="color:var(--text-muted);">(あなた)</small>' : ''}</span>
                             </div>
-                        `;
-                    }).join('');
-                }
+                            <span class="role-badge badge-${p.role}">${roleText}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
 
-                // ホスト側: 2人揃ったら開始ボタン活性化
-                if (this.isHost) {
-                    const btnStart = document.getElementById('btnHostStart');
-                    if (btnStart) {
-                        btnStart.disabled = players.length < 2;
-                        if (players.length >= 2) {
-                            btnStart.textContent = isKids ? 'ゲームを はじめる！' : 'ゲームを開始する！';
-                            btnStart.classList.add('btn-primary');
+            if (this.isHost) {
+                const btnStart = document.getElementById('btnHostStart');
+                const oppDisconnected = state.opponentStatus?.isDisconnected === true;
+                const canStart = players.length >= 2 && !oppDisconnected && !this.isStarting;
+                if (btnStart) {
+                    btnStart.disabled = !canStart;
+                    if (players.length >= 2 && !oppDisconnected) {
+                        btnStart.textContent = isKids ? 'ゲームを はじめる！' : 'ゲームを開始する！';
+                        btnStart.classList.add('btn-primary');
+                    } else if (players.length >= 2 && oppDisconnected) {
+                        btnStart.textContent = isKids ? 'あいての つうしんが きれました…' : '相手の接続確認中…';
+                        btnStart.classList.remove('btn-primary');
+                    } else {
+                        btnStart.textContent = isKids ? 'ともだちが くるのを まっています…' : '友達の参加を待っています…';
+                        btnStart.classList.remove('btn-primary');
+                    }
+                }
+            } else {
+                const guestWaiting = document.getElementById('lobbyGuestWaiting');
+                if (guestWaiting) {
+                    const p = guestWaiting.querySelector('p');
+                    if (p) {
+                        if (state.opponentStatus?.isDisconnected) {
+                            p.textContent = isKids
+                                ? 'リーダーの つうしんが とまっています…'
+                                : 'ホストの応答を確認しています…';
                         } else {
-                            btnStart.textContent = isKids ? 'ともだちが くるのを まっています…' : '友達の参加を待っています…';
-                            btnStart.classList.remove('btn-primary');
+                            p.textContent = lm ? lm.t('lobbyGuestWaitNotice') : 'ホストがゲームを開始するのを待っています…';
                         }
                     }
                 }
-
-                // ゲーム開始検出
-                if (state.room && state.room.status === 'playing') {
-                    this.stopLobbyPolling();
-                    if (this.onGameStartCallback) {
-                        const me = players.find(p => p.id === window.playerManager.myId);
-                        this.onGameStartCallback(
-                            this.roomId,
-                            window.playerManager.myId,
-                            me ? me.role : 'victim',
-                            state.room.mapType,
-                            false,
-                            state.room.mapTheme || 'residential'
-                        );
-                    }
-                }
-            } catch (e) {
-                console.error('Lobby poll error:', e);
             }
-        }, 1200);
+
+            if (state.room && state.room.status === 'playing') {
+                const startedRoomId = this.roomId;
+                this.stopLobbyPolling();
+                this.isStarting = false;
+                if (this.onGameStartCallback) {
+                    this.onGameStartCallback(
+                        startedRoomId,
+                        window.playerManager.myId,
+                        me.role || 'victim',
+                        state.room.mapType,
+                        false,
+                        state.room.mapTheme || 'residential'
+                    );
+                }
+            }
+        } catch (e) {
+            console.error('Lobby poll error:', e);
+            if (e.message && e.message.includes('ルームが存在しません')) {
+                const isKids = !!(window.languageManager && window.languageManager.isKidsMode);
+                this.stopLobbyPolling();
+                this.roomId = null;
+                document.getElementById('screenLobby').classList.add('hidden');
+                document.getElementById('screenPvpSelect').classList.remove('hidden');
+                alert(isKids ? 'リーダーが へやを とじました。' : 'ホストが退出したためルームが閉じられました。');
+            }
+        } finally {
+            this.pollInFlight = false;
+        }
+    }
+
+    startLobbyPolling() {
+        this.stopLobbyPolling();
+        window.apiService.setLocalUpdateCallback(() => {
+            if (this.isInLobbyScreen()) {
+                this.pollLobbyOnce();
+            }
+        });
+        this.pollLobbyOnce();
+        this.pollTimer = setInterval(() => {
+            this.pollLobbyOnce();
+        }, 800);
     }
 
     stopLobbyPolling() {
@@ -379,11 +503,18 @@ class RoomManager {
         }
     }
 
-    // ホストがゲーム開始ボタンを押した時
     async handleHostStart() {
+        if (this.isStarting || !this.roomId) return;
+        this.isStarting = true;
+        const btnStart = document.getElementById('btnHostStart');
+        if (btnStart) btnStart.disabled = true;
+
         try {
             await window.apiService.startGame(this.roomId, window.playerManager.myId);
+            await this.pollLobbyOnce();
         } catch (e) {
+            this.isStarting = false;
+            if (btnStart) btnStart.disabled = false;
             alert('ゲーム開始失敗: ' + e.message);
         }
     }

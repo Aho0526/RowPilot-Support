@@ -1,9 +1,43 @@
 /**
  * API 通信マネージャー (api.js) - ターン制心理戦対応
  *
- * 各ターンで「移動先の決定」＋「チャット（ヒントや嘘）」を提出。
- * 両者の行動が揃ったら移動が確定・反映され、チャットが送受信されて次のターンへ進みます。
+ * 各ターンで移動先とチャットを提出し、両者が揃ったタイミングで同時解決します。
+ * Cloudflare Workers API とローカル擬似サーバーの両方に対応します。
  */
+
+const LOCAL_MAP_CONFIGS = {
+    '3x3': {
+        size: 4,
+        minDist: 3,
+        maxTurns: 12,
+        goalNode: 'node_3_3',
+        blocked: [
+            ['node_1_0', 'node_2_0'],
+            ['node_1_2', 'node_2_2'],
+        ],
+    },
+    '4x4': {
+        size: 5,
+        minDist: 4,
+        maxTurns: 16,
+        goalNode: 'node_4_4',
+        blocked: [
+            ['node_2_1', 'node_2_2'],
+            ['node_3_2', 'node_3_3'],
+        ],
+    },
+    '5x5': {
+        size: 6,
+        minDist: 5,
+        maxTurns: 20,
+        goalNode: 'node_5_5',
+        blocked: [
+            ['node_2_2', 'node_3_2'],
+            ['node_4_3', 'node_4_4'],
+            ['node_1_4', 'node_2_4'],
+        ],
+    },
+};
 
 class ApiService {
     constructor() {
@@ -22,6 +56,31 @@ class ApiService {
         localStorage.setItem('crime_server_url', this.serverUrl);
     }
 
+    setLocalUpdateCallback(callback) {
+        this.onLocalUpdateCallback = typeof callback === 'function' ? callback : null;
+    }
+
+    normalizeMapType(mapType) {
+        return LOCAL_MAP_CONFIGS[mapType] ? mapType : '3x3';
+    }
+
+    normalizeMapTheme(mapTheme) {
+        return mapTheme === 'night_town' || mapTheme === 'night' ? 'night_town' : 'residential';
+    }
+
+    normalizeRoomId(raw) {
+        if (raw == null) return '';
+        return String(raw)
+            .replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+            .replace(/[^0-9]/g, '')
+            .trim();
+    }
+
+    sanitizeName(raw, fallback) {
+        const trimmed = typeof raw === 'string' ? raw.trim().slice(0, 24) : '';
+        return trimmed || fallback;
+    }
+
     isAiRoom(roomId) {
         if (!roomId) return false;
         try {
@@ -30,6 +89,10 @@ class ApiService {
         } catch (e) {
             return false;
         }
+    }
+
+    getAiPlayerId(roomId) {
+        return `ai_${roomId}`;
     }
 
     isRemoteMode() {
@@ -50,7 +113,14 @@ class ApiService {
     getLocalData() {
         try {
             const raw = localStorage.getItem(this.localDbKey);
-            return raw ? JSON.parse(raw) : { rooms: {}, players: {}, moves: [], messages: [] };
+            if (!raw) return { rooms: {}, players: {}, moves: [], messages: [] };
+            const parsed = JSON.parse(raw);
+            return {
+                rooms: parsed.rooms || {},
+                players: parsed.players || {},
+                moves: Array.isArray(parsed.moves) ? parsed.moves : [],
+                messages: Array.isArray(parsed.messages) ? parsed.messages : [],
+            };
         } catch (e) {
             return { rooms: {}, players: {}, moves: [], messages: [] };
         }
@@ -63,33 +133,141 @@ class ApiService {
         }
     }
 
-    // 制限時間（秒）: 15分
-    get TIME_LIMIT_SEC() { return 900; }
+    cleanupOldLocalData(data, now) {
+        const TTL_MS = 24 * 60 * 60 * 1000;
+        const removeIds = new Set();
 
-    // ランダム開始位置の抽選（ゴールから離れ、互いにも離れた地点）
+        const roomEntries = Object.values(data.rooms);
+        for (const r of roomEntries) {
+            const refTime = r.status === 'finished' ? (r.ended_at || r.created_at || 0) : (r.created_at || 0);
+            if (now - refTime > TTL_MS) {
+                removeIds.add(r.id);
+            }
+        }
+
+        // 終了済みルームは直近15件まで保持
+        const finishedRooms = roomEntries
+            .filter(r => r.status === 'finished' && !removeIds.has(r.id))
+            .sort((a, b) => (b.ended_at || b.created_at || 0) - (a.ended_at || a.created_at || 0));
+        if (finishedRooms.length > 15) {
+            for (const oldRoom of finishedRooms.slice(15)) {
+                removeIds.add(oldRoom.id);
+            }
+        }
+
+        if (removeIds.size === 0) return;
+
+        for (const id of removeIds) {
+            delete data.rooms[id];
+        }
+        for (const pid of Object.keys(data.players)) {
+            if (removeIds.has(data.players[pid].room_id)) {
+                delete data.players[pid];
+            }
+        }
+        data.moves = data.moves.filter(m => !removeIds.has(m.room_id));
+        data.messages = data.messages.filter(m => !removeIds.has(m.room_id));
+    }
+
+    get TIME_LIMIT_SEC() { return 900; }
+    get INITIAL_PEEK_MS() { return 5000; }
+
+    getEdgeKey(u, v) {
+        return u < v ? `${u}--${v}` : `${v}--${u}`;
+    }
+
+    getValidMoves(mapType, nodeId) {
+        const cfg = LOCAL_MAP_CONFIGS[this.normalizeMapType(mapType)];
+        if (typeof nodeId !== 'string') return [];
+        const m = /^node_(\d+)_(\d+)$/.exec(nodeId);
+        if (!m) return [];
+        const x = Number(m[1]);
+        const y = Number(m[2]);
+        if (x < 0 || x >= cfg.size || y < 0 || y >= cfg.size) return [];
+
+        const blocked = new Set(cfg.blocked.map(([u, v]) => this.getEdgeKey(u, v)));
+        const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        const moves = [];
+        for (const [dx, dy] of dirs) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || nx >= cfg.size || ny < 0 || ny >= cfg.size) continue;
+            const nextId = `node_${nx}_${ny}`;
+            if (!blocked.has(this.getEdgeKey(nodeId, nextId))) {
+                moves.push(nextId);
+            }
+        }
+        return moves;
+    }
+
+    isValidMove(mapType, fromNode, toNode) {
+        if (typeof toNode !== 'string' || fromNode === toNode) return false;
+        return this.getValidMoves(mapType, fromNode).includes(toNode);
+    }
+
+    bfsDistances(mapType, startNode) {
+        const dist = { [startNode]: 0 };
+        const queue = [startNode];
+        let head = 0;
+        while (head < queue.length) {
+            const curr = queue[head++];
+            const nextDist = dist[curr] + 1;
+            for (const nb of this.getValidMoves(mapType, curr)) {
+                if (dist[nb] === undefined) {
+                    dist[nb] = nextDist;
+                    queue.push(nb);
+                }
+            }
+        }
+        return dist;
+    }
+
+    // 通行止めを考慮した実道路距離で開始位置ペアを公平に抽選
     pickStartNodes(mapType, goalNode) {
-        const size = mapType === '5x5' ? 6 : (mapType === '4x4' ? 5 : 4);
-        const minDist = mapType === '5x5' ? 5 : (mapType === '4x4' ? 4 : 3);
-        const parse = id => id.split('_').slice(1).map(Number);
-        const dist = (a, b) => {
-            const [ax, ay] = parse(a), [bx, by] = parse(b);
-            return Math.abs(ax - bx) + Math.abs(ay - by);
-        };
-        const all = [];
+        const normType = this.normalizeMapType(mapType);
+        const { size, minDist } = LOCAL_MAP_CONFIGS[normType];
+        const nodes = [];
         for (let x = 0; x < size; x++) {
-            for (let y = 0; y < size; y++) all.push(`node_${x}_${y}`);
+            for (let y = 0; y < size; y++) {
+                const id = `node_${x}_${y}`;
+                if (id !== goalNode) nodes.push(id);
+            }
         }
+
+        const distCache = {};
+        for (const n of nodes) {
+            distCache[n] = this.bfsDistances(normType, n);
+        }
+        const goalDist = this.bfsDistances(normType, goalNode);
         const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
         for (let d = minDist; d >= 1; d--) {
-            const vc = all.filter(n => n !== goalNode && dist(n, goalNode) >= d);
-            if (vc.length === 0) continue;
-            const victim = pick(vc);
-            const cc = all.filter(n => n !== goalNode && n !== victim && dist(n, victim) >= d);
-            if (cc.length === 0) continue;
-            return { victim, criminal: pick(cc) };
+            const pairs = [];
+            for (const victim of nodes) {
+                const vd = goalDist[victim];
+                if (vd === undefined || vd < d) continue;
+                for (const criminal of nodes) {
+                    if (criminal === victim) continue;
+                    const pd = distCache[victim][criminal];
+                    if (pd !== undefined && pd >= d) {
+                        pairs.push({ victim, criminal });
+                    }
+                }
+            }
+            if (pairs.length > 0) return pick(pairs);
         }
-        const victim = pick(all.filter(n => n !== goalNode));
-        return { victim, criminal: pick(all.filter(n => n !== goalNode && n !== victim)) };
+
+        const victim = pick(nodes);
+        return { victim, criminal: pick(nodes.filter(n => n !== victim)) };
+    }
+
+    async parseError(res, fallback) {
+        try {
+            const json = await res.json();
+            return json.error || fallback;
+        } catch (e) {
+            return fallback;
+        }
     }
 
     // ==========================================
@@ -98,38 +276,49 @@ class ApiService {
 
     // ルーム作成
     async createRoom(hostName, preferredRole, mapType = '3x3', isAiMode = false, mapTheme = 'residential') {
+        const normType = this.normalizeMapType(mapType);
+        const normTheme = this.normalizeMapTheme(mapTheme);
+
         if (this.isRemoteMode() && !isAiMode) {
             const res = await fetch(`${this.serverUrl}/api/room/create`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ hostName, preferredRole, mapType, isAiMode, mapTheme })
+                body: JSON.stringify({ hostName, preferredRole, mapType: normType, isAiMode, mapTheme: normTheme })
             });
-            if (!res.ok) throw new Error((await res.json()).error || 'ルーム作成に失敗しました');
+            if (!res.ok) throw new Error(await this.parseError(res, 'ルーム作成に失敗しました'));
             return await res.json();
         }
 
         // --- ローカル擬似サーバー ---
-        // 数字4桁のルームIDを生成 (1000〜9999)
-        const roomId = Math.floor(1000 + Math.random() * 9000).toString();
-        const playerId = 'p_' + Math.random().toString(36).substring(2, 8);
+        const now = Date.now();
+        const data = this.getLocalData();
+        this.cleanupOldLocalData(data, now);
+
+        let roomId = null;
+        for (let attempt = 0; attempt < 50; attempt++) {
+            const candidate = Math.floor(1000 + Math.random() * 9000).toString();
+            if (!data.rooms[candidate]) {
+                roomId = candidate;
+                break;
+            }
+        }
+        if (!roomId) throw new Error('ルーム番号の発行に失敗しました');
+
+        const playerId = 'p_' + Math.random().toString(36).substring(2, 10);
         const hostRole = preferredRole === 'criminal' ? 'criminal' : 'victim';
         const guestRole = hostRole === 'criminal' ? 'victim' : 'criminal';
 
-        const victimGoal = mapType === '5x5' ? 'node_5_5' : (mapType === '4x4' ? 'node_4_4' : 'node_3_3');
-        const startNodes = this.pickStartNodes(mapType, victimGoal);
-        const victimStart = startNodes.victim;
-        const criminalStart = startNodes.criminal;
-
-        const now = Date.now();
-        const data = this.getLocalData();
+        const cfg = LOCAL_MAP_CONFIGS[normType];
+        const victimGoal = cfg.goalNode;
+        const startNodes = this.pickStartNodes(normType, victimGoal);
 
         data.rooms[roomId] = {
             id: roomId,
             status: isAiMode ? 'playing' : 'waiting',
-            map_type: mapType,
-            map_theme: mapTheme,
+            map_type: normType,
+            map_theme: normTheme,
             current_turn: 1,
-            max_turns: 12,
+            max_turns: cfg.maxTurns,
             time_limit: this.TIME_LIMIT_SEC,
             start_nodes: startNodes,
             started_at: isAiMode ? now : null,
@@ -141,24 +330,25 @@ class ApiService {
             isAiMode: !!isAiMode
         };
 
-        const hostStartNode = hostRole === 'victim' ? victimStart : criminalStart;
+        const hostStartNode = hostRole === 'victim' ? startNodes.victim : startNodes.criminal;
         data.players[playerId] = {
             id: playerId,
             room_id: roomId,
             role: hostRole,
-            name: hostName || 'あなた',
+            name: this.sanitizeName(hostName, 'あなた'),
             current_node: hostStartNode,
             pending_move_node: null,
             pending_chat_text: null,
             is_turn_ready: 0,
             is_blocked: 0,
+            last_seen_at: now,
             joined_at: now
         };
 
         if (isAiMode) {
-            const aiId = 'ai_criminal_bot';
+            const aiId = this.getAiPlayerId(roomId);
             const aiRole = guestRole;
-            const aiStartNode = aiRole === 'victim' ? victimStart : criminalStart;
+            const aiStartNode = aiRole === 'victim' ? startNodes.victim : startNodes.criminal;
             data.players[aiId] = {
                 id: aiId,
                 room_id: roomId,
@@ -169,9 +359,9 @@ class ApiService {
                 pending_chat_text: null,
                 is_turn_ready: 0,
                 is_blocked: 0,
-                joined_at: now
+                last_seen_at: now,
+                joined_at: now + 1
             };
-            // 初期位置記録
             data.moves.push({
                 room_id: roomId,
                 player_id: playerId,
@@ -202,33 +392,38 @@ class ApiService {
             playerId,
             role: hostRole,
             startNode: hostStartNode,
-            isAiMode
+            mapType: normType,
+            mapTheme: normTheme,
+            isAiMode: !!isAiMode
         };
     }
 
     // ルーム参加
-    async joinRoom(roomId, playerName) {
-        roomId = String(roomId || '')
-            .replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
-            .replace(/[^0-9]/g, '')
-            .trim();
+    async joinRoom(rawRoomId, playerName) {
+        const roomId = this.normalizeRoomId(rawRoomId);
+        if (!roomId || roomId.length !== 4) {
+            throw new Error('数字4桁のルームコードを入力してください');
+        }
+
         if (this.isRemoteMode()) {
             const res = await fetch(`${this.serverUrl}/api/room/join`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ roomId, playerName })
             });
-            if (!res.ok) throw new Error((await res.json()).error || 'ルーム参加に失敗しました');
+            if (!res.ok) throw new Error(await this.parseError(res, 'ルーム参加に失敗しました'));
             return await res.json();
         }
 
-        // --- ローカル擬似サーバー ---
         const data = this.getLocalData();
         const room = data.rooms[roomId];
         if (!room) throw new Error('ルームが見つかりません');
         if (room.status !== 'waiting') throw new Error('このルームは既に対戦中または終了しています');
 
-        const existingPlayers = Object.values(data.players).filter(p => p.room_id === roomId);
+        const existingPlayers = Object.values(data.players)
+            .filter(p => p.room_id === roomId)
+            .sort((a, b) => (a.joined_at || 0) - (b.joined_at || 0));
+        if (existingPlayers.length === 0) throw new Error('ルームが見つかりません');
         if (existingPlayers.length >= 2) throw new Error('ルームが満員です');
 
         const hostPlayer = existingPlayers[0];
@@ -236,19 +431,20 @@ class ApiService {
         const startNodes = room.start_nodes || this.pickStartNodes(room.map_type, room.victim_goal_node);
         const startNode = role === 'victim' ? startNodes.victim : startNodes.criminal;
 
-        const playerId = 'p_' + Math.random().toString(36).substring(2, 8);
+        const playerId = 'p_' + Math.random().toString(36).substring(2, 10);
         const now = Date.now();
 
         data.players[playerId] = {
             id: playerId,
             room_id: roomId,
             role,
-            name: playerName || 'プレイヤー2',
+            name: this.sanitizeName(playerName, 'プレイヤー2'),
             current_node: startNode,
             pending_move_node: null,
             pending_chat_text: null,
             is_turn_ready: 0,
             is_blocked: 0,
+            last_seen_at: now,
             joined_at: now
         };
 
@@ -260,28 +456,75 @@ class ApiService {
             playerId,
             role,
             startNode,
-            mapType: room.map_type
+            mapType: room.map_type,
+            mapTheme: room.map_theme || 'residential'
         };
+    }
+
+    // ロビー退出
+    async leaveRoom(roomId, playerId) {
+        const normId = this.normalizeRoomId(roomId);
+        if (!normId || !playerId) return { success: true };
+
+        if (this.isRemoteMode() && !this.isAiRoom(normId)) {
+            const res = await fetch(`${this.serverUrl}/api/room/leave`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ roomId: normId, playerId })
+            });
+            if (!res.ok) throw new Error(await this.parseError(res, '退出に失敗しました'));
+            return await res.json();
+        }
+
+        const data = this.getLocalData();
+        const room = data.rooms[normId];
+        if (!room || room.status !== 'waiting') return { success: true, roomClosed: !room };
+
+        const roomPlayers = Object.values(data.players)
+            .filter(p => p.room_id === normId)
+            .sort((a, b) => (a.joined_at || 0) - (b.joined_at || 0));
+        const isHost = roomPlayers[0] && roomPlayers[0].id === playerId;
+
+        if (isHost || roomPlayers.length <= 1) {
+            delete data.rooms[normId];
+            for (const p of roomPlayers) delete data.players[p.id];
+            data.moves = data.moves.filter(m => m.room_id !== normId);
+            data.messages = data.messages.filter(m => m.room_id !== normId);
+            this.saveLocalData(data);
+            return { success: true, roomClosed: true };
+        }
+
+        delete data.players[playerId];
+        this.saveLocalData(data);
+        return { success: true, roomClosed: false };
     }
 
     // ゲーム開始
     async startGame(roomId, playerId) {
-        if (this.isRemoteMode() && !this.isAiRoom(roomId)) {
+        const normId = this.normalizeRoomId(roomId);
+        if (this.isRemoteMode() && !this.isAiRoom(normId)) {
             const res = await fetch(`${this.serverUrl}/api/room/start`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ roomId, playerId })
+                body: JSON.stringify({ roomId: normId, playerId })
             });
-            if (!res.ok) throw new Error((await res.json()).error || '開始に失敗しました');
+            if (!res.ok) throw new Error(await this.parseError(res, '開始に失敗しました'));
             return await res.json();
         }
 
-        // --- ローカル処理 ---
         const data = this.getLocalData();
-        const room = data.rooms[roomId];
+        const room = data.rooms[normId];
         if (!room) throw new Error('ルームが存在しません');
+        if (room.status === 'playing') {
+            return { success: true, alreadyStarted: true, startedAt: room.started_at };
+        }
+        if (room.status !== 'waiting') {
+            throw new Error('このルームは既に終了しています');
+        }
 
-        const roomPlayers = Object.values(data.players).filter(p => p.room_id === roomId);
+        const roomPlayers = Object.values(data.players)
+            .filter(p => p.room_id === normId)
+            .sort((a, b) => (a.joined_at || 0) - (b.joined_at || 0));
         if (roomPlayers.length < 2) throw new Error('プレイヤーが揃っていません');
 
         const now = Date.now();
@@ -293,8 +536,9 @@ class ApiService {
             p.is_turn_ready = 0;
             p.pending_move_node = null;
             p.pending_chat_text = null;
+            p.last_seen_at = now;
             data.moves.push({
-                room_id: roomId,
+                room_id: normId,
                 player_id: p.id,
                 role: p.role,
                 turn: 0,
@@ -309,53 +553,88 @@ class ApiService {
         return { success: true, startedAt: now };
     }
 
-    // ゲーム状態取得（情報非対称性マスキング処理）
+    // ゲーム状態取得
     async getGameState(roomId, playerId) {
-        if (this.isRemoteMode() && !this.isAiRoom(roomId)) {
-            const res = await fetch(`${this.serverUrl}/api/game/state?roomId=${roomId}&playerId=${playerId}`, {
-                headers: { 'X-Player-Id': playerId }
-            });
-            if (!res.ok) throw new Error((await res.json()).error || '状態取得失敗');
+        const normId = this.normalizeRoomId(roomId);
+        if (this.isRemoteMode() && !this.isAiRoom(normId)) {
+            const res = await fetch(
+                `${this.serverUrl}/api/game/state?roomId=${encodeURIComponent(normId)}&playerId=${encodeURIComponent(playerId || '')}`,
+                { headers: { 'X-Player-Id': playerId || '' } }
+            );
+            if (!res.ok) throw new Error(await this.parseError(res, '状態取得失敗'));
             return await res.json();
         }
 
-        // --- ローカル擬似サーバー処理 ---
         const data = this.getLocalData();
-        const room = data.rooms[roomId];
+        const room = data.rooms[normId];
         if (!room) throw new Error('ルームが存在しません');
 
-        const players = Object.values(data.players).filter(p => p.room_id === roomId);
-        const myPlayer = players.find(p => p.id === playerId);
-        const opponentPlayer = players.find(p => p.id !== playerId);
-
         const now = Date.now();
-        let isInitialPeek = false;
+        let dirty = false;
 
-        if (room.status === 'playing' && room.started_at) {
-            const elapsedSec = Math.floor((now - room.started_at) / 1000);
-            if (elapsedSec <= 3 && room.current_turn === 1) {
-                isInitialPeek = true;
+        if (playerId && data.players[playerId] && data.players[playerId].room_id === normId) {
+            const prev = data.players[playerId].last_seen_at || 0;
+            if (now - prev >= 1000) {
+                data.players[playerId].last_seen_at = now;
+                dirty = true;
             }
         }
 
-        // 徹底した情報非対称性: 相手の位置は隠蔽
+        let isInitialPeek = false;
+        let peekRemainingMs = 0;
+        let remainingTime = room.time_limit || this.TIME_LIMIT_SEC;
+
+        if (room.status === 'playing' && room.started_at) {
+            const elapsedMs = Math.max(0, now - room.started_at);
+            const elapsedSec = Math.floor(elapsedMs / 1000);
+            remainingTime = Math.max(0, (room.time_limit || this.TIME_LIMIT_SEC) - elapsedSec);
+
+            if (elapsedMs <= this.INITIAL_PEEK_MS && (room.current_turn || 1) === 1) {
+                isInitialPeek = true;
+                peekRemainingMs = Math.max(0, this.INITIAL_PEEK_MS - elapsedMs);
+            }
+
+            if (remainingTime <= 0) {
+                room.status = 'finished';
+                room.ended_at = now;
+                room.winner = 'victim';
+                room.finish_reason = '制限時間逃げ切り成功！警察が到着して安全が確保されました！';
+                dirty = true;
+            }
+        }
+
+        if (dirty) {
+            localStorage.setItem(this.localDbKey, JSON.stringify(data));
+        }
+
+        const players = Object.values(data.players)
+            .filter(p => p.room_id === normId)
+            .sort((a, b) => (a.joined_at || 0) - (b.joined_at || 0));
+        const myPlayer = players.find(p => p.id === playerId);
+        const opponentPlayer = players.find(p => p.id !== playerId);
+        const isChatBlocked = players.some(p => p.is_blocked === 1);
+
+        const activeTurn = room.current_turn || 1;
         const sanitizedPlayers = players.map(p => {
             const isSelf = p.id === playerId;
             const canSee = isSelf || room.status === 'finished' || isInitialPeek;
+            const lastSeenAgo = p.last_seen_at ? Math.max(0, Math.floor((now - p.last_seen_at) / 1000)) : null;
 
             return {
                 id: p.id,
                 name: p.name,
                 role: p.role,
-                isBlocked: p.is_blocked,
-                isTurnReady: p.is_turn_ready === 1,
+                isBlocked: p.is_blocked === 1,
+                isTurnReady: p.is_turn_ready === activeTurn,
+                lastSeenAgo,
                 currentNode: canSee ? p.current_node : null,
                 isSelf
             };
         });
 
         const messages = data.messages
-            .filter(m => m.room_id === roomId)
+            .filter(m => m.room_id === normId)
+            .slice(-200)
             .map(m => ({
                 id: m.id || m.timestamp,
                 player_id: m.player_id,
@@ -367,17 +646,10 @@ class ApiService {
                 elapsed_seconds: m.elapsed_seconds
             }));
 
-        let remainingTime = null;
-        if (room.status === 'playing' && room.started_at) {
-            remainingTime = Math.max(0, this.TIME_LIMIT_SEC - Math.floor((now - room.started_at) / 1000));
-            if (remainingTime <= 0) {
-                room.status = 'finished';
-                room.ended_at = now;
-                room.winner = 'victim';
-                room.finish_reason = '制限時間（15分）逃げ切り成功！警察が到着して安全が確保されました！';
-                this.saveLocalData(data);
-            }
-        }
+        const oppLastSeenAgo = !room.isAiMode && opponentPlayer && opponentPlayer.last_seen_at
+            ? Math.max(0, Math.floor((now - opponentPlayer.last_seen_at) / 1000))
+            : null;
+        const isOpponentDisconnected = !room.isAiMode && oppLastSeenAgo !== null && oppLastSeenAgo >= 10;
 
         return {
             room: {
@@ -386,84 +658,91 @@ class ApiService {
                 mapType: room.map_type,
                 mapTheme: room.map_theme || 'residential',
                 currentTurn: room.current_turn || 1,
-                maxTurns: room.max_turns || 12,
-                timeLimit: this.TIME_LIMIT_SEC,
+                maxTurns: room.max_turns || LOCAL_MAP_CONFIGS[this.normalizeMapType(room.map_type)].maxTurns,
+                timeLimit: room.time_limit || this.TIME_LIMIT_SEC,
                 remainingTime,
                 victimGoalNode: room.victim_goal_node,
                 winner: room.winner,
                 finishReason: room.finish_reason,
                 isInitialPeek,
-                isAiMode: room.isAiMode
+                peekRemainingMs,
+                isChatBlocked,
+                isAiMode: !!room.isAiMode
             },
             myStatus: {
-                isReady: myPlayer ? (myPlayer.is_turn_ready === 1) : false,
-                pendingMoveNode: myPlayer ? myPlayer.pending_move_node : null
+                isReady: myPlayer ? (myPlayer.is_turn_ready === activeTurn) : false,
+                pendingMoveNode: myPlayer && myPlayer.is_turn_ready === activeTurn ? myPlayer.pending_move_node : null
             },
             opponentStatus: {
-                isReady: opponentPlayer ? (opponentPlayer.is_turn_ready === 1) : false
+                isReady: opponentPlayer ? (opponentPlayer.is_turn_ready === activeTurn) : false,
+                lastSeenAgo: oppLastSeenAgo,
+                isDisconnected: isOpponentDisconnected
             },
             players: sanitizedPlayers,
             messages
         };
     }
 
-    // 【重要】ターン行動提出（移動先決定 ＋ チャット送信）
+    // ターン行動提出
     async submitTurnAction(roomId, playerId, toNode, chatText) {
-        if (this.isRemoteMode() && !this.isAiRoom(roomId)) {
+        const normId = this.normalizeRoomId(roomId);
+        if (this.isRemoteMode() && !this.isAiRoom(normId)) {
             const res = await fetch(`${this.serverUrl}/api/game/turn-action`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ roomId, playerId, toNode, chatText })
+                body: JSON.stringify({ roomId: normId, playerId, toNode, chatText })
             });
-            if (!res.ok) throw new Error((await res.json()).error || '行動提出エラー');
+            if (!res.ok) throw new Error(await this.parseError(res, '行動提出エラー'));
             return await res.json();
         }
 
-        // --- ローカル擬似サーバー処理（同時ターン解決システム） ---
         const data = this.getLocalData();
-        const room = data.rooms[roomId];
+        const room = data.rooms[normId];
         if (!room || room.status !== 'playing') throw new Error('ゲーム中ではありません');
 
         const mover = data.players[playerId];
-        if (!mover) throw new Error('プレイヤーが見つかりません');
+        if (!mover || mover.room_id !== normId) throw new Error('プレイヤーが見つかりません');
 
-        // 行動を記録
-        mover.pending_move_node = toNode;
-        mover.pending_chat_text = (chatText || '').trim();
-        mover.is_turn_ready = 1;
+        const roomPlayers = Object.values(data.players).filter(p => p.room_id === normId);
+        const isChatBlocked = roomPlayers.some(p => p.is_blocked === 1);
+        const currentTurn = room.current_turn || 1;
 
-        // 相手プレイヤーの準備状況をチェック
-        const opponent = Object.values(data.players).find(p => p.room_id === roomId && p.id !== playerId);
+        if (mover.is_turn_ready !== currentTurn) {
+            if (!this.isValidMove(room.map_type, mover.current_node, toNode)) {
+                throw new Error('選択した交差点へは移動できません');
+            }
+            mover.pending_move_node = toNode;
+            mover.pending_chat_text = isChatBlocked ? '' : (typeof chatText === 'string' ? chatText.trim().slice(0, 100) : '');
+            mover.is_turn_ready = currentTurn;
+            mover.last_seen_at = Date.now();
+        }
 
-        // 相手がまだ未提出の場合 → 待機中
-        if (!opponent || opponent.is_turn_ready !== 1) {
+        const opponent = roomPlayers.find(p => p.id !== playerId);
+        if (!opponent || opponent.is_turn_ready !== currentTurn || !opponent.pending_move_node) {
             this.saveLocalData(data);
             return {
                 success: true,
                 waitingOpponent: true,
-                currentTurn: room.current_turn
+                currentTurn
             };
         }
 
-        // ==========================================
-        // 【両者の行動が揃った！】ターン解決フェーズ
-        // ==========================================
         const now = Date.now();
-        const elapsedSec = room.started_at ? Math.floor((now - room.started_at) / 1000) : 0;
-        const currentTurn = room.current_turn;
+        const elapsedSec = room.started_at ? Math.max(0, Math.floor((now - room.started_at) / 1000)) : 0;
 
         const playersInRoom = [mover, opponent];
         const moveRecords = {};
 
         for (const p of playersInRoom) {
             const fromNode = p.current_node;
-            const targetNode = p.pending_move_node || p.current_node;
+            const targetNode = this.isValidMove(room.map_type, fromNode, p.pending_move_node)
+                ? p.pending_move_node
+                : fromNode;
             p.current_node = targetNode;
             moveRecords[p.id] = { from: fromNode, to: targetNode };
 
-            // 移動ログ記録
             data.moves.push({
-                room_id: roomId,
+                room_id: normId,
                 player_id: p.id,
                 role: p.role,
                 turn: currentTurn,
@@ -473,11 +752,10 @@ class ApiService {
                 elapsed_seconds: elapsedSec
             });
 
-            // チャットログ記録（発言時の実際の位置も記録）
-            if (p.pending_chat_text) {
+            if (!isChatBlocked && p.pending_chat_text) {
                 data.messages.push({
-                    id: 'm_' + Math.random().toString(36).substring(2, 9),
-                    room_id: roomId,
+                    id: 'm_' + Math.random().toString(36).substring(2, 10),
+                    room_id: normId,
                     player_id: p.id,
                     role: p.role,
                     sender_name: p.name,
@@ -489,13 +767,11 @@ class ApiService {
                 });
             }
 
-            // フラグリセット
             p.pending_move_node = null;
             p.pending_chat_text = null;
             p.is_turn_ready = 0;
         }
 
-        // 勝敗判定
         const victimPlayer = playersInRoom.find(p => p.role === 'victim');
         const criminalPlayer = playersInRoom.find(p => p.role === 'criminal');
 
@@ -507,28 +783,22 @@ class ApiService {
             const vm = moveRecords[victimPlayer.id];
             const cm = moveRecords[criminalPlayer.id];
             const sameNode = vm.to === cm.to;
-            // すれ違い（入れ替わり）判定: 隣り合う地点で互いに逆方向へ移動
             const swapped = vm.from !== vm.to && vm.from === cm.to && vm.to === cm.from;
 
-            // 接触判定（ゴール判定より優先）
             if (sameNode || swapped) {
                 isGameOver = true;
                 winner = 'criminal';
                 finishReason = sameNode
                     ? `第${currentTurn}ターン：犯罪者が同じ交差点で被害者を確保しました！`
                     : `第${currentTurn}ターン：すれ違いざまに犯罪者に接触されました！`;
-            }
-            // 目的地ゴール判定
-            else if (victimPlayer.current_node === room.victim_goal_node) {
+            } else if (victimPlayer.current_node === room.victim_goal_node) {
                 isGameOver = true;
                 winner = 'victim';
                 finishReason = `第${currentTurn}ターン：被害者が目的地（安全地帯）に逃げ込みました！`;
-            }
-            // 制限時間（15分）到達
-            else if (room.started_at && now - room.started_at >= this.TIME_LIMIT_SEC * 1000) {
+            } else if (room.started_at && now - room.started_at >= (room.time_limit || this.TIME_LIMIT_SEC) * 1000) {
                 isGameOver = true;
                 winner = 'victim';
-                finishReason = '制限時間（15分）逃げ切り成功！警察が到着して安全が確保されました！';
+                finishReason = '制限時間逃げ切り成功！警察が到着して安全が確保されました！';
             }
         }
 
@@ -553,36 +823,44 @@ class ApiService {
         };
     }
 
-    // チャット単独送信（通常会話）
+    // チャット単独送信
     async sendChat(roomId, playerId, content) {
-        if (!content || !content.trim()) return;
+        const trimmed = typeof content === 'string' ? content.trim().slice(0, 100) : '';
+        if (!trimmed) return;
 
-        if (this.isRemoteMode() && !this.isAiRoom(roomId)) {
+        const normId = this.normalizeRoomId(roomId);
+        if (this.isRemoteMode() && !this.isAiRoom(normId)) {
             const res = await fetch(`${this.serverUrl}/api/chat/send`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ roomId, playerId, content })
+                body: JSON.stringify({ roomId: normId, playerId, content: trimmed })
             });
-            if (!res.ok) throw new Error((await res.json()).error || '送信失敗');
+            if (!res.ok) throw new Error(await this.parseError(res, '送信失敗'));
             return await res.json();
         }
 
         const data = this.getLocalData();
-        const room = data.rooms[roomId];
+        const room = data.rooms[normId];
         const player = data.players[playerId];
-        if (!room || !player) throw new Error('送信エラー');
+        if (!room || !player || player.room_id !== normId) throw new Error('送信エラー');
+        if (room.status !== 'playing') throw new Error('対戦中のみメッセージを送信できます');
+
+        const roomPlayers = Object.values(data.players).filter(p => p.room_id === normId);
+        if (roomPlayers.some(p => p.is_blocked === 1)) {
+            throw new Error('ブロック済みのためメッセージを送信できません');
+        }
 
         const now = Date.now();
-        const elapsedSec = room.started_at ? Math.floor((now - room.started_at) / 1000) : 0;
+        const elapsedSec = room.started_at ? Math.max(0, Math.floor((now - room.started_at) / 1000)) : 0;
 
         data.messages.push({
-            id: 'm_' + Math.random().toString(36).substring(2, 9),
-            room_id: roomId,
+            id: 'm_' + Math.random().toString(36).substring(2, 10),
+            room_id: normId,
             player_id: playerId,
             role: player.role,
             sender_name: player.name,
             turn: room.current_turn || 1,
-            content: content.trim(),
+            content: trimmed,
             sender_node_at_time: player.current_node,
             timestamp: now,
             elapsed_seconds: elapsedSec
@@ -592,87 +870,109 @@ class ApiService {
         return { success: true };
     }
 
-    // 被害者による「ブロック＆削除」
+    // 被害者によるブロック＆削除（即勝利は行わず、追跡とチャットを遮断）
     async blockCriminal(roomId, playerId) {
-        if (this.isRemoteMode() && !this.isAiRoom(roomId)) {
+        const normId = this.normalizeRoomId(roomId);
+        if (this.isRemoteMode() && !this.isAiRoom(normId)) {
             const res = await fetch(`${this.serverUrl}/api/game/block`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ roomId, playerId })
+                body: JSON.stringify({ roomId: normId, playerId })
             });
-            if (!res.ok) throw new Error((await res.json()).error || 'ブロック失敗');
+            if (!res.ok) throw new Error(await this.parseError(res, 'ブロック失敗'));
             return await res.json();
         }
 
         const data = this.getLocalData();
+        const room = data.rooms[normId];
+        if (!room || room.status !== 'playing') throw new Error('対戦中のみブロックを実行できます');
+
         const player = data.players[playerId];
-        if (!player || player.role !== 'victim') throw new Error('被害者のみ実行可能です');
+        if (!player || player.room_id !== normId || player.role !== 'victim') {
+            throw new Error('被害者のみ実行可能です');
+        }
+
+        if (player.is_blocked === 1) {
+            return {
+                success: true,
+                isBlocked: true,
+                alreadyBlocked: true,
+                isGameOver: false,
+                winner: null,
+                finishReason: null
+            };
+        }
 
         player.is_blocked = 1;
         const now = Date.now();
-        const room = data.rooms[roomId];
-        const elapsedSec = room && room.started_at ? Math.floor((now - room.started_at) / 1000) : 0;
+        const elapsedSec = room.started_at ? Math.max(0, Math.floor((now - room.started_at) / 1000)) : 0;
+
+        const sysText = room.isAiMode
+            ? '相手をブロックしました。通信追跡とチャットが遮断されました。'
+            : '被害者が相手をブロックしました。以降のチャット送受信は停止されます。';
 
         data.messages.push({
-            id: 'm_' + Math.random().toString(36).substring(2, 9),
-            room_id: roomId,
+            id: 'm_' + Math.random().toString(36).substring(2, 10),
+            room_id: normId,
             player_id: 'system',
             role: 'system',
             sender_name: '防犯システム',
-            turn: room ? room.current_turn : 1,
-            content: '【不審者をブロック＆削除しました】相手からの追跡通信が遮断されました！',
+            turn: room.current_turn || 1,
+            content: sysText,
             sender_node_at_time: '',
             timestamp: now,
             elapsed_seconds: elapsedSec
         });
 
-        // 1人モード（AI戦）のみ、ブロック実行で即時ゲーム終了（被害者の勝利）
-        let isGameOver = false;
-        if (room && room.isAiMode) {
-            room.status = 'finished';
-            room.ended_at = now;
-            room.winner = 'victim';
-            room.finish_reason = '【防犯ブロック成功】不審な相手をブロックして危険を回避しました！';
-            isGameOver = true;
-        }
-
         this.saveLocalData(data);
         return {
             success: true,
             isBlocked: true,
-            isGameOver,
-            winner: room ? room.winner : null,
-            finishReason: room ? room.finish_reason : null
+            isGameOver: false,
+            winner: null,
+            finishReason: null
         };
     }
 
     // 回線切断・退出・降伏によるゲーム終了
     async abandonGame(roomId, playerId, reason, isSurrender = false) {
-        if (this.isRemoteMode() && !this.isAiRoom(roomId)) {
+        const normId = this.normalizeRoomId(roomId);
+        if (this.isRemoteMode() && !this.isAiRoom(normId)) {
             const res = await fetch(`${this.serverUrl}/api/game/abandon`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ roomId, playerId, reason, isSurrender })
+                body: JSON.stringify({ roomId: normId, playerId, reason, isSurrender })
             });
-            if (!res.ok) throw new Error((await res.json()).error || 'セッション終了エラー');
+            if (!res.ok) throw new Error(await this.parseError(res, 'セッション終了エラー'));
             return await res.json();
         }
 
         const data = this.getLocalData();
-        const room = data.rooms[roomId];
+        const room = data.rooms[normId];
         if (!room) throw new Error('ルームが存在しません');
 
+        if (room.status === 'finished') {
+            return {
+                success: true,
+                alreadyFinished: true,
+                winner: room.winner,
+                finishReason: room.finish_reason
+            };
+        }
+        if (room.status !== 'playing') throw new Error('ゲームがプレイ中ではありません');
+
         const player = data.players[playerId];
-        const opponent = Object.values(data.players).find(p => p.room_id === roomId && p.id !== playerId);
+        if (!player || player.room_id !== normId) throw new Error('プレイヤーが見つかりません');
+        const opponent = Object.values(data.players).find(p => p.room_id === normId && p.id !== playerId);
         const now = Date.now();
 
         let winner;
         let finishReason;
         if (isSurrender) {
-            winner = opponent ? opponent.role : (player?.role === 'victim' ? 'criminal' : 'victim');
+            winner = opponent ? opponent.role : (player.role === 'victim' ? 'criminal' : 'victim');
             finishReason = reason || '相手が降伏したため勝利！';
         } else {
-            winner = player ? player.role : (room.winner || 'victim');
+            winner = player.role;
             finishReason = reason || '相手の通信切断によりセッションが終了しました';
         }
 
@@ -687,17 +987,23 @@ class ApiService {
 
     // 振り返りデータ取得
     async getReviewData(roomId) {
-        if (this.isRemoteMode() && !this.isAiRoom(roomId)) {
-            const res = await fetch(`${this.serverUrl}/api/game/review?roomId=${roomId}`);
-            if (!res.ok) throw new Error((await res.json()).error || '振り返りデータ取得失敗');
+        const normId = this.normalizeRoomId(roomId);
+        if (this.isRemoteMode() && !this.isAiRoom(normId)) {
+            const res = await fetch(`${this.serverUrl}/api/game/review?roomId=${encodeURIComponent(normId)}`);
+            if (!res.ok) throw new Error(await this.parseError(res, '振り返りデータ取得失敗'));
             return await res.json();
         }
 
         const data = this.getLocalData();
-        const room = data.rooms[roomId];
-        const players = Object.values(data.players).filter(p => p.room_id === roomId);
-        const moves = data.moves.filter(m => m.room_id === roomId);
-        const messages = data.messages.filter(m => m.room_id === roomId);
+        const room = data.rooms[normId];
+        if (!room) throw new Error('ルームが存在しません');
+        if (room.status !== 'finished') throw new Error('ゲーム終了後のみ振り返りデータを閲覧できます');
+
+        const players = Object.values(data.players)
+            .filter(p => p.room_id === normId)
+            .sort((a, b) => (a.joined_at || 0) - (b.joined_at || 0));
+        const moves = data.moves.filter(m => m.room_id === normId);
+        const messages = data.messages.filter(m => m.room_id === normId);
 
         return {
             room,

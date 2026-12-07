@@ -1,48 +1,50 @@
 /**
  * ゲーム全体進行管理 (game.js) - ターン制心理戦
- *
- * 1手ごとのフロー:
- * 1. プレイヤーが移動先ノード（隣接交差点）を選択
- * 2. 相手へのメッセージ（嘘やヒント）を入力
- * 3. 「行動を確定する」ボタンを押して提出
- * 4. 相手の行動が記録されるのを待つ
- * 5. 相手の行動が揃ったら移動が反映され、チャットが更新され、次の移動が許可される！
  */
 
 class GameManager {
     constructor() {
         this.roomId = null;
         this.playerId = null;
-        this.role = 'victim'; // 'victim' or 'criminal'
+        this.role = 'victim';
         this.mapType = '3x3';
+        this.mapTheme = 'residential';
         this.isAiMode = false;
 
         this.pollTimer = null;
+        this.countdownTimer = null;
+        this.syncInFlight = false;
+
         this.goalNodeId = 'node_3_3';
         this.isGameOver = false;
+        this.isChatBlocked = false;
 
         this.currentTurn = 1;
         this.maxTurns = 12;
+        this.remainingTime = 900;
         this.isWaitingOpponent = false;
         this.lastResolvedTurn = 1;
+
+        // 初期3秒ピープ制御
+        this.peekBannerTimer = null;
+        this.localPeekStarted = false;
+        this.localPeekActive = false;
+        this.cachedPeekOpponentNode = null;
+        this.lastServerInitialPeek = false;
 
         // 回線切断監視
         this.disconnectTimer = null;
         this.disconnectSecondsLeft = 30;
         this.isOpponentDisconnected = false;
-
-        this.peekBannerTimer = null;
     }
 
     init() {
-        // 多言語・こどもモード初期化
         if (window.languageManager) {
             window.languageManager.init();
         }
 
         this.bindGlobalEvents();
 
-        // チャット初期化
         const chatContainer = document.getElementById('chatMessagesList');
         window.chatManager.init(
             chatContainer,
@@ -50,29 +52,27 @@ class GameManager {
             (text) => this.handleInstantChatSend(text)
         );
 
-        // ルーム初期化
         window.roomManager.init((roomId, playerId, role, mapType, isAiMode, mapTheme) => {
             this.startGame(roomId, playerId, role, mapType, isAiMode, mapTheme);
         });
 
-        // サウンドトグル
         const btnSound = document.getElementById('btnToggleSound');
         if (btnSound) {
             btnSound.addEventListener('click', () => {
                 const enabled = window.soundManager.toggle();
-                const dict = window.languageManager ? window.languageManager.dictionary[window.languageManager.isKidsMode ? 'kids' : 'default'] : null;
-                const onText = dict ? dict.btnSoundOn : '音: ON';
-                const offText = dict ? dict.btnSoundOff : '音: OFF';
-                btnSound.textContent = enabled ? onText : offText;
+                const dict = window.languageManager
+                    ? window.languageManager.dictionary[window.languageManager.isKidsMode ? 'kids' : 'default']
+                    : null;
+                btnSound.textContent = enabled
+                    ? (dict ? dict.btnSoundOn : '音: ON')
+                    : (dict ? dict.btnSoundOff : '音: OFF');
             });
         }
 
-        // こどもモード切り替え時のリアルタイム反映
         window.addEventListener('kidsModeChanged', () => {
             this.refreshGameModeTexts();
         });
 
-        // URLパラメータによる自動ソロ起動 (?autoplay=solo) または PVP起動 (?screen=pvp)
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('autoplay') === 'solo') {
             setTimeout(() => {
@@ -85,7 +85,7 @@ class GameManager {
                 if (btnPvp) btnPvp.click();
             }, 300);
         } else if (urlParams.get('screen') === 'game') {
-            this.startGame('PREVIEW', 'p_test', 'victim', '3x3', true);
+            window.roomManager.handleStartSoloAi('3x3', 'residential');
         } else if (urlParams.get('screen') === 'rules') {
             setTimeout(() => {
                 const btnRules = document.getElementById('btnHowToPlay');
@@ -94,62 +94,112 @@ class GameManager {
         }
     }
 
+    hasOpenModal() {
+        const openModal = document.querySelector('.modal-backdrop:not(.hidden)');
+        if (openModal) return true;
+        const openSheet = document.querySelector('#instaBlockSheetBackdrop:not(.hidden)');
+        return !!openSheet;
+    }
+
+    isGameScreenVisible() {
+        const screenGame = document.getElementById('screenGame');
+        return !!(screenGame && !screenGame.classList.contains('hidden'));
+    }
+
+    renderTurnTimerText() {
+        const turnEl = document.getElementById('gameTurnDisplay');
+        if (!turnEl) return;
+        const lm = window.languageManager;
+        const rem = Math.max(0, this.remainingTime != null ? this.remainingTime : 900);
+        const remText = `${Math.floor(rem / 60)}:${String(rem % 60).padStart(2, '0')}`;
+        if (lm) {
+            turnEl.textContent = lm.t('turnDisplayFormat')
+                .replace('{current}', this.currentTurn || 1)
+                .replace('{remaining}', remText);
+        } else {
+            turnEl.textContent = `第 ${this.currentTurn || 1} ターン / 残り ${remText}`;
+        }
+    }
+
+    refreshWaitingSubText() {
+        const subEl = document.querySelector('#turnWaitingPhase .waiting-text-group span');
+        if (!subEl) return;
+        const lm = window.languageManager;
+        if (this.isChatBlocked) {
+            subEl.textContent = lm
+                ? lm.t('turnWaitingBlockedSub')
+                : '相手が決めるまで移動は保留されます。ブロック済みのためチャットは停止中です。';
+        } else {
+            subEl.textContent = lm
+                ? lm.t('turnWaitingNoticeSub')
+                : '相手が決めるまで移動は保留されます。スマホからチャット送信も可能です！';
+        }
+    }
+
     refreshGameModeTexts() {
         if (!window.languageManager) return;
         const lm = window.languageManager;
 
-        // 役職バッジ
         const roleBadge = document.getElementById('gameHeaderRoleBadge');
         if (roleBadge && this.role) {
             roleBadge.textContent = this.role === 'victim' ? lm.t('roleBadgeVictim') : lm.t('roleBadgeCriminal');
         }
 
-        // ターン数表示
-        const turnEl = document.getElementById('gameTurnDisplay');
-        if (turnEl) {
-            const rem = Math.max(0, this.remainingTime != null ? this.remainingTime : 900);
-            const remText = `${Math.floor(rem / 60)}:${String(rem % 60).padStart(2, '0')}`;
-            turnEl.textContent = lm.t('turnDisplayFormat')
-                .replace('{current}', this.currentTurn || 1)
-                .replace('{remaining}', remText);
-        }
+        this.renderTurnTimerText();
 
-        // 相手待ち / 自ターンバッジ
+        // 相手待ち / 自ターン / 終了バッジ
         const statusBadge = document.getElementById('gameTurnStatusBadge');
         if (statusBadge) {
-            statusBadge.textContent = this.isWaitingOpponent ? lm.t('turnBadgeWaiting') : lm.t('turnBadgeMyTurn');
+            if (this.isGameOver) {
+                statusBadge.textContent = lm.isKidsMode ? 'おわり' : '対戦終了';
+            } else {
+                statusBadge.textContent = this.isWaitingOpponent ? lm.t('turnBadgeWaiting') : lm.t('turnBadgeMyTurn');
+            }
         }
 
-        // 現在地名
         const locNameEl = document.getElementById('currentLocationName');
         if (locNameEl && window.playerManager.currentNode) {
-            const n = window.mapManager.nodes[window.playerManager.currentNode];
-            locNameEl.textContent = lm.getNodeName(window.playerManager.currentNode, n ? n.name : window.playerManager.currentNode);
+            locNameEl.textContent = window.mapManager.getNodeDisplayName(window.playerManager.currentNode);
         }
 
-        // 選択中ノード名
         const selectedNameEl = document.getElementById('selectedNodeName');
         if (selectedNameEl) {
             if (window.playerManager.selectedNextNode) {
-                const nodeData = window.mapManager.nodes[window.playerManager.selectedNextNode];
-                selectedNameEl.textContent = lm.getNodeName(window.playerManager.selectedNextNode, nodeData ? nodeData.name : '');
+                selectedNameEl.textContent = window.mapManager.getNodeDisplayName(window.playerManager.selectedNextNode);
             } else {
                 selectedNameEl.textContent = lm.t('selectedNodeEmpty');
             }
         }
 
-        // ピープバナー
         const peekTextEl = document.getElementById('peekBannerText');
         if (peekTextEl && this.role) {
             peekTextEl.textContent = this.role === 'victim' ? lm.t('peekVictim') : lm.t('peekCriminal');
         }
+
+        this.refreshWaitingSubText();
+
+        if (window.mapManager) {
+            window.mapManager.refreshTexts();
+        }
+        if (window.chatManager) {
+            window.chatManager.refreshTexts();
+        }
     }
 
     bindGlobalEvents() {
-        // キーボード操作 (矢印キー / WASDで隣接ノードを選択)
+        // キーボード操作
         window.addEventListener('keydown', (e) => {
+            if (!this.isGameScreenVisible() || this.hasOpenModal()) return;
             if (this.isGameOver || this.isWaitingOpponent) return;
             if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) {
+                return;
+            }
+
+            if (e.key === 'Enter') {
+                if (window.playerManager.selectedNextNode) {
+                    e.preventDefault();
+                    this.handleCommitTurn();
+                }
                 return;
             }
 
@@ -177,53 +227,18 @@ class GameManager {
             }
         });
 
-        // ターン行動確定ボタン
         const btnCommit = document.getElementById('btnCommitTurn');
-        const turnChatInput = document.getElementById('turnChatInput');
-
         if (btnCommit) {
             btnCommit.addEventListener('click', () => this.handleCommitTurn());
         }
 
-        if (turnChatInput) {
-            turnChatInput.addEventListener('input', () => {
-                this.updateCommitButtonState();
-            });
-            turnChatInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    if (!btnCommit.disabled) {
-                        this.handleCommitTurn();
-                    }
-                }
-            });
-        }
-
-        // 振り返りリプレイボタン
-        const btnPlayReplay = document.getElementById('btnPlayReplay');
-        if (btnPlayReplay) {
-            btnPlayReplay.addEventListener('click', () => {
-                window.resultManager.toggleReplay();
-            });
-        }
-
-        // タイトルへ戻るボタン
         const btnReturnHome = document.getElementById('btnReturnHome');
         if (btnReturnHome) {
             btnReturnHome.addEventListener('click', () => {
-                window.location.reload();
+                this.returnToTitle();
             });
         }
 
-        // リザルト閉じるボタン
-        const btnCloseResult = document.getElementById('btnCloseResult');
-        if (btnCloseResult) {
-            btnCloseResult.addEventListener('click', () => {
-                document.getElementById('resultModal').classList.add('hidden');
-            });
-        }
-
-        // 相手回線切断待機モーダルの手動セッション終了ボタン
         const btnAbandonManual = document.getElementById('btnAbandonGameManual');
         if (btnAbandonManual) {
             btnAbandonManual.addEventListener('click', async () => {
@@ -234,7 +249,6 @@ class GameManager {
             });
         }
 
-        // ゲーム終了ボタンと確認モーダル
         const btnQuitGame = document.getElementById('btnQuitGame');
         const modalQuitConfirm = document.getElementById('modalQuitConfirm');
         const btnCancelQuit = document.getElementById('btnCancelQuit');
@@ -242,6 +256,11 @@ class GameManager {
 
         if (btnQuitGame && modalQuitConfirm) {
             btnQuitGame.addEventListener('click', () => {
+                if (this.isGameOver) {
+                    // リプレイ中は降伏確認を出さずにそのままタイトルへ戻る
+                    this.returnToTitle();
+                    return;
+                }
                 modalQuitConfirm.classList.remove('hidden');
             });
         }
@@ -258,38 +277,150 @@ class GameManager {
         }
     }
 
-    // ゲーム終了処理
+    stopPeekBanner(rerenderMap = false) {
+        if (this.peekBannerTimer) {
+            clearInterval(this.peekBannerTimer);
+            this.peekBannerTimer = null;
+        }
+        const wasActive = this.localPeekActive;
+        this.localPeekActive = false;
+        this.cachedPeekOpponentNode = null;
+
+        const peekBanner = document.getElementById('initialPeekBanner');
+        if (peekBanner) peekBanner.classList.add('hidden');
+
+        if (rerenderMap && wasActive && !this.isGameOver && window.playerManager.currentNode) {
+            const validMoves = window.mapManager.getValidMoves(window.playerManager.currentNode);
+            window.mapManager.updateDisplay({
+                myNodeId: window.playerManager.currentNode,
+                myRole: this.role,
+                selectedNextNodeId: window.playerManager.selectedNextNode,
+                opponentNodeId: null,
+                goalNodeId: this.goalNodeId,
+                validMoveNodeIds: this.isWaitingOpponent ? [] : validMoves,
+                myTrail: window.playerManager.trail,
+                isInitialPeek: false
+            });
+        }
+    }
+
+    startPeekBannerCountdown() {
+        this.localPeekStarted = true;
+        this.localPeekActive = true;
+
+        const peekBanner = document.getElementById('initialPeekBanner');
+        const peekTextEl = document.getElementById('peekBannerText');
+        const lm = window.languageManager;
+        if (!peekBanner) return;
+
+        peekBanner.classList.remove('hidden');
+        if (this.role === 'victim') {
+            peekBanner.classList.remove('peek-criminal');
+            if (peekTextEl) {
+                peekTextEl.textContent = lm ? lm.t('peekVictim') : '双方の初期位置はこの通りです。犯罪者から逃れ、目的地へ向かいましょう。';
+            }
+        } else {
+            peekBanner.classList.add('peek-criminal');
+            if (peekTextEl) {
+                peekTextEl.textContent = lm ? lm.t('peekCriminal') : '双方の初期位置はこの通りです。チャット等を駆使して相手を襲いましょう。';
+            }
+        }
+
+        let peekSec = 3;
+        const countEl = peekBanner.querySelector('.peek-countdown');
+        if (countEl) countEl.textContent = peekSec;
+
+        if (this.peekBannerTimer) clearInterval(this.peekBannerTimer);
+        this.peekBannerTimer = setInterval(() => {
+            peekSec--;
+            if (peekSec > 0) {
+                if (countEl) countEl.textContent = peekSec;
+            } else {
+                this.stopPeekBanner(true);
+            }
+        }, 1000);
+    }
+
+    resetAllGameUI() {
+        this.stopPolling();
+        this.stopCountdownTimer();
+        this.stopDisconnectCountdown();
+        this.stopPeekBanner(false);
+        this.localPeekStarted = false;
+        this.lastServerInitialPeek = false;
+        this.isOpponentDisconnected = false;
+        this.isChatBlocked = false;
+
+        if (window.aiCriminal) window.aiCriminal.stop();
+        if (window.resultManager && window.resultManager.reset) {
+            window.resultManager.reset();
+        }
+        if (window.chatManager && window.chatManager.reset) {
+            window.chatManager.reset();
+        }
+
+        const resultModal = document.getElementById('resultModal');
+        const disconnectModal = document.getElementById('modalDisconnectWait');
+        const quitModal = document.getElementById('modalQuitConfirm');
+        if (resultModal) resultModal.classList.add('hidden');
+        if (disconnectModal) disconnectModal.classList.add('hidden');
+        if (quitModal) quitModal.classList.add('hidden');
+
+        const turnPanel = document.getElementById('turnActionPanel');
+        const replayPanel = document.getElementById('replayControllerPanel');
+        if (turnPanel) turnPanel.classList.remove('hidden');
+        if (replayPanel) replayPanel.classList.add('hidden');
+    }
+
+    returnToTitle() {
+        this.isGameOver = true;
+        this.resetAllGameUI();
+        this.roomId = null;
+        this.playerId = null;
+        if (window.roomManager) {
+            window.roomManager.stopLobbyPolling();
+            window.roomManager.roomId = null;
+        }
+        if (window.playerManager) {
+            window.playerManager.reset();
+        }
+        window.apiService.setLocalUpdateCallback(null);
+
+        document.getElementById('screenGame').classList.add('hidden');
+        document.getElementById('screenLobby').classList.add('hidden');
+        document.getElementById('screenPvpSelect').classList.add('hidden');
+        document.getElementById('screenTitle').classList.remove('hidden');
+    }
+
+    // 対戦中の終了処理
     async handleQuitGame() {
+        const wasAlreadyFinished = this.isGameOver;
+        const targetRoomId = this.roomId;
+        const targetPlayerId = this.playerId;
+        const wasAi = this.isAiMode;
+
         this.isGameOver = true;
         this.stopPolling();
+        this.stopCountdownTimer();
         this.stopDisconnectCountdown();
-        if (this.peekBannerTimer) clearInterval(this.peekBannerTimer);
+        this.stopPeekBanner(false);
 
-        // リザルトモーダルを確実に閉じる
-        const resultModal = document.getElementById('resultModal');
-        if (resultModal) resultModal.classList.add('hidden');
-
-        if (this.isAiMode) {
-            if (window.aiCriminal) window.aiCriminal.stop();
-            document.getElementById('screenGame').classList.add('hidden');
-            document.getElementById('screenTitle').classList.remove('hidden');
-        } else {
+        if (!wasAlreadyFinished && !wasAi && targetRoomId && targetPlayerId) {
             try {
-                // 相手プレイヤー（残った側）のIDを取得し、勝者としてサーバーに通知
-                const state = await window.apiService.getGameState(this.roomId, this.playerId);
-                const opponent = (state.players || []).find(p => p.id !== this.playerId);
-                const winnerPlayerId = opponent ? opponent.id : this.playerId;
-                await window.apiService.abandonGame(this.roomId, winnerPlayerId, '相手が降伏したため勝利！', true);
+                // 降伏した本人として自分の playerId を送信し、サーバー側で相手を勝者にする
+                await window.apiService.abandonGame(targetRoomId, targetPlayerId, '相手が降伏したため勝利！', true);
             } catch (e) {
                 console.error('Surrender error:', e);
             }
-            document.getElementById('screenGame').classList.add('hidden');
-            document.getElementById('screenTitle').classList.remove('hidden');
         }
+
+        this.returnToTitle();
     }
 
     // ゲーム開始
     async startGame(roomId, playerId, role, mapType, isAiMode, mapTheme = 'residential') {
+        this.resetAllGameUI();
+
         this.roomId = roomId;
         this.playerId = playerId;
         this.role = role;
@@ -300,10 +431,16 @@ class GameManager {
         this.isWaitingOpponent = false;
         this.currentTurn = 1;
         this.lastResolvedTurn = 1;
-        this.isOpponentDisconnected = false;
-        this.stopDisconnectCountdown();
+        this.remainingTime = 900;
+        this.syncInFlight = false;
 
-        // 画面切り替え
+        if (window.playerManager.myId !== playerId) {
+            window.playerManager.setMe(playerId, 'あなた', role, null);
+        } else {
+            window.playerManager.selectedNextNode = null;
+            window.playerManager.isBlocked = false;
+        }
+
         const titleEl = document.getElementById('screenTitle');
         const pvpEl = document.getElementById('screenPvpSelect');
         const lobbyEl = document.getElementById('screenLobby');
@@ -312,7 +449,6 @@ class GameManager {
         if (lobbyEl) lobbyEl.classList.add('hidden');
         document.getElementById('screenGame').classList.remove('hidden');
 
-        // ヘッダー情報
         document.getElementById('gameHeaderRoomId').textContent = roomId;
         const roleBadge = document.getElementById('gameHeaderRoleBadge');
         const lm = window.languageManager;
@@ -321,21 +457,25 @@ class GameManager {
             : (lm ? lm.t('roleBadgeCriminal') : '追跡側 (犯罪者)');
         roleBadge.className = `role-badge badge-${role}`;
 
-        // Instagramプロフィールの初期設定 (情報ニキ)
-        if (this.isAiMode) {
-            window.chatManager.setOpponentProfile('情報ニキ', '@jouhou_niki', 'pic/joho-ranger.png');
-        } else {
-            window.chatManager.setOpponentProfile('対戦相手', 'user_' + roomId.toLowerCase(), 'pic/joho-ranger.png');
-        }
+        // 被害者のみブロック操作を表示
+        window.chatManager.setRolePermissions(role);
+        window.chatManager.setBlockedState(false);
+        window.chatManager.setSessionStartTime(Date.now());
+        window.chatManager.updateContextualChips({
+            role: this.role,
+            mapType: this.mapType,
+            mapTheme: this.mapTheme,
+            currentTurn: 1,
+            currentNode: window.playerManager.currentNode,
+            goalNode: this.goalNodeId,
+            lastOpponentMessage: ''
+        });
 
-        // 被害者専用ブロックボタン
-        const blockContainer = document.getElementById('victimBlockActionContainer');
-        if (blockContainer) {
-            if (role === 'victim') {
-                blockContainer.classList.remove('hidden');
-            } else {
-                blockContainer.classList.add('hidden');
-            }
+        // 初期プロフィール設定（syncGameState で相手の設定名へ即時更新）
+        if (this.isAiMode) {
+            window.chatManager.setOpponentProfile('AI潜伏者', '@ai_opponent', 'pic/joho-ranger.png');
+        } else {
+            window.chatManager.setOpponentProfile('対戦相手', `@room_${String(roomId).toLowerCase()}`, 'pic/joho-ranger.png');
         }
 
         // マップ初期化と描画
@@ -343,47 +483,23 @@ class GameManager {
         const mapContainer = document.getElementById('gameMapContainer');
         window.mapManager.render(mapContainer, (nodeId) => this.handleNodeClick(nodeId));
 
-        // 初期位置確認バナー (3秒間)
-        const peekBanner = document.getElementById('initialPeekBanner');
-        const peekTextEl = document.getElementById('peekBannerText');
-        if (peekBanner) {
-            peekBanner.classList.remove('hidden');
-
-            if (this.role === 'victim') {
-                peekBanner.classList.remove('peek-criminal');
-                if (peekTextEl) {
-                    peekTextEl.textContent = lm ? lm.t('peekVictim') : '双方の初期位置はこの通りです。犯罪者から逃れ、目的地へ向かいましょう。';
-                }
-            } else {
-                peekBanner.classList.add('peek-criminal');
-                if (peekTextEl) {
-                    peekTextEl.textContent = lm ? lm.t('peekCriminal') : '双方の初期位置はこの通りです。チャット等を駆使して相手を襲いましょう。';
-                }
-            }
-
-            let peekSec = 3;
-            peekBanner.querySelector('.peek-countdown').textContent = peekSec;
-            if (this.peekBannerTimer) clearInterval(this.peekBannerTimer);
-            this.peekBannerTimer = setInterval(() => {
-                peekSec--;
-                if (peekSec > 0) {
-                    peekBanner.querySelector('.peek-countdown').textContent = peekSec;
-                } else {
-                    clearInterval(this.peekBannerTimer);
-                    peekBanner.classList.add('hidden');
-                }
-            }, 1000);
-        }
-
-        // AIの起動
         if (this.isAiMode) {
             window.aiCriminal.start(roomId);
         }
 
-        // 初回ステート取得 & ポーリング開始
+        // ローカル2タブ対戦用の BroadcastChannel 即時同期を接続
+        window.apiService.setLocalUpdateCallback(() => {
+            if (!this.isGameOver && this.roomId) {
+                this.syncGameState();
+            }
+        });
+
+        this.setWaitingOpponentState(false);
         this.resetTurnUI();
+        this.refreshWaitingSubText();
         await this.syncGameState();
         this.startPolling();
+        this.startCountdownTimer();
     }
 
     startPolling() {
@@ -400,41 +516,50 @@ class GameManager {
         }
     }
 
+    startCountdownTimer() {
+        this.stopCountdownTimer();
+        this.countdownTimer = setInterval(() => {
+            if (this.isGameOver) return;
+            if (this.remainingTime > 0) {
+                this.remainingTime--;
+                this.renderTurnTimerText();
+            }
+        }, 1000);
+    }
+
+    stopCountdownTimer() {
+        if (this.countdownTimer) {
+            clearInterval(this.countdownTimer);
+            this.countdownTimer = null;
+        }
+    }
+
     // ゲーム状態同期
     async syncGameState() {
-        if (!this.roomId || !this.playerId) return;
+        if (!this.roomId || !this.playerId || this.syncInFlight) return;
+        this.syncInFlight = true;
 
         try {
             const state = await window.apiService.getGameState(this.roomId, this.playerId);
-            if (!state || !state.room) return;
+            if (!state || !state.room || !this.roomId) return;
+
+            if (typeof window.updateConnectionBadgeUI === 'function') {
+                window.updateConnectionBadgeUI();
+            }
 
             const room = state.room;
             this.goalNodeId = room.victimGoalNode;
             this.currentTurn = room.currentTurn || 1;
             this.maxTurns = room.maxTurns || 12;
             this.remainingTime = (room.remainingTime != null) ? room.remainingTime : (room.timeLimit || 900);
+            this.lastServerInitialPeek = !!room.isInitialPeek;
 
-            // ターン表示更新
-            const turnEl = document.getElementById('gameTurnDisplay');
-            const lm = window.languageManager;
-            if (turnEl) {
-                const rem = Math.max(0, this.remainingTime);
-                const remText = `${Math.floor(rem / 60)}:${String(rem % 60).padStart(2, '0')}`;
-                if (lm) {
-                    turnEl.textContent = lm.t('turnDisplayFormat')
-                        .replace('{current}', this.currentTurn)
-                        .replace('{remaining}', remText);
-                } else {
-                    turnEl.textContent = `第 ${this.currentTurn} ターン / 残り ${remText}`;
-                }
-            }
+            this.renderTurnTimerText();
 
-            // プレイヤー情報取得
             const players = state.players || [];
             const me = players.find(p => p.id === this.playerId);
             const opponent = players.find(p => p.id !== this.playerId);
 
-            // 自分の確定位置を反映
             if (me && me.currentNode) {
                 if (window.playerManager.currentNode !== me.currentNode) {
                     window.playerManager.currentNode = me.currentNode;
@@ -446,80 +571,129 @@ class GameManager {
 
             if (opponent) {
                 window.playerManager.updateOpponent(opponent);
+                const handle = this.isAiMode
+                    ? '@ai_opponent'
+                    : `@room_${String(this.roomId).toLowerCase()}`;
+                window.chatManager.setOpponentProfile(opponent.name, handle, 'pic/joho-ranger.png');
             }
 
-            // チャット更新
-            window.chatManager.updateMessages(state.messages, this.playerId, this.role);
-
-            // ブロック状態のUI更新
-            if (me && me.isBlocked) {
-                const btnBlock = document.getElementById('btnBlockCriminal');
-                if (btnBlock) {
-                    btnBlock.disabled = true;
-                    btnBlock.textContent = 'ブロック中 (追跡遮断済み)';
-                    btnBlock.classList.add('is-blocked');
-                }
+            // ブロック状態を双方のDM画面へ反映
+            const blockedNow = !!room.isChatBlocked || players.some(p => p.isBlocked);
+            if (this.isChatBlocked !== blockedNow) {
+                this.isChatBlocked = blockedNow;
+                window.chatManager.setBlockedState(blockedNow);
+                this.refreshWaitingSubText();
+                if (me) window.playerManager.isBlocked = blockedNow;
             }
+
+            // チャット更新と状況別定型文の同期
+            window.chatManager.updateMessages(state.messages, this.playerId, this.role, false);
+            const oppMsgs = (state.messages || []).filter(m => m.player_id !== this.playerId && m.role !== 'system' && m.player_id !== 'system');
+            const lastOppMsg = oppMsgs.length > 0 ? oppMsgs[oppMsgs.length - 1].content : '';
+            window.chatManager.updateContextualChips({
+                role: this.role,
+                mapType: this.mapType,
+                mapTheme: this.mapTheme,
+                currentTurn: this.currentTurn,
+                currentNode: window.playerManager.currentNode,
+                goalNode: this.goalNodeId,
+                lastOpponentMessage: lastOppMsg
+            });
 
             // 相手の回線切断監視
             this.checkOpponentConnection(state);
 
-            // 【重要】自分のターン準備状態の同期
+            // 自分のターン準備状態の同期
             const isMyTurnReady = state.myStatus?.isReady;
             const turnNumber = room.currentTurn || 1;
 
             if (isMyTurnReady) {
-                // 自分がすでに提出済みで相手待ちの場合：確実に待機状態を維持
                 this.setWaitingOpponentState(true);
             } else if (this.isWaitingOpponent) {
-                // 待機中だったのにサーバー側でターンが解決された（turnNumberが進んだ、または isMyTurnReady が解除された）！
                 this.setWaitingOpponentState(false);
                 this.resetTurnUI();
                 this.lastResolvedTurn = turnNumber;
                 if (window.soundManager) window.soundManager.playMoveSound();
             }
 
-            // 移動可能ノードの算出
+            // 初期位置3秒ピープ制御
+            if (room.status === 'playing' && room.isInitialPeek && turnNumber === 1) {
+                if (opponent && opponent.currentNode) {
+                    this.cachedPeekOpponentNode = opponent.currentNode;
+                }
+                if (!this.localPeekStarted && this.cachedPeekOpponentNode) {
+                    this.startPeekBannerCountdown();
+                }
+            } else if (this.localPeekActive && (turnNumber > 1 || room.status === 'finished' || !room.isInitialPeek)) {
+                this.stopPeekBanner(false);
+            }
+
+            const visibleOpponentNode = room.status === 'finished'
+                ? (opponent ? opponent.currentNode : null)
+                : (this.localPeekActive ? (opponent?.currentNode || this.cachedPeekOpponentNode) : null);
+
             const validMoves = window.mapManager.getValidMoves(window.playerManager.currentNode);
 
-            // マップ表示更新
             window.mapManager.updateDisplay({
                 myNodeId: window.playerManager.currentNode,
                 myRole: this.role,
                 selectedNextNodeId: window.playerManager.selectedNextNode,
-                opponentNodeId: opponent ? opponent.currentNode : null,
+                opponentNodeId: visibleOpponentNode,
                 goalNodeId: this.goalNodeId,
-                validMoveNodeIds: this.isWaitingOpponent ? [] : validMoves,
+                validMoveNodeIds: (this.isWaitingOpponent || room.status === 'finished') ? [] : validMoves,
                 myTrail: window.playerManager.trail,
-                isInitialPeek: room.isInitialPeek
+                isInitialPeek: this.localPeekActive && room.status === 'playing'
             });
 
-            // 現在地ランドマーク表示
             const locNameEl = document.getElementById('currentLocationName');
             if (locNameEl && window.playerManager.currentNode) {
-                const n = window.mapManager.nodes[window.playerManager.currentNode];
-                const rawName = n ? n.name : window.playerManager.currentNode;
-                locNameEl.textContent = lm ? lm.getNodeName(window.playerManager.currentNode, rawName) : rawName;
+                locNameEl.textContent = window.mapManager.getNodeDisplayName(window.playerManager.currentNode);
             }
 
             // ゲーム終了判定
             if (room.status === 'finished' && !this.isGameOver) {
-                this.isGameOver = true;
-                this.stopPolling();
-                this.stopDisconnectCountdown();
-                if (this.isAiMode) window.aiCriminal.stop();
-                window.resultManager.showResult(this.roomId, room.winner, room.finishReason, this.role);
+                this.finishGame(room.winner, room.finishReason);
             }
         } catch (err) {
             console.error('State sync error:', err);
-            // オフライン・ネットワーク切断の検知
             const headerOnlineBadge = document.getElementById('headerOnlineBadge');
             if (headerOnlineBadge && (!navigator.onLine || err.message?.includes('fetch') || err.message?.includes('NetworkError') || err.message?.includes('Failed to fetch'))) {
-                headerOnlineBadge.textContent = '● オフライン';
+                const lm = window.languageManager;
+                headerOnlineBadge.textContent = lm ? lm.t('badgeOffline') : '● オフライン';
                 headerOnlineBadge.style.color = '#dc2626';
                 headerOnlineBadge.style.background = '#fee2e2';
             }
+        } finally {
+            this.syncInFlight = false;
         }
+    }
+
+    finishGame(winner, finishReason) {
+        if (this.isGameOver) return;
+        this.isGameOver = true;
+        this.stopPolling();
+        this.stopCountdownTimer();
+        this.stopDisconnectCountdown();
+        this.stopPeekBanner(false);
+        if (this.isAiMode && window.aiCriminal) window.aiCriminal.stop();
+
+        const statusBadge = document.getElementById('gameTurnStatusBadge');
+        if (statusBadge) {
+            const isKids = !!(window.languageManager && window.languageManager.isKidsMode);
+            statusBadge.textContent = isKids ? 'おわり' : '対戦終了';
+            statusBadge.style.background = '#f1f5f9';
+            statusBadge.style.color = '#475569';
+            statusBadge.style.borderColor = '#cbd5e1';
+        }
+
+        window.resultManager.showResult(
+            this.roomId,
+            winner,
+            finishReason,
+            this.role,
+            this.playerId,
+            this.isChatBlocked
+        );
     }
 
     // 交差点タップによる移動先選択
@@ -528,62 +702,46 @@ class GameManager {
 
         const current = window.playerManager.currentNode;
         const validMoves = window.mapManager.getValidMoves(current);
+        if (!validMoves.includes(targetNodeId)) return;
 
-        if (!validMoves.includes(targetNodeId)) {
-            return;
-        }
-
-        // 選択されたノードを保持
         window.playerManager.selectedNextNode = targetNodeId;
 
-        // UI表示更新
-        const nodeData = window.mapManager.nodes[targetNodeId];
         const selectedNameEl = document.getElementById('selectedNodeName');
-        const lm = window.languageManager;
-        if (selectedNameEl && nodeData) {
-            const locName = lm ? lm.getNodeName(targetNodeId, nodeData.name) : nodeData.name;
-            selectedNameEl.textContent = locName;
+        if (selectedNameEl) {
+            selectedNameEl.textContent = window.mapManager.getNodeDisplayName(targetNodeId);
             selectedNameEl.style.color = '#0284c7';
         }
 
-        // マップ再描画（選択ターゲットピンを表示）
+        // ピープ期間中は相手初期位置マーカーを維持したまま再描画
         window.mapManager.updateDisplay({
             myNodeId: current,
             myRole: this.role,
             selectedNextNodeId: targetNodeId,
-            opponentNodeId: null,
+            opponentNodeId: this.localPeekActive ? this.cachedPeekOpponentNode : null,
             goalNodeId: this.goalNodeId,
             validMoveNodeIds: validMoves,
             myTrail: window.playerManager.trail,
-            isInitialPeek: false
+            isInitialPeek: this.localPeekActive
         });
 
-        // 効果音
         if (window.soundManager) window.soundManager.playMoveSound();
-
-        // 確定ボタンの活性化を判定
         this.updateCommitButtonState();
     }
 
-    // 確定ボタンの活性化状態
     updateCommitButtonState() {
         const btnCommit = document.getElementById('btnCommitTurn');
         const selectedNode = window.playerManager.selectedNextNode;
-
         if (btnCommit) {
-            // 移動先が選ばれていれば確定可能！
-            btnCommit.disabled = !selectedNode || this.isWaitingOpponent;
+            btnCommit.disabled = !selectedNode || this.isWaitingOpponent || this.isGameOver;
         }
     }
 
-    // 「行動を確定する」ボタンを押した時
     async handleCommitTurn() {
         const selectedNode = window.playerManager.selectedNextNode;
-        if (!selectedNode || this.isWaitingOpponent) return;
+        if (!selectedNode || this.isWaitingOpponent || this.isGameOver) return;
 
-        // メッセージはスマホ画面の入力欄から取得（未送信のものがあればそれを反映してクリア）
         const instaInput = document.getElementById('instaInputText');
-        let chatText = instaInput ? instaInput.value.trim() : '';
+        let chatText = (!this.isChatBlocked && instaInput) ? instaInput.value.trim() : '';
         if (instaInput && chatText) {
             instaInput.value = '';
             const btnSend = document.getElementById('btnSendInstaChat');
@@ -592,31 +750,23 @@ class GameManager {
             if (extraIcons) extraIcons.classList.remove('hidden');
         }
 
-        // チャットが空の場合は送信しない（自動送信は行わない）
-        chatText = chatText || '';
-
-        // 待機状態に切り替え（相手待ちUIを表示、確定ボタンは無効化、交差点は保持）
         this.setWaitingOpponentState(true);
 
         try {
             const res = await window.apiService.submitTurnAction(this.roomId, this.playerId, selectedNode, chatText);
 
             if (res.turnResolved) {
-                // 両者揃って即座にターン解決された場合
                 this.setWaitingOpponentState(false);
                 this.resetTurnUI();
                 this.lastResolvedTurn = res.currentTurn || (this.currentTurn + 1);
-
-                if (res.isGameOver) {
-                    this.isGameOver = true;
-                    this.stopPolling();
-                    this.stopDisconnectCountdown();
-                    if (this.isAiMode) window.aiCriminal.stop();
-                    window.resultManager.showResult(this.roomId, res.winner, res.finishReason, this.role);
-                }
+                if (window.soundManager) window.soundManager.playMoveSound();
             }
 
             await this.syncGameState();
+
+            if (res.isGameOver && !this.isGameOver) {
+                this.finishGame(res.winner, res.finishReason);
+            }
         } catch (e) {
             console.error('Turn action error:', e);
             alert('行動の送信に失敗しました: ' + e.message);
@@ -624,7 +774,6 @@ class GameManager {
         }
     }
 
-    // 相手待ち状態のUI切り替え
     setWaitingOpponentState(isWaiting) {
         this.isWaitingOpponent = isWaiting;
 
@@ -639,7 +788,7 @@ class GameManager {
             if (waitingPhase) waitingPhase.classList.remove('hidden');
             if (btnCommit) btnCommit.disabled = true;
             if (statusBadge) {
-                statusBadge.textContent = lm ? lm.t('turnBadgeWaiting') : '相手の行動待ち… ⏳';
+                statusBadge.textContent = lm ? lm.t('turnBadgeWaiting') : '相手の行動待ち…';
                 statusBadge.style.background = '#fef3c7';
                 statusBadge.style.color = '#b45309';
                 statusBadge.style.borderColor = '#fde68a';
@@ -657,7 +806,6 @@ class GameManager {
         }
     }
 
-    // 次のターンのUI初期化
     resetTurnUI() {
         window.playerManager.selectedNextNode = null;
 
@@ -671,7 +819,6 @@ class GameManager {
         this.updateCommitButtonState();
     }
 
-    // 相手の回線切断監視
     checkOpponentConnection(state) {
         if (this.isAiMode || this.isGameOver || !this.roomId) return;
 
@@ -686,13 +833,12 @@ class GameManager {
                 this.startDisconnectCountdown();
             }
         } else if (this.isOpponentDisconnected && oppStatus.lastSeenAgo !== null && oppStatus.lastSeenAgo < 6) {
-            // 接続復帰！
             this.isOpponentDisconnected = false;
             this.stopDisconnectCountdown();
             const modal = document.getElementById('modalDisconnectWait');
             if (modal) modal.classList.add('hidden');
             if (window.chatManager && window.chatManager.showToast) {
-                window.chatManager.showToast('相手のインターネット接続が復帰しました！');
+                window.chatManager.showToast('相手のインターネット接続が復帰しました');
             }
         }
     }
@@ -716,7 +862,7 @@ class GameManager {
             if (this.disconnectSecondsLeft <= 0) {
                 this.stopDisconnectCountdown();
                 if (modal) modal.classList.add('hidden');
-                await this.handleAbandonSession('相手の通信切断（30秒タイムアウト）により勝利！');
+                await this.handleAbandonSession('相手の通信切断により勝利！');
             }
         }, 1000);
     }
@@ -730,69 +876,60 @@ class GameManager {
 
     async handleAbandonSession(reason) {
         if (this.isGameOver) return;
-        this.isGameOver = true;
-        this.stopPolling();
-        this.stopDisconnectCountdown();
-
         try {
-            const res = await window.apiService.abandonGame(this.roomId, this.playerId, reason);
-            window.resultManager.showResult(this.roomId, res.winner || this.role, res.finishReason || reason, this.role);
+            const res = await window.apiService.abandonGame(this.roomId, this.playerId, reason, false);
+            this.finishGame(res.winner || this.role, res.finishReason || reason);
         } catch (e) {
-            window.resultManager.showResult(this.roomId, this.role, reason, this.role);
+            this.finishGame(this.role, reason);
         }
     }
 
-    // 被害者による不審者ブロック
+    // 被害者によるブロック実行（即勝利はせず、追跡・チャットを遮断して対戦継続）
     async handleBlockCriminal() {
-        if (!this.roomId || !this.playerId) return;
+        if (!this.roomId || !this.playerId || this.isGameOver || this.role !== 'victim' || this.isChatBlocked) return;
         try {
-            const res = await window.apiService.blockCriminal(this.roomId, this.playerId);
+            await window.apiService.blockCriminal(this.roomId, this.playerId);
+            this.isChatBlocked = true;
+            window.playerManager.isBlocked = true;
+            window.chatManager.setBlockedState(true);
+            this.refreshWaitingSubText();
+
             if (window.soundManager) window.soundManager.playAlertSound();
+            const isKids = !!(window.languageManager && window.languageManager.isKidsMode);
+            const toastText = this.isAiMode
+                ? (isKids ? 'ブロックしました！あいては ばしょを みうしなったよ' : 'ブロックしました。追跡とチャットが遮断されました')
+                : (isKids ? 'ブロックしました！メッセージは とまりました' : 'ブロックしました。以降のチャットは停止されます');
+            window.chatManager.showToast(toastText);
+
             await this.syncGameState();
-
-            // 1人プレイモード（AI戦）の場合のみ、即座にゲーム終了・被害者の勝利！
-            if (this.isAiMode && res.isGameOver) {
-                this.isGameOver = true;
-                this.stopPolling();
-                if (window.aiCriminal) window.aiCriminal.stop();
-
-                // ブロック完了の通知を一瞬見せた後に勝利リザルト画面を表示
-                setTimeout(() => {
-                    window.resultManager.showResult(
-                        this.roomId,
-                        'victim',
-                        res.finishReason || '【防犯ブロック成功】不審な相手をブロックして危険を回避しました！',
-                        this.role,
-                        true // isBlockVictory
-                    );
-                }, 800);
-            }
         } catch (e) {
             alert('ブロック失敗: ' + e.message);
         }
     }
 
-    // チャット即時送信ハンドラ (Instagram DM入力欄から送信された時)
+    // チャット即時送信
     async handleInstantChatSend(text) {
-        if (!this.roomId || !this.playerId || !text) return;
+        if (!this.roomId || !this.playerId || !text || this.isGameOver || this.isChatBlocked) return;
         try {
             await window.apiService.sendChat(this.roomId, this.playerId, text);
-            // 効果音
             if (window.soundManager) window.soundManager.playChatSound();
-            // 画面を即座に最新同期
             await this.syncGameState();
 
-            // AIモード時、AI潜伏者による即時返信をトリガー
-            if (this.isAiMode && window.aiCriminal && !this.isGameOver) {
+            if (this.isAiMode && window.aiCriminal && !this.isGameOver && !this.isChatBlocked) {
                 window.aiCriminal.onPlayerChat(text);
             }
         } catch (e) {
             console.error('Instant chat send error:', e);
+            if (e.message && e.message.includes('ブロック')) {
+                this.isChatBlocked = true;
+                window.chatManager.setBlockedState(true);
+                this.refreshWaitingSubText();
+                window.chatManager.showToast(e.message);
+            }
         }
     }
 }
 
-// ゲーム起動
 window.addEventListener('DOMContentLoaded', () => {
     window.gameManager = new GameManager();
     window.gameManager.init();

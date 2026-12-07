@@ -1,27 +1,38 @@
 /**
  * AI犯罪者ロジック (ai.js) - ターン制対応
  *
- * プレイヤーの行動（移動＋チャット）提出を受けて、
- * AIも思考の上で「移動先」と「心理戦チャット（嘘・誘導・焦り）」を決定し提出します。
+ * 被害者の行動提出を受けて、AIが移動先と心理戦チャットを決定して提出します。
+ * ブロック実行後はゲームを継続したまま被害者の位置を見失い、チャットも停止します。
  */
 
 class AiCriminal {
     constructor() {
         this.roomId = null;
-        this.aiId = 'ai_criminal_bot';
+        this.aiId = null;
         this.active = false;
         this.checkTimer = null;
+        this.thinkTimer = null;
+        this.replyTimers = new Set();
         this.isThinking = false;
 
-        // チャット心理戦メッセージ集 (通常モード)
-        this.deceptiveChats = [
+        this.residentialDeceptiveChats = [
             'いま北の公園のあたりにいるよ。そっちは安全？',
             '全然別の方向に来ちゃったみたい。どこにいるの？',
             '怪しい者じゃないから安心して！助けに行くよ。',
-            '駅の近くで待ってるね。合流しよう！',
+            'コンビニの前で待ってるね。合流しよう！',
             '川の橋を渡ったところだよ。君はどこ？',
             '大丈夫？近くに危ない人がいるらしいから気をつけて。',
-            'コンビニで買い物してるよ。お腹空いてない？'
+            '学校の近くを歩いてるよ。そっちは大丈夫？'
+        ];
+
+        this.nightDeceptiveChats = [
+            'いま噴水公園のあたりにいるよ。そっちは安全？',
+            '全然別の方向に来ちゃったみたい。どこにいるの？',
+            '怪しい者じゃないから安心して！助けに行くよ。',
+            'コンビニの前で待ってるね。合流しよう！',
+            '川の橋を渡ったところだよ。君はどこ？',
+            '大丈夫？暗い道が多いから気をつけてね。',
+            '工事現場の近くで回り道してるよ。君はどこ？'
         ];
 
         this.chasingChats = [
@@ -31,22 +42,24 @@ class AiCriminal {
             'すぐそばまで来てるはずなんだけどな。'
         ];
 
-        this.lostChats = [
-            'あれ…？メッセージが届かない…？',
-            'ブロックされた…！？どこに行ったんだ！？',
-            '電波が切れた？見失ったぞ…！',
-            'チッ、連絡が取れなくなった…どこだ！？'
-        ];
-
-        // チャット心理戦メッセージ集 (こどもモード・ひらがな中心)
-        this.kidsDeceptiveChats = [
+        this.kidsResidentialDeceptiveChats = [
             'いま きたの こうえんの ちかくに いるよ。そっちは だいじょうぶ？',
             'ぜんぜん ちがう ほうこうに きちゃった。どこに いるの？',
             'あやしいひとじゃ ないから あんしんして！たすけに いくよ。',
-            'えきの ちかくで まってるね。いっしょに いこう！',
+            'コンビニの まえで まってるね。いっしょに いこう！',
             'かわの はしを わたったよ。きみは どこ？',
             'だいじょうぶ？ちかくに こわいひとが いるらしいから きをつけてね。',
-            'コンビニで おかいもの してるよ。おなかすいてない？'
+            'がっこうの ちかくを あるいてるよ。そっちは だいじょうぶ？'
+        ];
+
+        this.kidsNightDeceptiveChats = [
+            'いま ふんすいこうえんの ちかくに いるよ。そっちは だいじょうぶ？',
+            'ぜんぜん ちがう ほうこうに きちゃった。どこに いるの？',
+            'あやしいひとじゃ ないから あんしんして！たすけに いくよ。',
+            'コンビニの まえで まってるね。いっしょに いこう！',
+            'かわの はしを わたったよ。きみは どこ？',
+            'だいじょうぶ？くらい みちが おおいから きをつけてね。',
+            'こうじげんばの ちかくで まわりみち してるよ。きみは どこ？'
         ];
 
         this.kidsChasingChats = [
@@ -55,73 +68,102 @@ class AiCriminal {
             'もう にげられないよ。',
             'すぐ ちかくに きてるはずなんだけどな。'
         ];
-
-        this.kidsLostChats = [
-            'あれ…？メッセージが とどかない…？',
-            'ブロックされた…！？どこに いったんだ！？',
-            'つうしんが きれた？みうしなっちゃった…！',
-            'ちっ、れんらくが とれなくなった…どこだ！？'
-        ];
     }
 
     start(roomId) {
+        this.stop();
         this.roomId = roomId;
+        this.aiId = window.apiService ? window.apiService.getAiPlayerId(roomId) : `ai_${roomId}`;
         this.active = true;
         this.isThinking = false;
 
-        // 定期的にプレイヤーの準備状況をチェック（提出されたら即座にターン解決へ）
         this.checkTimer = setInterval(() => {
             this.checkTurnReady();
-        }, 800);
+        }, 600);
     }
 
     stop() {
         this.active = false;
+        this.isThinking = false;
+        this.roomId = null;
+        this.aiId = null;
+
         if (this.checkTimer) {
             clearInterval(this.checkTimer);
             this.checkTimer = null;
         }
+        if (this.thinkTimer) {
+            clearTimeout(this.thinkTimer);
+            this.thinkTimer = null;
+        }
+        for (const t of this.replyTimers) {
+            clearTimeout(t);
+        }
+        this.replyTimers.clear();
     }
 
-    // プレイヤーが行動提出済みかチェックしてAIが応答
+    findPlayers(data, roomId) {
+        const list = Object.values(data.players || {}).filter(p => p.room_id === roomId);
+        const victimPlayer = list.find(p => p.role === 'victim');
+        const aiPlayer = (this.aiId && data.players[this.aiId]?.room_id === roomId)
+            ? data.players[this.aiId]
+            : list.find(p => p.role === 'criminal');
+        return { victimPlayer, aiPlayer };
+    }
+
     async checkTurnReady() {
         if (!this.active || !this.roomId || this.isThinking) return;
 
+        const targetRoomId = this.roomId;
         const data = window.apiService.getLocalData();
-        const room = data.rooms[this.roomId];
+        const room = data.rooms[targetRoomId];
         if (!room || room.status !== 'playing') {
             this.stop();
             return;
         }
 
-        const victimPlayer = Object.values(data.players).find(p => p.room_id === this.roomId && p.role === 'victim');
-        const aiPlayer = data.players[this.aiId];
+        const { victimPlayer, aiPlayer } = this.findPlayers(data, targetRoomId);
         if (!victimPlayer || !aiPlayer) return;
 
-        // プレイヤーが行動を提出しており、AIがまだ未提出の場合
-        if (victimPlayer.is_turn_ready === 1 && aiPlayer.is_turn_ready !== 1) {
+        const currentTurn = room.current_turn || 1;
+        if (victimPlayer.is_turn_ready === currentTurn && aiPlayer.is_turn_ready !== currentTurn) {
             this.isThinking = true;
-            // リアルな人間味のある思考ウェイト (1.0秒)
-            setTimeout(async () => {
+            this.thinkTimer = setTimeout(async () => {
+                this.thinkTimer = null;
                 try {
-                    await this.executeAiTurn(room, victimPlayer, aiPlayer);
+                    if (!this.active || this.roomId !== targetRoomId) return;
+                    await this.executeAiTurn(targetRoomId);
+                } catch (err) {
+                    console.error('AI turn error:', err);
                 } finally {
                     this.isThinking = false;
                 }
-            }, 1000);
+            }, 900);
         }
     }
 
-    async executeAiTurn(room, victimPlayer, aiPlayer) {
-        const isVictimBlocked = victimPlayer.is_blocked === 1;
+    async executeAiTurn(targetRoomId) {
+        if (!this.active || this.roomId !== targetRoomId) return;
 
-        // 1. 移動先ノードの決定
+        const data = window.apiService.getLocalData();
+        const room = data.rooms[targetRoomId];
+        if (!room || room.status !== 'playing') {
+            this.stop();
+            return;
+        }
+
+        const { victimPlayer, aiPlayer } = this.findPlayers(data, targetRoomId);
+        if (!victimPlayer || !aiPlayer) return;
+        const currentTurn = room.current_turn || 1;
+        if (victimPlayer.is_turn_ready !== currentTurn || aiPlayer.is_turn_ready === currentTurn) return;
+
+        const isVictimBlocked = victimPlayer.is_blocked === 1;
         const validMoves = window.mapManager.getValidMoves(aiPlayer.current_node);
         if (!validMoves || validMoves.length === 0) return;
 
         let nextNode = null;
         if (!isVictimBlocked) {
-            // ブロック前：被害者の位置を把握し、最短経路で接近
+            // ブロック前: 被害者の位置を把握し最短経路で接近
             const shortestPath = window.mapManager.getShortestPath(aiPlayer.current_node, victimPlayer.current_node);
             if (shortestPath && shortestPath.length > 1) {
                 nextNode = shortestPath[1];
@@ -129,8 +171,7 @@ class AiCriminal {
                 nextNode = validMoves[Math.floor(Math.random() * validMoves.length)];
             }
         } else {
-            // ブロック後：追跡通信が遮断され、見失った状態
-            // 偶然の鉢合わせを防ぐため、プレイヤーから遠ざかる方向を優先して探索
+            // ブロック後: 追跡通信が遮断され位置を見失うため、被害者から離れる方向を優先して探索
             const currentDist = window.mapManager.getDistance(aiPlayer.current_node, victimPlayer.current_node);
             let maxDist = -1;
             let awayMoves = [];
@@ -152,44 +193,46 @@ class AiCriminal {
             }
         }
 
-        // 2. 心理戦チャットの決定
-        const isKids = window.languageManager && window.languageManager.isKidsMode;
+        // ブロック済みならチャットも遮断して送信しない
         let chatText = '';
-        if (isVictimBlocked) {
-            const pool = isKids ? this.kidsLostChats : this.lostChats;
-            chatText = pool[Math.floor(Math.random() * pool.length)];
-        } else {
+        if (!isVictimBlocked) {
+            const isKids = window.languageManager && window.languageManager.isKidsMode;
+            const isNight = room.map_theme === 'night_town' || room.map_theme === 'night';
             const dist = window.mapManager.getDistance(aiPlayer.current_node, victimPlayer.current_node);
-            if (dist <= 2) {
-                const pool = isKids ? this.kidsChasingChats : this.chasingChats;
-                chatText = pool[Math.floor(Math.random() * pool.length)];
-            } else {
-                const pool = isKids ? this.kidsDeceptiveChats : this.deceptiveChats;
-                chatText = pool[Math.floor(Math.random() * pool.length)];
-            }
+            const deceptivePool = isNight
+                ? (isKids ? this.kidsNightDeceptiveChats : this.nightDeceptiveChats)
+                : (isKids ? this.kidsResidentialDeceptiveChats : this.residentialDeceptiveChats);
+            const pool = dist <= 2
+                ? (isKids ? this.kidsChasingChats : this.chasingChats)
+                : deceptivePool;
+            chatText = pool[Math.floor(Math.random() * pool.length)];
         }
 
-        // 3. ターン行動提出（これにより両者の行動が揃ってターン解決！）
-        await window.apiService.submitTurnAction(this.roomId, this.aiId, nextNode, chatText);
+        await window.apiService.submitTurnAction(targetRoomId, aiPlayer.id, nextNode, chatText);
+
+        if (this.active && window.gameManager) {
+            window.gameManager.syncGameState();
+        }
     }
 
-    // プレイヤーがDMで即時送信した際のリアルタイム返信
-    async onPlayerChat(playerText) {
+    async onPlayerChat() {
         if (!this.active || !this.roomId) return;
 
+        const targetRoomId = this.roomId;
         const data = window.apiService.getLocalData();
-        const victimPlayer = Object.values(data.players).find(p => p.room_id === this.roomId && p.role === 'victim');
-        if (!victimPlayer) return;
+        const { victimPlayer } = this.findPlayers(data, targetRoomId);
+        if (!victimPlayer || victimPlayer.is_blocked === 1) return;
 
-        // ブロックされている場合は返信しない（ブロックの防犯効果）
-        if (victimPlayer.is_blocked === 1) return;
+        const timerId = setTimeout(async () => {
+            this.replyTimers.delete(timerId);
+            if (!this.active || this.roomId !== targetRoomId) return;
 
-        // 1.0秒〜1.8秒の人間味のあるタイピングディレイの後に返信
-        setTimeout(async () => {
-            if (!this.active) return;
             const currentData = window.apiService.getLocalData();
-            const currentVictim = Object.values(currentData.players).find(p => p.room_id === this.roomId && p.role === 'victim');
-            if (!currentVictim || currentVictim.is_blocked === 1) return;
+            const room = currentData.rooms[targetRoomId];
+            if (!room || room.status !== 'playing') return;
+
+            const { victimPlayer: currentVictim, aiPlayer } = this.findPlayers(currentData, targetRoomId);
+            if (!currentVictim || !aiPlayer || currentVictim.is_blocked === 1) return;
 
             const isKids = window.languageManager && window.languageManager.isKidsMode;
             const defaultReplies = [
@@ -211,12 +254,17 @@ class AiCriminal {
 
             const pool = isKids ? kidsReplies : defaultReplies;
             const reply = pool[Math.floor(Math.random() * pool.length)];
-            await window.apiService.sendChat(this.roomId, this.aiId, reply);
-
-            if (window.gameManager) {
-                window.gameManager.syncGameState();
+            try {
+                await window.apiService.sendChat(targetRoomId, aiPlayer.id, reply);
+                if (this.active && window.gameManager) {
+                    window.gameManager.syncGameState();
+                }
+            } catch (e) {
+                // ブロック直後や終了直後の競合は無視
             }
         }, 1200);
+
+        this.replyTimers.add(timerId);
     }
 }
 

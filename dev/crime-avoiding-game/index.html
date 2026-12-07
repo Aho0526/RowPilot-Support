@@ -12,7 +12,7 @@
         href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Outfit:wght@600;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
         rel="stylesheet">
     <link rel="icon" type="image/png" href="pic/joho-ranger.png">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2.2.0">
 </head>
 
 <body>
@@ -29,7 +29,7 @@
                 <button id="btnToggleKids" class="btn btn-outline btn-sm" style="border-radius: var(--radius-full);">こどもモード: OFF</button>
                 <button id="btnToggleSound" class="btn btn-outline btn-sm">音: ON</button>
                 <button id="btnHowToPlay" class="btn btn-outline btn-sm" data-i18n="btnHowToPlay">ルール説明</button>
-                <span class="app-version-badge" title="バージョン">v2.0-dev(11/9 22:30)</span>
+                <span class="app-version-badge" title="バージョン">v2.2</span>
             </div>
         </div>
     </header>
@@ -159,15 +159,15 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">マップのテーマ</label>
+                        <label class="form-label" data-i18n="pvpLabelMapTheme">マップのテーマ</label>
                         <div class="radio-pills">
                             <div class="radio-pill-item">
                                 <input type="radio" id="pvpThemeResidential" name="hostMapTheme" value="residential" checked>
-                                <label for="pvpThemeResidential" class="radio-pill-label">住宅街</label>
+                                <label for="pvpThemeResidential" class="radio-pill-label" data-i18n="themeResidential">住宅街</label>
                             </div>
                             <div class="radio-pill-item">
                                 <input type="radio" id="pvpThemeNight" name="hostMapTheme" value="night_town">
-                                <label for="pvpThemeNight" class="radio-pill-label">夜の街</label>
+                                <label for="pvpThemeNight" class="radio-pill-label" data-i18n="themeNight">夜の街</label>
                             </div>
                         </div>
                     </div>
@@ -270,7 +270,7 @@
                 <div id="lobbyGuestWaiting" class="hidden">
                     <p
                         style="color: #0284c7; font-weight: 700; padding: 12px; background: #e0f2fe; border-radius: var(--radius-md);" data-i18n="lobbyGuestWaitNotice">
-                        ⏳ ホストがゲームを開始するのを待っています…
+                        ホストがゲームを開始するのを待っています…
                     </p>
                 </div>
             </div>
@@ -286,7 +286,7 @@
                 <div class="game-status-group">
                     <span id="gameHeaderRoleBadge" class="role-badge">----</span>
                     <span style="font-size: 0.88rem; color: var(--text-muted); font-weight: 700;">
-                        ルーム: <strong id="gameHeaderRoomId"
+                        <span data-i18n="gameRoomLabel">ルーム:</span> <strong id="gameHeaderRoomId"
                             style="color: var(--text-primary); font-family: var(--font-mono);">----</strong>
                     </span>
                 </div>
@@ -298,7 +298,7 @@
                         style="background:#e0f2fe; color:#0284c7; border:2px solid #bae6fd;">
                         あなたの番
                     </span>
-                    <button id="btnQuitGame" class="btn btn-outline btn-sm" style="color: #ef4444; border-color: #fca5a5;">
+                    <button id="btnQuitGame" class="btn btn-outline btn-sm" style="color: #ef4444; border-color: #fca5a5;" data-i18n="btnQuitGame">
                         終了
                     </button>
                 </div>
@@ -335,7 +335,7 @@
                         <div id="turnInputPhase">
                             <div class="turn-step-bar">
                                 <span class="turn-step-title">
-                                    移動先: <strong id="selectedNodeName"
+                                    <span data-i18n="selectedNodePrefix">移動先:</span> <strong id="selectedNodeName"
                                         style="color:#b45309; margin-left:4px;" data-i18n="selectedNodeEmpty">未選択（交差点をタップ）</strong>
                                 </span>
                                 <span style="font-size:0.8rem; color:var(--text-muted); font-weight:700;" data-i18n="turnStepGuide">
@@ -367,7 +367,7 @@
                     <div id="replayControllerPanel" class="replay-controller-panel hidden">
                         <div class="replay-panel-header">
                             <div class="replay-status-group">
-                                <span class="replay-title-badge">答え合わせリプレイ</span>
+                                <span class="replay-title-badge" data-i18n="replayTitleBadge">答え合わせリプレイ</span>
                                 <span id="replayStepDisplay" class="replay-step-display">第 1 ターン / 全 12 ターン</span>
                                 <span id="replayDistanceDisplay" class="replay-dist-display">距離: 3区画</span>
                             </div>
@@ -400,7 +400,7 @@
                     <div class="smartphone-frame">
                         <!-- iOS ステータスバー -->
                         <div class="phone-status-bar">
-                            <span class="phone-time">19:03</span>
+                            <span id="phoneClockTime" class="phone-time">--:--</span>
                             <div class="phone-dynamic-island"></div>
                             <div class="phone-status-icons">
                                 <span>5G</span>
@@ -419,9 +419,9 @@
                                     </div>
                                     <div class="insta-user-meta">
                                         <div class="insta-display-name">
-                                            <span id="chatOpponentName">情報ニキ</span> <span class="insta-arrow">›</span>
+                                            <span id="chatOpponentName">対戦相手</span> <span class="insta-arrow">›</span>
                                         </div>
-                                        <div class="insta-username" id="chatOpponentHandle">@jouhou_niki </div>
+                                        <div class="insta-username" id="chatOpponentHandle">@opponent</div>
                                     </div>
                                 </div>
                                 <div class="insta-header-actions">
@@ -433,18 +433,12 @@
 
                             <!-- DM メッセージスクロール領域 -->
                             <div id="chatMessagesList" class="insta-chat-body">
-                                <div class="insta-date-separator">9月17日 17:31</div>
+                                <div class="insta-date-separator"></div>
                                 <!-- メッセージが動的に挿入されます -->
                             </div>
 
-                            <!-- クイック定型文チップ -->
-                            <div class="insta-quick-chips">
-                                <button class="insta-chip-btn" data-text="駅の近くにいるよ">「駅の近くにいるよ」</button>
-                                <button class="insta-chip-btn" data-text="今どこにいる？">「今どこにいる？」</button>
-                                <button class="insta-chip-btn" data-text="そっちには向かってないよ">「そっちには向かってない」</button>
-                                <button class="insta-chip-btn" data-text="公園を通り過ぎたところ">「公園を通り過ぎた」</button>
-                                <button class="insta-chip-btn" data-text="もうすぐ目的地に着くよ">「もうすぐ目的地に着く」</button>
-                            </div>
+                            <!-- クイック定型文チップ（状況に応じて動的生成） -->
+                            <div id="instaQuickChips" class="insta-quick-chips"></div>
 
                             <!-- DM 下部入力バー -->
                             <div class="insta-input-bar">
@@ -474,8 +468,8 @@
                                     <div class="insta-avatar-large">
                                         <img src="pic/joho-ranger.png" alt="アバター" class="insta-avatar-large-img">
                                     </div>
-                                    <div class="insta-details-name" id="detailsOpponentName">情報ニキ</div>
-                                    <div class="insta-details-username" id="detailsOpponentHandle">@jouhou_niki</div>
+                                    <div class="insta-details-name" id="detailsOpponentName">対戦相手</div>
+                                    <div class="insta-details-username" id="detailsOpponentHandle">@opponent</div>
                                 </div>
 
                                 <!-- 4つのアクションボタン -->
@@ -568,7 +562,7 @@
                                     <img src="pic/joho-ranger.png" alt="アバター" class="sheet-avatar-img">
                                 </div>
                                 <h3 class="sheet-title">
-                                    <span id="sheetBlockHandle">@jouhou_niki</span><span data-i18n="blockTitleSuffix">をブロックしますか？</span>
+                                    <span id="sheetBlockHandle">@opponent</span><span data-i18n="blockTitleSuffix">をブロックしますか？</span>
                                 </h3>
                                 <p class="sheet-subtitle" data-i18n="blockSubtitle">
                                     これにより、この人が持っている、または今後作成する他のプロフィールもブロックされます。ブロックはいつでも解除できます。
@@ -681,49 +675,49 @@
     <div id="modalSoloMapSelect" class="modal-backdrop hidden">
         <div class="modal-dialog" style="max-width: 480px;">
             <div style="text-align: center; margin-bottom: 20px;">
-                <h3 style="font-size: 1.4rem; font-weight: 800;">1人でプレイ - マップ選択</h3>
-                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px;">
+                <h3 style="font-size: 1.4rem; font-weight: 800;" data-i18n="soloModalTitle">1人でプレイ - マップ選択</h3>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px;" data-i18n="soloModalSub">
                     挑戦するステージの雰囲気と広さを選んでください
                 </p>
             </div>
 
             <div style="display: flex; flex-direction: column; gap: 18px; margin-bottom: 24px;">
                 <div class="form-group">
-                    <label class="form-label">マップのテーマ</label>
+                    <label class="form-label" data-i18n="pvpLabelMapTheme">マップのテーマ</label>
                     <div class="radio-pills">
                         <div class="radio-pill-item">
                             <input type="radio" id="soloThemeResidential" name="soloMapTheme" value="residential" checked>
-                            <label for="soloThemeResidential" class="radio-pill-label">住宅街</label>
+                            <label for="soloThemeResidential" class="radio-pill-label" data-i18n="themeResidential">住宅街</label>
                         </div>
                         <div class="radio-pill-item">
                             <input type="radio" id="soloThemeNight" name="soloMapTheme" value="night_town">
-                            <label for="soloThemeNight" class="radio-pill-label">夜の街</label>
+                            <label for="soloThemeNight" class="radio-pill-label" data-i18n="themeNight">夜の街</label>
                         </div>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">マップの広さ</label>
+                    <label class="form-label" data-i18n="pvpLabelMapSize">マップの広さ</label>
                     <div class="radio-pills">
                         <div class="radio-pill-item">
                             <input type="radio" id="soloMap3x3" name="soloMapType" value="3x3" checked>
-                            <label for="soloMap3x3" class="radio-pill-label">3×3 (通常)</label>
+                            <label for="soloMap3x3" class="radio-pill-label" data-i18n="soloMap3x3">3×3 通常</label>
                         </div>
                         <div class="radio-pill-item">
                             <input type="radio" id="soloMap4x4" name="soloMapType" value="4x4">
-                            <label for="soloMap4x4" class="radio-pill-label">4×4 (広め)</label>
+                            <label for="soloMap4x4" class="radio-pill-label" data-i18n="soloMap4x4">4×4 広め</label>
                         </div>
                         <div class="radio-pill-item">
                             <input type="radio" id="soloMap5x5" name="soloMapType" value="5x5">
-                            <label for="soloMap5x5" class="radio-pill-label">5×5 (広大)</label>
+                            <label for="soloMap5x5" class="radio-pill-label" data-i18n="soloMap5x5">5×5 広大</label>
                         </div>
                     </div>
                 </div>
             </div>
 
             <div class="modal-footer" style="display: flex; gap: 10px;">
-                <button id="btnCancelSoloModal" class="btn btn-outline" style="flex: 1;">戻る</button>
-                <button id="btnConfirmStartSolo" class="btn btn-primary" style="flex: 2;">ゲームを開始する</button>
+                <button id="btnCancelSoloModal" class="btn btn-outline" style="flex: 1;" data-i18n="btnCancel">戻る</button>
+                <button id="btnConfirmStartSolo" class="btn btn-primary" style="flex: 2;" data-i18n="btnStartGame">ゲームを開始する</button>
             </div>
         </div>
     </div>
@@ -753,8 +747,8 @@
                 </div>
                 <div
                     style="background: #ecfdf5; border: 2px solid #a7f3d0; border-radius: var(--radius-md); padding: 14px;">
-                    <strong style="color: #065f46; font-size: 1rem;" data-i18n="rulesSec4Title">4. 不審者は「ブロック＆削除」！</strong>
-                    <p data-i18n="rulesSec4Text">1人プレイ時、AI犯罪者はあなたの居場所を完全把握しています。チャット画面の「ブロック＆削除」を押すと追跡を断ち切ることができます！</p>
+                    <strong style="color: #065f46; font-size: 1rem;" data-i18n="rulesSec4Title">4. 不審者は「ブロック」！</strong>
+                    <p data-i18n="rulesSec4Text">被害者はチャット詳細画面のオプションから相手をブロックできます。1人プレイではAIがあなたの位置を見失って追跡できなくなり、以降のチャット送受信も停止されます。</p>
                 </div>
             </div>
             <div class="modal-footer" style="margin-top: 20px;">
@@ -788,28 +782,28 @@
     <!-- ゲーム終了確認モーダル -->
     <div id="modalQuitConfirm" class="modal-backdrop hidden" style="z-index: 99999;">
         <div class="modal-dialog" style="max-width: 400px; text-align: center;">
-            <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 8px;">ゲームを終了しますか？</h3>
-            <p style="color: var(--text-secondary); font-size: 0.88rem; line-height: 1.5; margin-bottom: 20px;">
+            <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 8px;" data-i18n="quitModalTitle">ゲームを終了しますか？</h3>
+            <p style="color: var(--text-secondary); font-size: 0.88rem; line-height: 1.5; margin-bottom: 20px;" data-i18n="quitModalDesc">
                 現在の進行状況は破棄され、タイトル画面へ戻ります。
             </p>
             <div style="display: flex; gap: 10px;">
-                <button id="btnCancelQuit" class="btn btn-outline" style="flex: 1;">続ける</button>
-                <button id="btnConfirmQuit" class="btn btn-primary" style="flex: 1; background: #ef4444; border-color: #dc2626;">終了する</button>
+                <button id="btnCancelQuit" class="btn btn-outline" style="flex: 1;" data-i18n="btnContinueGame">続ける</button>
+                <button id="btnConfirmQuit" class="btn btn-primary" style="flex: 1; background: #ef4444; border-color: #dc2626;" data-i18n="btnConfirmQuit">終了する</button>
             </div>
         </div>
     </div>
 
     <!-- スクリプト群 -->
-    <script src="lang.js?v=2.0.1"></script>
-    <script src="audio.js?v=2.0.1"></script>
-    <script src="map.js?v=2.0.1"></script>
-    <script src="player.js?v=2.0.1"></script>
-    <script src="chat.js?v=2.0.1"></script>
-    <script src="api.js?v=2.0.1"></script>
-    <script src="result.js?v=2.0.1"></script>
-    <script src="ai.js?v=2.0.1"></script>
-    <script src="room.js?v=2.0.1"></script>
-    <script src="game.js?v=2.0.1"></script>
+    <script src="lang.js?v=2.2.0"></script>
+    <script src="audio.js?v=2.2.0"></script>
+    <script src="map.js?v=2.2.0"></script>
+    <script src="player.js?v=2.2.0"></script>
+    <script src="chat.js?v=2.2.0"></script>
+    <script src="api.js?v=2.2.0"></script>
+    <script src="result.js?v=2.2.0"></script>
+    <script src="ai.js?v=2.2.0"></script>
+    <script src="room.js?v=2.2.0"></script>
+    <script src="game.js?v=2.2.0"></script>
 </body>
 
 </html>

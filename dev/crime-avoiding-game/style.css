@@ -1142,7 +1142,7 @@ body {
     border-radius: 34px;
     overflow: hidden;
     position: relative;
-    height: 640px;
+    height: 760px;
     display: flex;
     flex-direction: column;
 }
@@ -2274,6 +2274,9 @@ body {
     .chat-panel {
         height: 480px;
     }
+    .smartphone-frame {
+        height: 640px;
+    }
     .review-chat-list {
         grid-template-columns: 1fr;
     }
@@ -2456,22 +2459,69 @@ body.kids-mode .concept-section {
 
 /* 発言時のピン発光アニメーション */
 .is-speaking-highlight {
+    background: #ef4444 !important;
+    border-color: #ffffff !important;
+    z-index: 28 !important;
     animation: pinPulseGlow 1.2s infinite ease-in-out !important;
 }
 
 @keyframes pinPulseGlow {
     0% {
-        transform: scale(1);
-        filter: drop-shadow(0 0 4px #ef4444);
+        transform: translate(-50%, -50%) scale(1);
+        box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.45);
     }
     50% {
-        transform: scale(1.35);
-        filter: drop-shadow(0 0 14px #ef4444) brightness(1.2);
+        transform: translate(-50%, -50%) scale(1.55);
+        box-shadow: 0 0 0 12px rgba(239, 68, 68, 0.25);
     }
     100% {
-        transform: scale(1);
-        filter: drop-shadow(0 0 4px #ef4444);
+        transform: translate(-50%, -50%) scale(1);
+        box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.45);
     }
 }
+
+/* ブロック済み・リプレイ中の入力無効化スタイル */
+.insta-input-field:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    color: #a1a1aa;
+}
+
+.insta-chip-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.insta-option-item.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* リプレイ中のクリックジャンプ対応メッセージ */
+.chat-message.is-replay-clickable {
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.chat-message.is-replay-clickable:hover {
+    opacity: 0.9;
+    transform: scale(1.02);
+}
+
+.chat-message.is-replay-future {
+    opacity: 0.36;
+}
+
+.chat-message.is-replay-future:hover {
+    opacity: 0.75;
+}
+
+.chat-message.is-replay-active .msg-bubble,
+.chat-message.is-replay-active .system-bubble {
+    outline: 2px solid #4ade80;
+    outline-offset: 2px;
+}
+
 
 

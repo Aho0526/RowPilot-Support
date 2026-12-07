@@ -55,6 +55,8 @@ class LanguageManager {
                 conceptWishText: "このゲームを通して、オンライン上の被害が少しでも減少することを心より願っています。",
 
                 // ゲーム対戦画面
+                gameRoomLabel: "ルーム:",
+                btnQuitGame: "終了",
                 roleBadgeVictim: "逃走側 (被害者)",
                 roleBadgeCriminal: "追跡側 (犯罪者)",
                 turnBadgeMyTurn: "あなたの番",
@@ -62,16 +64,34 @@ class LanguageManager {
                 turnDisplayFormat: "第 {current} ターン / 残り {remaining}",
                 currentLocLabel: "現在地:",
                 mapGuideStep1: "① 移動したい隣接する交差点をタップ",
+                selectedNodePrefix: "移動先:",
                 turnStepGuide: "※ チャットはスマホ画面から直接送信できます",
                 selectedNodeEmpty: "未選択（交差点をタップ）",
                 btnCommitTurn: "この交差点への移動を確定する！",
                 turnWaitingNoticeTitle: "相手の入力を待っています…",
                 turnWaitingNoticeSub: "相手が決めるまで移動は保留されます。スマホからチャット送信も可能です！",
+                turnWaitingBlockedSub: "相手が決めるまで移動は保留されます。ブロック済みのためチャットは停止中です。",
                 disconnectModalTitle: "相手のインターネット接続が切れました",
                 disconnectModalDesc: "相手の通信が途絶えました。復帰を待機しています…<br>相手が復帰した場合は自動的に対戦を継続します。",
                 disconnectRemainLabel: "復帰待機リミット",
                 btnAbandonGameManual: "待たずにセッションを終了する",
                 badgeOffline: "● オフライン",
+
+                // ソロ設定モーダル・終了確認モーダル
+                soloModalTitle: "1人でプレイ - マップ選択",
+                soloModalSub: "挑戦するステージの雰囲気と広さを選んでください",
+                pvpLabelMapTheme: "マップのテーマ",
+                themeResidential: "住宅街",
+                themeNight: "夜の街",
+                soloMap3x3: "3×3 通常",
+                soloMap4x4: "4×4 広め",
+                soloMap5x5: "5×5 広大",
+                btnCancel: "戻る",
+                btnStartGame: "ゲームを開始する",
+                quitModalTitle: "ゲームを終了しますか？",
+                quitModalDesc: "現在の進行状況は破棄され、タイトル画面へ戻ります。",
+                btnContinueGame: "続ける",
+                btnConfirmQuit: "終了する",
 
                 // 初期ピープバナー
                 peekVictim: "双方の初期位置はこの通りです。犯罪者から逃れ、目的地へ向かいましょう。",
@@ -79,13 +99,15 @@ class LanguageManager {
 
                 // Instagram風チャット
                 chatPlaceholder: "メッセージを入力...",
+                chatBlockedPlaceholder: "ブロック済みのため送信できません",
+                chatReplayPlaceholder: "リプレイ再生中は送信できません",
                 btnSend: "送信",
                 chips: [
-                    "駅の近くにいるよ",
+                    "コンビニの近くにいるよ",
                     "今どこにいる？",
                     "そっちには向かってないよ",
                     "公園を通り過ぎたところ",
-                    "もうすぐ目的地に着くよ"
+                    "通行止めで遠回りしてるよ"
                 ],
                 blockToast: "この機能は現在利用できません",
                 systemBlocked: "【不審者をブロック＆削除しました】相手からの追跡通信が遮断されました！",
@@ -152,8 +174,8 @@ class LanguageManager {
                 rulesSec2Text: "チャットで相手を騙したり誘導しながら、被害者と同じ交差点に接触（確保）できれば勝ち！",
                 rulesSec3Title: "3. 相手の姿は見えない！",
                 rulesSec3Text: "最初の3秒間だけ相手の位置が見えますが、その後は完全に姿が消えます。チャットでの会話や嘘を頼りに相手の位置を推理しよう。",
-                rulesSec4Title: "4. 不審者は「ブロック＆削除」！",
-                rulesSec4Text: "1人プレイ時、AI犯罪者はあなたの居場所を完全把握しています。チャット画面の「ブロック＆削除」を押すと追跡を断ち切ることができます！",
+                rulesSec4Title: "4. 不審者は「ブロック」！",
+                rulesSec4Text: "被害者はチャット詳細画面のオプションから相手をブロックできます。1人プレイではAIがあなたの位置を見失って追跡できなくなり、以降のチャット送受信も停止されます。",
                 rulesBtnClose: "とじる",
 
                 // Instagram 詳細画面
@@ -164,11 +186,15 @@ class LanguageManager {
                 instaActionOptions: "オプション",
                 instaOptRestrict: "制限する",
                 instaOptBlock: "ブロック",
+                instaOptBlocked: "ブロック済み",
                 instaOptReport: "報告する",
 
                 // リザルト画面
                 resultReplayTitle: "真実の答え合わせ（リプレイ）",
                 resultReplaySub: "スライダーを動かして移動と接近を確認",
+                resultReplayBannerTitle: "相手はどこを歩いていた？",
+                resultReplayBannerDesc: "ゲーム画面に戻り、双方の実際の足跡やチャット発言時の本当の居場所をコマ送り・自動再生で確認できます。",
+                replayTitleBadge: "答え合わせリプレイ",
                 resultChatReviewTitle: "発言時の実際の居場所（真偽検証）",
                 resultChatReviewSub: "各チャットをクリックすると、その発言があった瞬間の双方の位置へジャンプします。",
                 resultTakeawayHeader: "体験から学ぶネット安全・防犯リテラシー",
@@ -221,22 +247,43 @@ class LanguageManager {
                 conceptWishText: "このゲームで あそんで、ネットで こわいめに あうひとが いなくなることを ねがっています。",
 
                 // ゲーム対戦画面
+                gameRoomLabel: "へや:",
+                btnQuitGame: "おわる",
                 roleBadgeVictim: "にげるがわ (にげろ！)",
                 roleBadgeCriminal: "おうがわ (つかまえろ！)",
                 turnBadgeMyTurn: "あなたの ばん",
                 turnBadgeWaiting: "あいての うごきを まっています…",
                 turnDisplayFormat: "だい {current} ターン / のこり {remaining}",
                 currentLocLabel: "いまいる ばしょ:",
+                mapGuideStep1: "① すすみたい となりの まるを タップ",
+                selectedNodePrefix: "いく ばしょ:",
                 turnStepGuide: "※ メッセージは みぎのスマホから おくれるよ",
                 selectedNodeEmpty: "えらんでいません（まるを タップ）",
                 btnCommitTurn: "この ばしょへ いく！（けってい）",
                 turnWaitingNoticeTitle: "あいてが えらぶのを まっています…",
                 turnWaitingNoticeSub: "あいてが きめるまで まっててね。スマホから メッセージをおくってもOK！",
+                turnWaitingBlockedSub: "あいてが きめるまで まっててね。ブロックちゅうは メッセージを おくれないよ。",
                 disconnectModalTitle: "あいての つうしんが きれました",
                 disconnectModalDesc: "あいての でんぱが きれてしまったようです。ふっきを まっています…<br>あいてが もどってきたら、つづきから あそべます。",
                 disconnectRemainLabel: "のこり じかん",
                 btnAbandonGameManual: "またずに おわりにする",
                 badgeOffline: "● つながっていません",
+
+                // ソロ設定モーダル・終了確認モーダル
+                soloModalTitle: "ひとりで あそぶ - マップを えらぶ",
+                soloModalSub: "あそぶ まちの ふんいきと ひろさを えらんでね",
+                pvpLabelMapTheme: "まちの ふんいき",
+                themeResidential: "じゅうたくがい",
+                themeNight: "よるの まち",
+                soloMap3x3: "3×3 ふつう",
+                soloMap4x4: "4×4 ひろめ",
+                soloMap5x5: "5×5 とてもひろい",
+                btnCancel: "もどる",
+                btnStartGame: "ゲームを はじめる",
+                quitModalTitle: "ゲームを おわりますか？",
+                quitModalDesc: "いまの ゲームを やめて、タイトルに もどります。",
+                btnContinueGame: "つづける",
+                btnConfirmQuit: "おわる",
 
                 // 初期ピープバナー
                 peekVictim: "おたがいの スタートばしょは ここだよ。あやしいひとから にげて、ゴールを めざそう！",
@@ -244,13 +291,15 @@ class LanguageManager {
 
                 // Instagram風チャット
                 chatPlaceholder: "メッセージを いれてね...",
+                chatBlockedPlaceholder: "ブロックちゅうは おくれません",
+                chatReplayPlaceholder: "リプレイちゅうは おくれません",
                 btnSend: "そうしん",
                 chips: [
-                    "えきの ちかくに いるよ",
+                    "コンビニの ちかくに いるよ",
                     "いま どこに いる？",
                     "そっちには いってないよ",
                     "こうえんを とおりすぎたよ",
-                    "もうすぐ ゴールに つくよ"
+                    "つうこうどめで とおまわり してるよ"
                 ],
                 blockToast: "このきのうは いま つかえません",
                 systemBlocked: "【あやしいひとを ブロックしたよ！】あいてからの れんらくを とめたよ！",
@@ -318,7 +367,7 @@ class LanguageManager {
                 rulesSec3Title: "3. あいての すがたは みえない！",
                 rulesSec3Text: "さいしょの 3びょうかんだけ あいての ばしょが みえるけど、そのあとは きえちゃうよ。メッセージの ウソを みやぶって あいてを さがそう！",
                 rulesSec4Title: "4. あやしいひとは「ブロック」！",
-                rulesSec4Text: "ひとりで あそぶとき、あいては あなたの ばしょを しっています。チャットで「ブロック」すると、おいかけてこられなくなって にげきれるよ！",
+                rulesSec4Text: "にげるがわは チャットの しょうさいから あいてを ブロックできるよ。ひとりで あそぶときは AIが あなたの ばしょを みうしない、そのあとの メッセージも とめられるよ！",
                 rulesBtnClose: "とじる",
 
                 // Instagram 詳細画面
@@ -329,11 +378,15 @@ class LanguageManager {
                 instaActionOptions: "オプション",
                 instaOptRestrict: "せいげん",
                 instaOptBlock: "ブロック",
+                instaOptBlocked: "ブロックずみ",
                 instaOptReport: "つうほう",
 
                 // リザルト画面
                 resultReplayTitle: "ほんとうの うごきを みる（リプレイ）",
                 resultReplaySub: "バーを うごかして うごきを たしかめよう",
+                resultReplayBannerTitle: "あいては どこを あるいていた？",
+                resultReplayBannerDesc: "マップに もどって、おたがいの あしあとや メッセージを おくったときの ほんとうの ばしょを たしかめよう！",
+                replayTitleBadge: "こたえあわせ リプレイ",
                 resultChatReviewTitle: "メッセージを おくったときの ほんとうの ばしょ",
                 resultChatReviewSub: "メッセージを おすと、そのときの ばしょが わかるよ。",
                 resultTakeawayHeader: "べんきょうになったこと（たいせつな こと）",
@@ -408,10 +461,44 @@ class LanguageManager {
         return this.dictionary['default'][key] || key;
     }
 
-    getNodeName(nodeId, defaultName = '') {
-        const entry = this.nodeNames[nodeId];
-        if (!entry) return defaultName;
-        return this.isKidsMode ? entry.kids : entry.default;
+    getNodeName(nodeId, defaultName = '', mapType = null, mapTheme = null) {
+        const activeType = mapType || (window.mapManager ? window.mapManager.currentMapType : '3x3');
+        const activeTheme = mapTheme || (window.mapManager ? window.mapManager.currentMapTheme : 'residential');
+
+        if (activeType === '3x3' && activeTheme === 'residential') {
+            const entry = this.nodeNames[nodeId];
+            if (entry) return this.isKidsMode ? entry.kids : entry.default;
+        }
+
+        const m = typeof nodeId === 'string' ? /^node_(\d+)_(\d+)$/.exec(nodeId) : null;
+        if (m) {
+            const c = Number(m[1]);
+            const r = Number(m[2]);
+            const size = activeType === '5x5' ? 6 : (activeType === '4x4' ? 5 : 4);
+            const last = size - 1;
+            if (this.isKidsMode) {
+                if (c === last && r === last) return 'なんとう・ゴール ひなんじょ';
+                if (c === 0 && r === 0) return 'ほくせいのかど';
+                if (c === last && r === 0) return 'ほくとうのかど';
+                if (c === 0 && r === last) return 'なんせいのかど';
+                if (r === 0) return `きたどおり ${c + 1}ばん`;
+                if (r === last) return `みなみどおり ${c + 1}ばん`;
+                if (c === 0) return `にしどおり ${r + 1}ばん`;
+                if (c === last) return `ひがしどおり ${r + 1}ばん`;
+                return `まんなか ${c + 1}-${r + 1}`;
+            }
+            if (c === last && r === last) return '南東角・避難所';
+            if (c === 0 && r === 0) return '北西角';
+            if (c === last && r === 0) return '北東角';
+            if (c === 0 && r === last) return '南西角';
+            if (r === 0) return `北通り ${c + 1}番`;
+            if (r === last) return `南通り ${c + 1}番`;
+            if (c === 0) return `西通り ${r + 1}番`;
+            if (c === last) return `東通り ${r + 1}番`;
+            return `中央 ${c + 1}-${r + 1}`;
+        }
+
+        return defaultName || nodeId;
     }
 
     applyLanguage() {
@@ -450,6 +537,10 @@ class LanguageManager {
                 toggleBtn.style.fontWeight = '';
             }
         }
+        const soundBtn = document.getElementById('btnToggleSound');
+        if (soundBtn && window.soundManager) {
+            soundBtn.textContent = window.soundManager.enabled ? dict.btnSoundOn : dict.btnSoundOff;
+        }
 
         // 4. body に kids-mode クラスをトグル
         if (this.isKidsMode) {
@@ -458,15 +549,10 @@ class LanguageManager {
             document.body.classList.remove('kids-mode');
         }
 
-        // 5. 定型文チップの更新
-        const chips = dict.chips;
-        const chipBtns = document.querySelectorAll('.insta-chip-btn');
-        chipBtns.forEach((btn, idx) => {
-            if (chips[idx]) {
-                btn.setAttribute('data-text', chips[idx]);
-                btn.textContent = `「${chips[idx]}」`;
-            }
-        });
+        // 5. 定型文チップの更新（chatManager の状況連動チップへ委譲）
+        if (window.chatManager && typeof window.chatManager.refreshQuickChips === 'function') {
+            window.chatManager.refreshQuickChips(true);
+        }
 
         // 6. ゲーム実行中のバナーやボタン
         if (window.gameManager && window.gameManager.role) {

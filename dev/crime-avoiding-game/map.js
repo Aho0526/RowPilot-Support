@@ -1,9 +1,9 @@
 /**
  * マップ管理モジュール (map.js)
  *
- * - 3x3 (4x4交差点) および 4x4 (5x5交差点) の道路グラフ管理
+ * - 3x3 / 4x4 / 5x5 の道路グラフ管理
  * - 通行止めエッジの判定
- * - SVG / DOM によるマップ描画、交差点ノードのハイライト、移動アニメーション
+ * - SVG / DOM によるマップ描画、交差点ノードのハイライト
  * - 最短経路計算 (BFS)
  */
 
@@ -21,19 +21,32 @@ class MapManager {
     }
 
     initMapData(mapType = '3x3', mapTheme = 'residential') {
-        this.currentMapType = mapType;
-        this.currentMapTheme = mapTheme;
+        this.currentMapType = (mapType === '5x5' || mapType === '4x4') ? mapType : '3x3';
+        this.currentMapTheme = (mapTheme === 'night_town' || mapTheme === 'night') ? 'night_town' : 'residential';
         this.nodes = {};
         this.edges = [];
         this.blockedEdges = new Set();
 
-        if (mapType === '5x5') {
+        if (this.currentMapType === '5x5') {
             this.build5x5Map();
-        } else if (mapType === '4x4') {
+        } else if (this.currentMapType === '4x4') {
             this.build4x4Map();
         } else {
             this.build3x3Map();
         }
+    }
+
+    buildGridNodeName(c, r, size) {
+        const last = size - 1;
+        if (c === last && r === last) return '南東角・避難所';
+        if (c === 0 && r === 0) return '北西角';
+        if (c === last && r === 0) return '北東角';
+        if (c === 0 && r === last) return '南西角';
+        if (r === 0) return `北通り ${c + 1}番`;
+        if (r === last) return `南通り ${c + 1}番`;
+        if (c === 0) return `西通り ${r + 1}番`;
+        if (c === last) return `東通り ${r + 1}番`;
+        return `中央 ${c + 1}-${r + 1}`;
     }
 
     // 3x3街区 (4x4交差点 = 16ノード)
@@ -41,8 +54,7 @@ class MapManager {
         const xCoords = [4.8, 33.4, 65.2, 95.2];
         const yCoords = [4.8, 33.4, 65.2, 95.2];
 
-        // ランドマーク名称定義
-        const landmarkNames = {
+        const residentialNames = {
             '0_0': '北西・邸宅角',
             '1_0': '北通り・コンビニ北西',
             '2_0': '北通り・公園北西',
@@ -61,34 +73,34 @@ class MapManager {
             '3_3': '南東・黒屋根角（避難所）'
         };
 
+        const useResidentialLandmarks = this.currentMapTheme === 'residential';
+
         for (let r = 0; r < 4; r++) {
             for (let c = 0; c < 4; c++) {
                 const id = `node_${c}_${r}`;
+                const defaultName = useResidentialLandmarks
+                    ? residentialNames[`${c}_${r}`]
+                    : this.buildGridNodeName(c, r, 4);
                 this.nodes[id] = {
                     id,
                     col: c,
                     row: r,
                     x: xCoords[c],
                     y: yCoords[r],
-                    name: landmarkNames[`${c}_${r}`] || `交差点 (${c},${r})`,
+                    name: defaultName,
                     neighbors: []
                 };
             }
         }
 
-        // 通行止めエッジ（双方通行不可）
-        // 1. 北側中央: (1,0) <-> (2,0)
-        // 2. 中央南側: (1,2) <-> (2,2)
+        // 通行止めエッジ
         this.addBlockedEdge('node_1_0', 'node_2_0');
         this.addBlockedEdge('node_1_2', 'node_2_2');
 
-        // 隣接関係の構築
         for (let r = 0; r < 4; r++) {
             for (let c = 0; c < 4; c++) {
                 const id = `node_${c}_${r}`;
-                // 右
                 if (c < 3) this.addEdge(id, `node_${c + 1}_${r}`);
-                // 下
                 if (r < 3) this.addEdge(id, `node_${c}_${r + 1}`);
             }
         }
@@ -108,13 +120,12 @@ class MapManager {
                     row: r,
                     x: xCoords[c],
                     y: yCoords[r],
-                    name: `交差点 (${c},${r})`,
+                    name: this.buildGridNodeName(c, r, 5),
                     neighbors: []
                 };
             }
         }
 
-        // 4x4用通行止め
         this.addBlockedEdge('node_2_1', 'node_2_2');
         this.addBlockedEdge('node_3_2', 'node_3_3');
 
@@ -141,13 +152,12 @@ class MapManager {
                     row: r,
                     x: xCoords[c],
                     y: yCoords[r],
-                    name: `交差点 (${c},${r})`,
+                    name: this.buildGridNodeName(c, r, 6),
                     neighbors: []
                 };
             }
         }
 
-        // 5x5用通行止め
         this.addBlockedEdge('node_2_2', 'node_3_2');
         this.addBlockedEdge('node_4_3', 'node_4_4');
         this.addBlockedEdge('node_1_4', 'node_2_4');
@@ -167,11 +177,19 @@ class MapManager {
             if (mapType === '5x5') return 'pic/5×5(night_town).png';
             if (mapType === '4x4') return 'pic/4×4(night_town).png';
             return 'pic/3×3(night_town).png';
-        } else {
-            if (mapType === '5x5') return 'pic/5×5(residential area).png';
-            if (mapType === '4x4') return 'pic/map_4x4(residential area).jpg';
-            return 'pic/map_3x3(residential area).jpg';
         }
+        if (mapType === '5x5') return 'pic/5×5(residential area).png';
+        if (mapType === '4x4') return 'pic/map_4x4(residential area).jpg';
+        return 'pic/map_3x3(residential area).jpg';
+    }
+
+    getNodeDisplayName(nodeId) {
+        const node = this.nodes[nodeId];
+        const fallback = node ? node.name : nodeId;
+        if (window.languageManager) {
+            return window.languageManager.getNodeName(nodeId, fallback, this.currentMapType, this.currentMapTheme);
+        }
+        return fallback;
     }
 
     getEdgeKey(u, v) {
@@ -194,14 +212,13 @@ class MapManager {
         }
     }
 
-    // 指定ノードから移動可能な隣接ノード一覧
     getValidMoves(nodeId) {
         if (!this.nodes[nodeId]) return [];
         return this.nodes[nodeId].neighbors;
     }
 
-    // 2点間の最短距離（ノード数 / ホップ数）をBFSで計算
     getShortestPath(startNodeId, targetNodeId) {
+        if (!this.nodes[startNodeId] || !this.nodes[targetNodeId]) return null;
         if (startNodeId === targetNodeId) return [startNodeId];
         const queue = [[startNodeId]];
         const visited = new Set([startNodeId]);
@@ -221,13 +238,32 @@ class MapManager {
                 }
             }
         }
-        return null; // 到達不可
+        return null;
     }
 
-    // 距離（ホップ数）
     getDistance(u, v) {
         const path = this.getShortestPath(u, v);
         return path ? path.length - 1 : Infinity;
+    }
+
+    // 言語切り替え時にツールチップや通行止め標識を更新
+    refreshTexts() {
+        if (!this.container) return;
+        const isKids = window.languageManager && window.languageManager.isKidsMode;
+
+        this.container.querySelectorAll('.blocked-road-sign').forEach(sign => {
+            sign.innerHTML = isKids ? '<span>とおれない</span>' : '<span>通行止</span>';
+            sign.title = isKids ? 'こうじちゅう・はいれないよ' : '工事中・進入禁止';
+        });
+
+        for (const id in this.nodes) {
+            const el = document.getElementById(`ui_${id}`);
+            if (!el) continue;
+            const label = this.getNodeDisplayName(id);
+            el.title = label;
+            const tip = el.querySelector('.node-tooltip');
+            if (tip) tip.textContent = label;
+        }
     }
 
     // ==========================================
@@ -240,19 +276,16 @@ class MapManager {
 
         this.container.innerHTML = '';
 
-        // 背景画像
         const img = document.createElement('img');
         img.className = 'map-background-img';
         img.src = this.getMapImagePath(this.currentMapType, this.currentMapTheme);
         img.alt = '街の地図';
         this.container.appendChild(img);
 
-        // SVG オーバーレイ（道と通行止め装飾）
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('class', 'map-svg-overlay');
         svg.setAttribute('viewBox', '0 0 100 100');
 
-        // 通行止めラインと標識アイコン
         for (const edge of this.edges) {
             if (edge.isBlocked) {
                 const u = this.nodes[edge.u];
@@ -268,9 +301,9 @@ class MapManager {
         }
         this.container.appendChild(svg);
 
-        // 通行止め標識アイコンレイヤー
         const blockedSignLayer = document.createElement('div');
         blockedSignLayer.className = 'map-blocked-signs-layer';
+        const isKids = window.languageManager && window.languageManager.isKidsMode;
         for (const edge of this.edges) {
             if (edge.isBlocked) {
                 const u = this.nodes[edge.u];
@@ -278,7 +311,6 @@ class MapManager {
                 const midX = (u.x + v.x) / 2;
                 const midY = (u.y + v.y) / 2;
 
-                const isKids = window.languageManager && window.languageManager.isKidsMode;
                 const sign = document.createElement('div');
                 sign.className = 'blocked-road-sign';
                 sign.style.left = `${midX}%`;
@@ -290,22 +322,20 @@ class MapManager {
         }
         this.container.appendChild(blockedSignLayer);
 
-        // ノードレイヤー
         const nodesLayer = document.createElement('div');
         nodesLayer.className = 'map-nodes-layer';
-        const lm = window.languageManager;
 
         for (const id in this.nodes) {
             const node = this.nodes[id];
-            const nodeDisplayName = lm ? lm.getNodeName(node.id, node.name) : node.name;
+            const nodeDisplayName = this.getNodeDisplayName(node.id);
             const el = document.createElement('div');
             el.className = 'map-node-point';
             el.id = `ui_${node.id}`;
+            el.setAttribute('data-id', node.id);
             el.style.left = `${node.x}%`;
             el.style.top = `${node.y}%`;
             el.title = nodeDisplayName;
 
-            // ツールチップ
             const tip = document.createElement('span');
             tip.className = 'node-tooltip';
             tip.textContent = nodeDisplayName;
@@ -322,28 +352,25 @@ class MapManager {
         }
         this.container.appendChild(nodesLayer);
 
-        // エンティティレイヤー（プレイヤー・目的地ピン・足跡）
         const entityLayer = document.createElement('div');
         entityLayer.className = 'map-entity-layer';
         entityLayer.id = 'mapEntityLayer';
         this.container.appendChild(entityLayer);
     }
 
-    // プレイヤーやゴール、移動可能ハイライトの更新
     updateDisplay({
         myNodeId,
         myRole,
-        selectedNextNodeId = null, // このターンで選択中の移動先
-        opponentNodeId, // 見えるときだけ渡される（nullの場合は非表示）
+        selectedNextNodeId = null,
+        opponentNodeId,
         goalNodeId,
         validMoveNodeIds = [],
         myTrail = [],
-        opponentTrail = [], // 振り返り時のみ
+        opponentTrail = [],
         isInitialPeek = false
     }) {
         if (!this.container) return;
 
-        // ノードのハイライト状態更新
         for (const id in this.nodes) {
             const el = document.getElementById(`ui_${id}`);
             if (!el) continue;
@@ -373,7 +400,7 @@ class MapManager {
 
         const isKids = window.languageManager && window.languageManager.isKidsMode;
 
-        // ゴールピン（目的地）
+        // ゴールピン
         if (goalNodeId && this.nodes[goalNodeId]) {
             const goalNode = this.nodes[goalNodeId];
             const goalPin = document.createElement('div');
@@ -389,7 +416,7 @@ class MapManager {
             entityLayer.appendChild(goalPin);
         }
 
-        // 次の移動先ターゲットピン（選択中）
+        // 次の移動先ターゲットピン
         if (selectedNextNodeId && this.nodes[selectedNextNodeId]) {
             const targetNode = this.nodes[selectedNextNodeId];
             const targetPin = document.createElement('div');
@@ -434,7 +461,7 @@ class MapManager {
             });
         }
 
-        // 相手のマーカー（初期ピープ、または振り返り時のみ表示）
+        // 相手のマーカー
         if (opponentNodeId && this.nodes[opponentNodeId]) {
             const oppNode = this.nodes[opponentNodeId];
             const oppEl = document.createElement('div');
@@ -461,7 +488,7 @@ class MapManager {
             entityLayer.appendChild(oppEl);
         }
 
-        // 自分のマーカー（常に表示）
+        // 自分のマーカー
         if (myNodeId && this.nodes[myNodeId]) {
             const myNode = this.nodes[myNodeId];
             const meEl = document.createElement('div');

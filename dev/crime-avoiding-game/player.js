@@ -1,29 +1,28 @@
 /**
  * プレイヤー管理モジュール (player.js)
  *
- * プレイヤーの情報・役割・移動クールダウン・ブロック状態を管理
+ * プレイヤーの情報・役割・移動履歴・ブロック状態を管理
  */
 
 class PlayerManager {
     constructor() {
         this.myId = null;
         this.myName = 'あなた';
-        this.myRole = 'victim'; // 'victim' or 'criminal'
+        this.myRole = 'victim';
         this.currentNode = null;
-        this.selectedNextNode = null; // 現在のターンで選択中の移動先
-        this.trail = []; // 過去の移動履歴ノードID
+        this.selectedNextNode = null;
+        this.trail = [];
         this.isBlocked = false;
 
-        // クールダウン (連続移動を防ぎ心理戦の間を作る: 0.8秒)
         this.moveCooldownMs = 800;
         this.lastMoveTime = 0;
 
-        // 相手情報
         this.opponent = null;
     }
 
     reset() {
         this.currentNode = null;
+        this.selectedNextNode = null;
         this.trail = [];
         this.isBlocked = false;
         this.lastMoveTime = 0;
@@ -35,8 +34,10 @@ class PlayerManager {
         this.myName = name;
         this.myRole = role;
         this.currentNode = startNode;
-        this.trail = [startNode];
+        this.selectedNextNode = null;
+        this.trail = startNode ? [startNode] : [];
         this.isBlocked = false;
+        this.opponent = null;
     }
 
     canMoveNow() {

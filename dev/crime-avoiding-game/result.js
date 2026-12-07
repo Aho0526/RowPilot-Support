@@ -2,9 +2,9 @@
  * リザルト・振り返り画面モジュール (result.js)
  *
  * - 勝敗発表シート
- * - ゲーム画面（マップ）上での答え合わせリプレイ機能（等倍再生・コマ送り・シークバー）
- * - 犯罪者と被害者の現在地と全移動軌跡の完全可視化
- * - チャット発言時の本当の居場所ハイライト演出
+ * - ゲーム画面マップ上での答え合わせリプレイ機能
+ * - 同時ターン単位のタイムライン構築と双方の移動軌跡表示
+ * - チャット発言時の本当の居場所ハイライトとクリックジャンプ
  * - 教育的ポイントの解説
  */
 
@@ -16,13 +16,18 @@ class ResultManager {
         this.isPlayingReplay = false;
         this.replayTimer = null;
         this.initialized = false;
+
+        this.myRole = 'victim';
+        this.myPlayerId = null;
+        this.wasBlocked = false;
+        this.highlightTimer = null;
+        this.highlightedNodeEl = null;
     }
 
     init() {
         if (this.initialized) return;
         this.initialized = true;
 
-        // リプレイ開始ボタン（結果シートからマップへ切り替え）
         const btnStartMapReplay = document.getElementById('btnStartMapReplay');
         const btnStartMapReplayFooter = document.getElementById('btnStartMapReplayFooter');
         if (btnStartMapReplay) {
@@ -32,7 +37,6 @@ class ResultManager {
             btnStartMapReplayFooter.addEventListener('click', () => this.openMapReplay());
         }
 
-        // リプレイパネル内のコントロール
         const btnPlayPause = document.getElementById('btnReplayPlayPause');
         if (btnPlayPause) {
             btnPlayPause.addEventListener('click', () => this.toggleReplay());
@@ -56,160 +60,314 @@ class ResultManager {
             });
         }
 
-        // 結果シート再表示ボタン
         const btnReopen = document.getElementById('btnReopenResultModal');
         if (btnReopen) {
             btnReopen.addEventListener('click', () => this.closeMapReplay());
         }
 
-        // タイトルへ戻るボタン
         const btnHome = document.getElementById('btnReplayReturnHome');
         if (btnHome) {
             btnHome.addEventListener('click', () => {
-                window.location.reload();
+                if (window.gameManager && window.gameManager.returnToTitle) {
+                    window.gameManager.returnToTitle();
+                } else {
+                    window.location.reload();
+                }
             });
+        }
+
+        window.addEventListener('kidsModeChanged', () => {
+            if (!this.reviewData) return;
+            const playBtn = document.getElementById('btnReplayPlayPause');
+            if (playBtn && window.languageManager) {
+                playBtn.textContent = this.isPlayingReplay
+                    ? window.languageManager.t('btnReplayPause')
+                    : window.languageManager.t('btnReplayPlay');
+            }
+            const resolvedWinner = this.reviewData.room?.winner === 'criminal' ? 'criminal' : 'victim';
+            const showBlockEduHighlight = resolvedWinner === 'victim' && this.wasBlocked;
+            this.renderChatReview();
+            this.renderEducationalTakeaways(resolvedWinner, this.myRole, showBlockEduHighlight);
+            const replayPanel = document.getElementById('replayControllerPanel');
+            if (replayPanel && !replayPanel.classList.contains('hidden')) {
+                this.setTimelineStep(this.currentStepIndex);
+            }
+        });
+    }
+
+    reset() {
+        this.pauseReplay();
+        this.clearSpeakingHighlight();
+        this.reviewData = null;
+        this.timelineEvents = [];
+        this.currentStepIndex = 0;
+        this.wasBlocked = false;
+        if (window.chatManager && window.chatManager.setReplayMode) {
+            window.chatManager.setReplayMode(false, null);
         }
     }
 
-    async showResult(roomId, winner, finishReason, myRole, isBlockVictory = false) {
+    escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    makeMessageKey(msg) {
+        if (!msg) return '';
+        return `${msg.id || ''}_${msg.timestamp || 0}_${msg.content || ''}`;
+    }
+
+    getDefaultNodes(mapType) {
+        if (mapType === '5x5') {
+            return { victim: 'node_0_5', criminal: 'node_5_0', goal: 'node_5_5' };
+        }
+        if (mapType === '4x4') {
+            return { victim: 'node_0_4', criminal: 'node_4_0', goal: 'node_4_4' };
+        }
+        return { victim: 'node_0_3', criminal: 'node_3_0', goal: 'node_3_3' };
+    }
+
+    clearSpeakingHighlight() {
+        if (this.highlightTimer) {
+            clearTimeout(this.highlightTimer);
+            this.highlightTimer = null;
+        }
+        if (this.highlightedNodeEl) {
+            this.highlightedNodeEl.classList.remove('is-speaking-highlight');
+            this.highlightedNodeEl = null;
+        }
+    }
+
+    async showResult(roomId, winner, finishReason, myRole, myPlayerId = null, wasBlocked = false) {
         this.init();
+        this.pauseReplay();
+        this.clearSpeakingHighlight();
+
+        this.myRole = myRole || 'victim';
+        this.myPlayerId = myPlayerId;
+        this.wasBlocked = !!wasBlocked;
 
         const modal = document.getElementById('resultModal');
         if (!modal) return;
 
-        // 振り返りデータ取得
         try {
             this.reviewData = await window.apiService.getReviewData(roomId);
+            if (this.reviewData && Array.isArray(this.reviewData.players)) {
+                if (this.reviewData.players.some(p => p.is_blocked === 1 || p.isBlocked === true)) {
+                    this.wasBlocked = true;
+                }
+            }
+            if (!winner && this.reviewData?.room?.winner) {
+                winner = this.reviewData.room.winner;
+            }
+            if (!finishReason && this.reviewData?.room?.finish_reason) {
+                finishReason = this.reviewData.room.finish_reason;
+            }
         } catch (e) {
             console.error('振り返りデータ取得失敗:', e);
+            this.reviewData = null;
         }
 
-        const isBlockWin = isBlockVictory || (finishReason && finishReason.includes('防犯ブロック'));
+        const resolvedWinner = winner === 'criminal' ? 'criminal' : 'victim';
+        const isWin = resolvedWinner === this.myRole;
+        const showBlockEduHighlight = resolvedWinner === 'victim' && this.wasBlocked;
 
-        // サウンド再生
+        // 勝敗確定後にサウンドを再生
         if (window.soundManager) {
-            if (winner === myRole || isBlockWin) {
+            if (isWin) {
                 window.soundManager.playVictorySound();
             } else {
                 window.soundManager.playDefeatSound();
             }
         }
 
-        // ヘッダー・勝敗文言
         const titleEl = document.getElementById('resultTitle');
         const reasonEl = document.getElementById('resultReason');
         const badgeEl = document.getElementById('resultWinnerBadge');
         const eduBanner = document.getElementById('resultEducationBanner');
 
-        let isWin = (winner === myRole) || isBlockWin;
         const lm = window.languageManager;
-        const isKids = lm && lm.isKidsMode;
+        const isKids = !!(lm && lm.isKidsMode);
 
-        // 降伏による勝敗の補正ガード
-        if (finishReason && finishReason.includes('降伏')) {
-            if (finishReason.includes('勝利')) {
-                // 理由が「相手が降伏したため勝利」であれば、残った側（閲覧者）の完全な勝利
-                isWin = true;
-                winner = myRole;
-            }
-        }
+        titleEl.textContent = isWin
+            ? (lm ? lm.t('resultWinTitle') : 'あなたの勝利！')
+            : (lm ? lm.t('resultLoseTitle') : '敗北…');
+        titleEl.className = isWin ? 'result-win' : 'result-lose';
 
-        if (isBlockWin) {
-            titleEl.textContent = lm ? lm.t('resultBlockWinTitle') : '防犯ブロック成功！ (危険回避)';
-            titleEl.className = 'result-win';
-            badgeEl.textContent = lm ? lm.t('resultBlockBadge') : '防犯成功 (接触遮断)';
-            badgeEl.className = 'winner-badge winner-victim';
-            reasonEl.textContent = lm ? lm.t('resultBlockReason') : '不審な言動を察知し、即座に相手をブロック・削除して被害を未然に防ぎました！';
-            if (eduBanner) eduBanner.classList.remove('hidden');
+        if (resolvedWinner === 'victim') {
+            badgeEl.textContent = lm ? lm.t('resultBadgeVictimWin') : '逃走成功 (被害者の勝ち)';
         } else {
-            titleEl.textContent = isWin
-                ? (lm ? lm.t('resultWinTitle') : 'あなたの勝利！')
-                : (lm ? lm.t('resultLoseTitle') : '敗北…');
-            titleEl.className = isWin ? 'result-win' : 'result-lose';
+            badgeEl.textContent = lm ? lm.t('resultBadgeCriminalWin') : '捕獲完了 (犯罪者の勝ち)';
+        }
+        badgeEl.className = `winner-badge winner-${resolvedWinner}`;
 
-            if (winner === 'victim') {
-                badgeEl.textContent = lm ? lm.t('resultBadgeVictimWin') : '逃走成功 (被害者の勝ち)';
-            } else {
-                badgeEl.textContent = lm ? lm.t('resultBadgeCriminalWin') : '捕獲完了 (犯罪者の勝ち)';
-            }
-            badgeEl.className = `winner-badge winner-${winner}`;
-
-            if (finishReason) {
-                if (isKids) {
-                    if (finishReason.includes('目的地に到達')) {
-                        reasonEl.textContent = 'ゴールに とうちゃくして にげきりました！';
-                    } else if (finishReason.includes('接触') || finishReason.includes('捕獲')) {
-                        reasonEl.textContent = 'つかまってしまいました…！';
-                    } else if (finishReason.includes('逃げ切り')) {
-                        reasonEl.textContent = 'じかんぎれまで にげきりました！';
-                    } else {
-                        reasonEl.textContent = finishReason;
-                    }
+        if (finishReason) {
+            if (isKids) {
+                if (finishReason.includes('目的地') || finishReason.includes('逃げ込み')) {
+                    reasonEl.textContent = 'ゴールに とうちゃくして にげきりました！';
+                } else if (finishReason.includes('すれ違い')) {
+                    reasonEl.textContent = 'すれちがいで つかまってしまいました！';
+                } else if (finishReason.includes('接触') || finishReason.includes('確保') || finishReason.includes('捕獲')) {
+                    reasonEl.textContent = 'おなじ ばしょで つかまってしまいました！';
+                } else if (finishReason.includes('逃げ切り') || finishReason.includes('時間切れ')) {
+                    reasonEl.textContent = 'じかんぎれまで にげきりました！';
+                } else if (finishReason.includes('降伏')) {
+                    reasonEl.textContent = isWin ? 'あいてが こうさんしたため かち！' : 'こうさんしました。';
+                } else if (finishReason.includes('通信切断')) {
+                    reasonEl.textContent = 'あいての つうしんが きれたため ゲームしゅうりょう！';
                 } else {
                     reasonEl.textContent = finishReason;
                 }
             } else {
-                reasonEl.textContent = isKids ? 'ゲームが おわりました' : 'ゲームが終了しました';
+                reasonEl.textContent = finishReason;
             }
-            if (eduBanner) eduBanner.classList.add('hidden');
+        } else {
+            reasonEl.textContent = isKids ? 'ゲームが おわりました' : 'ゲームが終了しました';
         }
 
-        // タイムラインの構築
-        this.buildTimeline();
+        if (eduBanner) {
+            eduBanner.classList.toggle('hidden', !showBlockEduHighlight);
+        }
 
-        // まず結果モーダルを表示
+        this.buildTimeline();
         modal.classList.remove('hidden');
 
-        // チャット振り返り＆教育的振り返りのレンダリング
         this.renderChatReview();
-        this.renderEducationalTakeaways(winner, myRole, isBlockWin);
+        this.renderEducationalTakeaways(resolvedWinner, this.myRole, showBlockEduHighlight);
     }
 
-    // タイムライン構築
+    // 同時ターン単位でタイムラインを構築
     buildTimeline() {
+        this.timelineEvents = [];
         if (!this.reviewData) return;
 
-        const { moves, messages } = this.reviewData;
-        const allEvents = [];
+        const { moves, messages, room } = this.reviewData;
+        const defaults = this.getDefaultNodes(room?.map_type || '3x3');
 
-        // 移動イベント
+        // 移動レコードをターンごとに集約
+        const movesByTurn = new Map();
         (moves || []).forEach(m => {
-            allEvents.push({
-                type: 'move',
-                role: m.role,
-                turn: m.turn || 1,
-                node: m.to_node,
-                from_node: m.from_node,
-                timestamp: m.timestamp,
-                elapsed: m.elapsed_seconds
-            });
+            const t = typeof m.turn === 'number' ? m.turn : Number(m.turn || 0);
+            if (!movesByTurn.has(t)) {
+                movesByTurn.set(t, {
+                    turn: t,
+                    victimFrom: null,
+                    victimTo: null,
+                    criminalFrom: null,
+                    criminalTo: null,
+                    timestamp: m.timestamp || 0,
+                    elapsed: typeof m.elapsed_seconds === 'number' ? m.elapsed_seconds : 0,
+                });
+            }
+            const grp = movesByTurn.get(t);
+            if (m.role === 'victim') {
+                if (!grp.victimFrom) grp.victimFrom = m.from_node || m.to_node;
+                grp.victimTo = m.to_node;
+            } else if (m.role === 'criminal') {
+                if (!grp.criminalFrom) grp.criminalFrom = m.from_node || m.to_node;
+                grp.criminalTo = m.to_node;
+            }
+            if (m.timestamp && (!grp.timestamp || m.timestamp < grp.timestamp)) {
+                grp.timestamp = m.timestamp;
+            }
+            if (typeof m.elapsed_seconds === 'number') {
+                grp.elapsed = m.elapsed_seconds;
+            }
         });
 
-        // チャットイベント（「どこへ逃げるべきか」等の不要メッセージは除外）
+        const allEvents = [];
+        const sortedTurns = Array.from(movesByTurn.keys()).sort((a, b) => a - b);
+
+        // 初期位置イベント（turn 0 が無ければ最初のターン移動の from_node から補完）
+        if (movesByTurn.has(0)) {
+            const initGrp = movesByTurn.get(0);
+            allEvents.push({
+                type: 'init',
+                sortOrder: 0,
+                turn: 0,
+                victim_node: initGrp.victimTo || defaults.victim,
+                criminal_node: initGrp.criminalTo || defaults.criminal,
+                timestamp: initGrp.timestamp || room?.started_at || 0,
+                elapsed: 0,
+                isSwap: false,
+            });
+        } else if (sortedTurns.length > 0) {
+            const firstGrp = movesByTurn.get(sortedTurns[0]);
+            allEvents.push({
+                type: 'init',
+                sortOrder: 0,
+                turn: 0,
+                victim_node: firstGrp.victimFrom || defaults.victim,
+                criminal_node: firstGrp.criminalFrom || defaults.criminal,
+                timestamp: room?.started_at || Math.max(0, (firstGrp.timestamp || 1) - 1),
+                elapsed: 0,
+                isSwap: false,
+            });
+        }
+
+        // 各ターンの同時移動イベント
+        for (const t of sortedTurns) {
+            if (t === 0) continue;
+            const grp = movesByTurn.get(t);
+            const isSwap = !!(
+                grp.victimFrom &&
+                grp.criminalFrom &&
+                grp.victimTo &&
+                grp.criminalTo &&
+                grp.victimFrom !== grp.victimTo &&
+                grp.victimFrom === grp.criminalTo &&
+                grp.victimTo === grp.criminalFrom
+            );
+            allEvents.push({
+                type: 'turn_move',
+                sortOrder: 1,
+                turn: t,
+                victim_from: grp.victimFrom,
+                victim_node: grp.victimTo,
+                criminal_from: grp.criminalFrom,
+                criminal_node: grp.criminalTo,
+                timestamp: grp.timestamp,
+                elapsed: grp.elapsed,
+                isSwap,
+            });
+        }
+
+        // チャットイベント
         const IGNORED_PHRASES = ['どこへ逃げるべきか', 'どこへ にげようかな', 'どこに潜んでいるんだ', 'どこに いるのかな'];
         (messages || []).forEach(msg => {
             const c = msg.content || '';
-            if (IGNORED_PHRASES.some(phrase => c.includes(phrase))) {
-                return;
-            }
+            if (IGNORED_PHRASES.some(phrase => c.includes(phrase))) return;
             allEvents.push({
                 type: 'chat',
+                sortOrder: 2,
                 role: msg.role,
                 turn: msg.turn || 1,
                 content: msg.content,
                 sender: msg.sender_name,
                 senderNode: msg.sender_node_at_time,
-                timestamp: msg.timestamp,
-                elapsed: msg.elapsed_seconds,
-                rawMessage: msg
+                timestamp: msg.timestamp || 0,
+                elapsed: typeof msg.elapsed_seconds === 'number' ? msg.elapsed_seconds : 0,
+                rawMessage: msg,
+                msgKey: this.makeMessageKey(msg),
             });
         });
 
-        // 時系列ソート
-        allEvents.sort((a, b) => a.elapsed - b.elapsed || a.timestamp - b.timestamp);
+        // 初期配置を先頭にし、以降は timestamp 昇順、同時刻は移動をチャットより前に配置
+        allEvents.sort((a, b) => {
+            if (a.type === 'init' && b.type !== 'init') return -1;
+            if (b.type === 'init' && a.type !== 'init') return 1;
+            if (a.timestamp !== b.timestamp) return a.timestamp - b.timestamp;
+            if (a.elapsed !== b.elapsed) return a.elapsed - b.elapsed;
+            return a.sortOrder - b.sortOrder;
+        });
+
         this.timelineEvents = allEvents;
 
-        // スライダーの範囲設定
         const slider = document.getElementById('replayMapSlider');
         if (slider) {
             slider.min = 0;
@@ -218,42 +376,73 @@ class ResultManager {
         }
     }
 
-    // マップ画面での答え合わせ（リプレイ）を開始
-    openMapReplay() {
+    jumpToMessage(msg) {
+        const targetKey = this.makeMessageKey(msg);
+        let stepIdx = this.timelineEvents.findIndex(ev => ev.type === 'chat' && ev.msgKey === targetKey);
+        if (stepIdx === -1) {
+            stepIdx = this.timelineEvents.findIndex(ev =>
+                ev.type === 'chat' && ev.timestamp === msg.timestamp && ev.content === msg.content
+            );
+        }
+        if (stepIdx !== -1) {
+            this.pauseReplay();
+            this.setTimelineStep(stepIdx);
+        }
+    }
+
+    openMapReplay(autoPlay = true) {
         this.pauseReplay();
 
-        // 結果モーダルを閉じる（ボヤけを完全解除）
         const modal = document.getElementById('resultModal');
         if (modal) modal.classList.add('hidden');
 
-        // 操作パネルを隠し、リプレイコントローラーを表示
+        // 該当ルームのマップサイズ・テーマと一致していない場合は再初期化
+        const roomMapType = this.reviewData?.room?.map_type;
+        const roomMapTheme = this.reviewData?.room?.map_theme || 'residential';
+        if (roomMapType && (window.mapManager.currentMapType !== roomMapType || window.mapManager.currentMapTheme !== roomMapTheme)) {
+            window.mapManager.initMapData(roomMapType, roomMapTheme);
+            const mapContainer = document.getElementById('gameMapContainer');
+            if (mapContainer) {
+                window.mapManager.render(mapContainer, null);
+            }
+        }
+
         const turnPanel = document.getElementById('turnActionPanel');
         if (turnPanel) turnPanel.classList.add('hidden');
 
         const replayPanel = document.getElementById('replayControllerPanel');
         if (replayPanel) replayPanel.classList.remove('hidden');
 
-        // スマホ画面をDMチャットビューに切り替え
-        const chatView = document.getElementById('instaChatView');
-        const detailsView = document.getElementById('instaDetailsView');
-        if (detailsView) detailsView.classList.add('hidden');
-        if (chatView) chatView.classList.remove('hidden');
+        if (window.chatManager) {
+            if (this.reviewData?.room?.started_at && window.chatManager.setSessionStartTime) {
+                window.chatManager.setSessionStartTime(this.reviewData.room.started_at);
+            }
+            const players = this.reviewData?.players || [];
+            const opp = (this.myPlayerId && players.find(p => p.id !== this.myPlayerId))
+                || players.find(p => p.role !== this.myRole);
+            if (opp && window.chatManager.setOpponentProfile) {
+                const isAi = !!this.reviewData?.room?.is_ai_mode || !!this.reviewData?.room?.isAiMode;
+                const handle = isAi ? '@ai_opponent' : `@room_${String(this.reviewData?.room?.id || '').toLowerCase()}`;
+                window.chatManager.setOpponentProfile(opp.name, handle, 'pic/joho-ranger.png');
+            }
+            if (window.chatManager.setReplayMode) {
+                window.chatManager.setReplayMode(true, (msg) => this.jumpToMessage(msg));
+            }
+        }
 
-        // 初期ステップを0にセットして再生準備（チャットも0件から同期）
         this.setTimelineStep(0);
-
-        // 自動再生をスタート！
-        this.startReplay();
+        if (autoPlay && this.timelineEvents.length > 1) {
+            this.startReplay();
+        }
     }
 
-    // 結果シートを再表示
     closeMapReplay() {
         this.pauseReplay();
+        this.clearSpeakingHighlight();
         const modal = document.getElementById('resultModal');
         if (modal) modal.classList.remove('hidden');
     }
 
-    // タイムラインの特定ステップを反映
     setTimelineStep(stepIndex) {
         if (!this.timelineEvents || this.timelineEvents.length === 0) return;
 
@@ -261,69 +450,72 @@ class ResultManager {
         const slider = document.getElementById('replayMapSlider');
         if (slider) slider.value = this.currentStepIndex;
 
-        // ステップまでの移動履歴を復元
-        const is4x4 = this.reviewData?.room?.map_type === '4x4';
-        let victimNode = is4x4 ? 'node_0_4' : 'node_0_3';
-        let criminalNode = is4x4 ? 'node_4_0' : 'node_3_0';
-        // 開始位置はランダムのため、最初の移動イベントから取得
-        const firstVictim = this.timelineEvents.find(e => e.type === 'move' && e.role === 'victim');
-        const firstCriminal = this.timelineEvents.find(e => e.type === 'move' && e.role === 'criminal');
-        if (firstVictim) victimNode = firstVictim.from_node || firstVictim.node;
-        if (firstCriminal) criminalNode = firstCriminal.from_node || firstCriminal.node;
+        const mapType = this.reviewData?.room?.map_type || '3x3';
+        const defaults = this.getDefaultNodes(mapType);
+        let victimNode = defaults.victim;
+        let criminalNode = defaults.criminal;
+
+        const initEv = this.timelineEvents.find(e => e.type === 'init');
+        if (initEv) {
+            if (initEv.victim_node) victimNode = initEv.victim_node;
+            if (initEv.criminal_node) criminalNode = initEv.criminal_node;
+        }
+
         const victimTrail = [];
         const criminalTrail = [];
-        let currentTurn = 1;
+        let currentTurn = 0;
 
         for (let i = 0; i <= this.currentStepIndex; i++) {
             const ev = this.timelineEvents[i];
             if (!ev) continue;
-            if (ev.turn) currentTurn = ev.turn;
+            if (typeof ev.turn === 'number') currentTurn = ev.turn;
 
-            if (ev.type === 'move') {
-                if (ev.role === 'victim') {
-                    victimNode = ev.node;
-                    victimTrail.push(ev.node);
-                } else if (ev.role === 'criminal') {
-                    criminalNode = ev.node;
-                    criminalTrail.push(ev.node);
-                }
-            } else if (ev.victim_node || ev.criminal_node) {
+            if (ev.type === 'init' || ev.type === 'turn_move') {
                 if (ev.victim_node) {
                     victimNode = ev.victim_node;
-                    victimTrail.push(ev.victim_node);
+                    if (victimTrail[victimTrail.length - 1] !== ev.victim_node) {
+                        victimTrail.push(ev.victim_node);
+                    }
                 }
                 if (ev.criminal_node) {
                     criminalNode = ev.criminal_node;
-                    criminalTrail.push(ev.criminal_node);
+                    if (criminalTrail[criminalTrail.length - 1] !== ev.criminal_node) {
+                        criminalTrail.push(ev.criminal_node);
+                    }
                 }
             }
         }
 
-        // マップ上に双方の位置・軌跡を完全公開！
-        const goalNode = this.reviewData?.room?.victim_goal_node || (is4x4 ? 'node_4_4' : 'node_3_3');
+        // 閲覧している自分の役職視点でマーカーと軌跡を描画
+        const isCriminalView = this.myRole === 'criminal';
+        const myViewNode = isCriminalView ? criminalNode : victimNode;
+        const goalNode = this.reviewData?.room?.victim_goal_node || defaults.goal;
         window.mapManager.updateDisplay({
-            myNodeId: victimNode,
-            myRole: 'victim',
-            opponentNodeId: criminalNode,
+            myNodeId: myViewNode,
+            myRole: this.myRole,
+            opponentNodeId: isCriminalView ? victimNode : criminalNode,
             goalNodeId: goalNode,
-            myTrail: victimTrail,
-            opponentTrail: criminalTrail,
+            myTrail: isCriminalView ? criminalTrail : victimTrail,
+            opponentTrail: isCriminalView ? victimTrail : criminalTrail,
             isInitialPeek: false
         });
 
-        // 距離と接近判定
+        const locNameEl = document.getElementById('currentLocationName');
+        if (locNameEl && myViewNode) {
+            locNameEl.textContent = window.mapManager.getNodeDisplayName(myViewNode);
+        }
+
         const dist = window.mapManager.getDistance(victimNode, criminalNode);
         const distEl = document.getElementById('replayDistanceDisplay');
         const stepEl = document.getElementById('replayStepDisplay');
         const timeEl = document.getElementById('replayTimestampDisplay');
+        const isKids = !!(window.languageManager && window.languageManager.isKidsMode);
 
         const currentEvent = this.timelineEvents[this.currentStepIndex];
         let elapsed = 0;
         if (currentEvent) {
             if (typeof currentEvent.elapsed === 'number' && !isNaN(currentEvent.elapsed)) {
                 elapsed = currentEvent.elapsed;
-            } else if (typeof currentEvent.elapsed_seconds === 'number' && !isNaN(currentEvent.elapsed_seconds)) {
-                elapsed = currentEvent.elapsed_seconds;
             } else if (currentEvent.timestamp && this.reviewData?.room?.started_at) {
                 elapsed = Math.max(0, Math.floor((currentEvent.timestamp - this.reviewData.room.started_at) / 1000));
             }
@@ -332,7 +524,11 @@ class ResultManager {
         const secStr = Math.floor(elapsed % 60).toString().padStart(2, '0');
 
         if (stepEl) {
-            stepEl.textContent = `第 ${currentTurn} ターン`;
+            if (currentEvent && currentEvent.type === 'init') {
+                stepEl.textContent = isKids ? 'スタート ばしょ' : '開始時 初期配置';
+            } else {
+                stepEl.textContent = isKids ? `だい ${currentTurn || 1} ターン` : `第 ${currentTurn || 1} ターン`;
+            }
         }
 
         if (timeEl) {
@@ -340,63 +536,77 @@ class ResultManager {
         }
 
         if (distEl) {
-            if (dist === 0) {
-                distEl.innerHTML = `接触発生！ (同じ交差点)`;
+            if (currentEvent && currentEvent.isSwap) {
+                distEl.textContent = isKids ? 'すれちがいで つかまった！' : 'すれ違い接触発生！';
+                distEl.style.background = '#fee2e2';
+                distEl.style.color = '#dc2626';
+                distEl.style.borderColor = '#fca5a5';
+            } else if (dist === 0) {
+                distEl.textContent = isKids ? 'おなじ ばしょで せっしょく！' : '接触発生！同じ交差点';
                 distEl.style.background = '#fee2e2';
                 distEl.style.color = '#dc2626';
                 distEl.style.borderColor = '#fca5a5';
             } else if (dist <= 1) {
-                distEl.innerHTML = `最接近！ 隣接（距離: 1区画）`;
+                distEl.textContent = isKids ? 'すぐ となり！きょり 1くかく' : '最接近！隣接 1区画';
                 distEl.style.background = '#fef3c7';
                 distEl.style.color = '#b45309';
                 distEl.style.borderColor = '#fde68a';
             } else {
-                distEl.innerHTML = `距離: ${dist}区画 離れています`;
+                distEl.textContent = isKids ? `きょり: ${dist}くかく` : `距離: ${dist}区画`;
                 distEl.style.background = '#f0fdf4';
                 distEl.style.color = '#15803d';
                 distEl.style.borderColor = '#86efac';
             }
         }
 
-        // チャットイベントの場合、発言ノードをパルス発光
-        if (currentEvent && currentEvent.type === 'chat') {
+        // チャット発言ノードをハイライト
+        this.clearSpeakingHighlight();
+        if (currentEvent && currentEvent.type === 'chat' && currentEvent.role !== 'system') {
             const speakingNode = currentEvent.senderNode || (currentEvent.role === 'criminal' ? criminalNode : victimNode);
-            const pinEl = document.querySelector(`.map-node[data-id="${speakingNode}"]`);
+            const pinEl = document.getElementById(`ui_${speakingNode}`);
             if (pinEl) {
                 pinEl.classList.add('is-speaking-highlight');
-                setTimeout(() => pinEl.classList.remove('is-speaking-highlight'), 1200);
+                this.highlightedNodeEl = pinEl;
+                this.highlightTimer = setTimeout(() => {
+                    this.clearSpeakingHighlight();
+                }, 1400);
             }
         }
 
-        // シークバーの現在ステップまでに送受信されたチャットメッセージを抽出し、DM画面に完全同期！
+        // DM画面に全メッセージを表示しつつ現在ステップまでの到達状態・アクティブ発言を同期
         if (window.chatManager) {
-            const myPlayer = (this.reviewData?.players || []).find(p => p.role === this.myRole) || (this.reviewData?.players || [])[0];
-            const myId = myPlayer ? myPlayer.id : 'me';
+            const players = this.reviewData?.players || [];
+            const myPlayer = (this.myPlayerId && players.find(p => p.id === this.myPlayerId))
+                || players.find(p => p.role === this.myRole)
+                || players[0];
+            const resolvedMyId = myPlayer ? myPlayer.id : (this.myPlayerId || 'me');
 
-            const visibleMessages = [];
-            for (let i = 0; i <= this.currentStepIndex; i++) {
+            const allReplayMessages = [];
+            const reachedKeys = new Set();
+            for (let i = 0; i < this.timelineEvents.length; i++) {
                 const ev = this.timelineEvents[i];
                 if (ev && ev.type === 'chat') {
-                    if (ev.rawMessage) {
-                        visibleMessages.push(ev.rawMessage);
-                    } else {
-                        visibleMessages.push({
-                            id: 'replay_msg_' + i,
-                            player_id: ev.role === this.myRole ? myId : 'opponent',
-                            role: ev.role,
-                            sender_name: ev.sender,
-                            content: ev.content,
-                            turn: ev.turn,
-                            timestamp: ev.timestamp
-                        });
+                    const msgObj = ev.rawMessage || {
+                        id: 'replay_msg_' + i,
+                        player_id: ev.role === this.myRole ? resolvedMyId : 'opponent',
+                        role: ev.role,
+                        sender_name: ev.sender,
+                        content: ev.content,
+                        turn: ev.turn,
+                        timestamp: ev.timestamp
+                    };
+                    allReplayMessages.push(msgObj);
+                    if (i <= this.currentStepIndex) {
+                        reachedKeys.add(this.makeMessageKey(msgObj));
                     }
                 }
             }
-            window.chatManager.updateMessages(visibleMessages, myId, this.myRole, true);
+            const activeKey = currentEvent && currentEvent.type === 'chat' ? currentEvent.msgKey : null;
+            window.chatManager.updateMessages(allReplayMessages, resolvedMyId, this.myRole, true, activeKey, reachedKeys);
         }
     }
 
-    // チャット振り返りリスト（クリックでモーダルを閉じてマップ上のその瞬間にジャンプ）
+    // チャット振り返りリスト
     renderChatReview() {
         const listEl = document.getElementById('reviewChatList');
         if (!listEl || !this.reviewData) return;
@@ -409,73 +619,92 @@ class ResultManager {
             return !IGNORED_PHRASES.some(phrase => c.includes(phrase));
         });
 
+        const isKids = !!(window.languageManager && window.languageManager.isKidsMode);
+
         if (messages.length === 0) {
-            listEl.innerHTML = '<p class="text-muted" style="padding: 10px; font-size: 0.85rem;">チャットのやり取りはありませんでした。</p>';
+            listEl.innerHTML = `<p class="text-muted" style="padding: 10px; font-size: 0.85rem;">${isKids ? 'メッセージの やりとりは ありませんでした。' : 'チャットのやり取りはありませんでした。'}</p>`;
             return;
         }
 
+        const mapType = this.reviewData?.room?.map_type || '3x3';
+        const mapTheme = this.reviewData?.room?.map_theme || 'residential';
+
         messages.forEach(msg => {
+            const isSystem = msg.role === 'system' || msg.player_id === 'system';
             const item = document.createElement('div');
-            item.className = `review-chat-card role-${msg.role}`;
+            item.className = `review-chat-card role-${isSystem ? 'system' : (msg.role === 'criminal' ? 'criminal' : 'victim')}`;
             item.style.cursor = 'pointer';
 
-            const actualNode = msg.sender_node_at_time
-                ? (window.mapManager.nodes[msg.sender_node_at_time]?.name || msg.sender_node_at_time)
-                : '不明';
+            const elapsed = typeof msg.elapsed_seconds === 'number' ? Math.max(0, msg.elapsed_seconds) : 0;
+            const timeStr = `${Math.floor(elapsed / 60)}:${(elapsed % 60).toString().padStart(2, '0')}`;
+            const safeSender = this.escapeHtml(msg.sender_name || (isSystem ? '防犯システム' : ''));
+            const safeContent = this.escapeHtml(msg.content || '');
 
-            const timeStr = `${Math.floor(msg.elapsed_seconds / 60)}:${(msg.elapsed_seconds % 60).toString().padStart(2, '0')}`;
+            if (isSystem) {
+                item.innerHTML = `
+                    <div class="review-chat-header">
+                        <span class="review-sender">${safeSender}</span>
+                        <span class="review-time">${timeStr}</span>
+                    </div>
+                    <div class="review-bubble">${safeContent}</div>
+                `;
+            } else {
+                const roleLabel = msg.role === 'criminal'
+                    ? (isKids ? 'おうがわ' : '犯罪者')
+                    : (isKids ? 'にげるがわ' : '被害者');
+                const actualNode = msg.sender_node_at_time
+                    ? (window.languageManager
+                        ? window.languageManager.getNodeName(msg.sender_node_at_time, msg.sender_node_at_time, mapType, mapTheme)
+                        : (window.mapManager.nodes[msg.sender_node_at_time]?.name || msg.sender_node_at_time))
+                    : (isKids ? 'ふめい' : '不明');
+                const safeNode = this.escapeHtml(actualNode);
+                const locPrefix = isKids ? 'おくったときの ばしょ:' : '発言時の実際の位置:';
+                const jumpHint = isKids ? 'タップで みる ›' : 'タップしてマップで確認 ›';
 
-            item.innerHTML = `
-                <div class="review-chat-header">
-                    <span class="review-sender">${msg.sender_name} (${msg.role === 'criminal' ? '犯罪者' : '被害者'})</span>
-                    <span class="review-time">${timeStr}</span>
-                </div>
-                <div class="review-bubble">「${msg.content}」</div>
-                <div class="review-truth-tag" style="background:#eff6ff; color:#1d4ed8; padding:4px 8px; border-radius:6px; font-size:0.82rem; margin-top:4px;">
-                    発言時の実際の位置: <strong>${actualNode}</strong> <span style="font-size:0.75rem; color:#60a5fa; margin-left:4px;">(タップしてマップで確認 ›)</span>
-                </div>
-            `;
+                item.innerHTML = `
+                    <div class="review-chat-header">
+                        <span class="review-sender">${safeSender}・${roleLabel}</span>
+                        <span class="review-time">${timeStr}</span>
+                    </div>
+                    <div class="review-bubble">「${safeContent}」</div>
+                    <div class="review-truth-tag" style="background:#eff6ff; color:#1d4ed8; padding:4px 8px; border-radius:6px; font-size:0.82rem; margin-top:4px;">
+                        ${locPrefix} <strong>${safeNode}</strong> <span style="font-size:0.75rem; color:#60a5fa; margin-left:4px;">${jumpHint}</span>
+                    </div>
+                `;
+            }
 
-            // クリックでモーダルを閉じてマップ上のその瞬間に直行！
             item.addEventListener('click', () => {
-                const stepIdx = this.timelineEvents.findIndex(ev =>
-                    ev.type === 'chat' && ev.timestamp === msg.timestamp && ev.content === msg.content
-                );
-                this.openMapReplay();
-                if (stepIdx !== -1) {
-                    this.pauseReplay();
-                    this.setTimelineStep(stepIdx);
-                }
+                this.openMapReplay(false);
+                this.jumpToMessage(msg);
             });
 
             listEl.appendChild(item);
         });
     }
 
-    // 教育的振り返りコンテンツの生成
-    renderEducationalTakeaways(winner, myRole, isBlockWin = false) {
+    // 教育的振り返りコンテンツ
+    renderEducationalTakeaways(winner, myRole, showBlockHighlight = false) {
         const takeawayEl = document.getElementById('reviewTakeawayContent');
-        if (!takeawayEl || !this.reviewData) return;
+        if (!takeawayEl) return;
 
         const lm = window.languageManager;
-        const isKids = lm && lm.isKidsMode;
+        const isKids = !!(lm && lm.isKidsMode);
 
         let tipsHtml = '';
 
         if (isKids) {
-            // こども向け (小学生向けひらがな中心)
-            if (isBlockWin) {
+            if (showBlockHighlight) {
                 tipsHtml += `
                     <div class="takeaway-box takeaway-success">
                         <h4>すばらしい判断：あやしい相手をブロック！</h4>
-                        <p>ネットで しりあった しらないひとから あやしいメッセージが きたら、<strong>「あいての おねがいを きかずに、すぐに ブロックして にげる」</strong>ことが いちばん あんぜんです。じぶんの みを まもる べんきょうが できましたね！</p>
+                        <p>ネットで しりあった しらないひとから あやしいメッセージが きたら、<strong>「あいての おねがいを きかずに、すぐに ブロックして にげる」</strong>ことが いちばん あんぜんです。じぶんの みを まもって にげきれましたね！</p>
                     </div>
                 `;
             }
 
             tipsHtml += `
                 <div class="takeaway-box">
-                    <h4>メッセージと ほんとうの ばしょ（ウソを見破る）</h4>
+                    <h4>メッセージと ほんとうの ばしょ</h4>
                     <p>あいては「すぐ あえるよ」「あやしいひとじゃ ないよ」と やさしいフリをして ウソをついていませんでしたか？<br>
                     ネットでは、あいての ことばを そのまま しんじないことが たいせつです。</p>
                 </div>
@@ -489,28 +718,27 @@ class ResultManager {
                 </div>
             `;
         } else {
-            // 通常モード (一般向け)
-            if (isBlockWin) {
+            if (showBlockHighlight) {
                 tipsHtml += `
                     <div class="takeaway-box takeaway-success">
-                        <h4>完璧な防犯判断：不審な相手をブロック＆削除</h4>
-                        <p>インターネット上で知り合った知らない相手から不審な言動や誘導を受けた際、<strong>「相手のペースに巻き込まれず、即座にブロックして連絡を断つ」</strong>ことが最大の自己防衛です。このゲームを通じて、ためらわずに自ら通信を遮断する判断力を体験できました。</p>
+                        <h4>的確な防犯判断：不審な相手をブロックして逃走成功</h4>
+                        <p>不審な言動や誘導を受けた際、<strong>相手のペースに巻き込まれずブロックして連絡を断ち、安全な場所まで距離を取る</strong>ことが自己防衛の基本です。</p>
                     </div>
                 `;
             }
 
             tipsHtml += `
                 <div class="takeaway-box">
-                    <h4>チャットと真実のギャップ（心理誘導の見破り）</h4>
-                    <p>相手はチャットで安心させる言葉（「すぐ会えるよ」「怪しい者じゃない」など）や、嘘の居場所を伝えていませんでしたか？
-                    ネット上では相手の言葉を鵜呑みにせず、「なぜ相手がその質問や発言をしたのか」を客観的に見極めるリテラシーが求められます。</p>
+                    <h4>チャットと真実のギャップ</h4>
+                    <p>相手はチャットで安心させる言葉や嘘の居場所を伝えていませんでしたか？
+                    ネット上では相手の言葉を鵜呑みにせず、なぜその質問や発言をしたのかを客観的に見極めるリテラシーが求められます。</p>
                 </div>
                 <div class="takeaway-box">
                     <h4>被害に遭わないための3大原則</h4>
                     <p>
-                        ① <strong>居場所や個人情報を安易に教えない</strong>（駅名、公園名、写真など）<br>
-                        ② <strong>違和感を覚えたら即座に「ブロック＆削除・通報」する</strong><br>
-                        ③ <strong>一人で悩まずに周囲の大人や警察（#9110）へ相談する</strong>
+                        ① <strong>居場所や個人情報を安易に教えない</strong><br>
+                        ② <strong>違和感を覚えたら即座にブロック・通報する</strong><br>
+                        ③ <strong>一人で悩まずに周囲の大人や警察へ相談する</strong>
                     </p>
                 </div>
             `;
@@ -519,18 +747,17 @@ class ResultManager {
         takeawayEl.innerHTML = tipsHtml;
     }
 
-    // リプレイ自動再生
     startReplay() {
-        if (this.isPlayingReplay) return;
+        if (this.isPlayingReplay || this.timelineEvents.length === 0) return;
         this.isPlayingReplay = true;
 
         const playBtn = document.getElementById('btnReplayPlayPause');
         if (playBtn) {
-            playBtn.textContent = window.langManager ? window.langManager.t('btnReplayPause') : '⏸️ 一時停止';
+            playBtn.textContent = window.languageManager ? window.languageManager.t('btnReplayPause') : '一時停止';
         }
 
         if (this.currentStepIndex >= this.timelineEvents.length - 1) {
-            this.currentStepIndex = 0;
+            this.setTimelineStep(0);
         }
 
         this.replayTimer = setInterval(() => {
@@ -550,7 +777,7 @@ class ResultManager {
         }
         const playBtn = document.getElementById('btnReplayPlayPause');
         if (playBtn) {
-            playBtn.textContent = window.langManager ? window.langManager.t('btnReplayPlay') : '▶️ 再生';
+            playBtn.textContent = window.languageManager ? window.languageManager.t('btnReplayPlay') : '再生';
         }
     }
 
@@ -575,4 +802,3 @@ class ResultManager {
 
 // グローバルインスタンス
 window.resultManager = new ResultManager();
-
