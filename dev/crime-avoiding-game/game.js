@@ -332,25 +332,29 @@ class GameManager {
         const statusEl = document.getElementById('aiModelStatusText');
         if (statusEl) {
             const loaded = window.aiCriminal.getLoadedModels();
-            const statusText = loaded.length > 0 ? `読込済: ${loaded.join(', ')}` : '待機中';
-            statusEl.textContent = isHeuristic
-                ? '従来ロジック'
-                : `RL-192u · ${statusText}`;
+            if (window.aiCriminal.hasLoadFailure) {
+                statusEl.textContent = 'RL-192u · 準備中';
+            } else if (isHeuristic) {
+                statusEl.textContent = '従来ロジック · 準備完了';
+            } else {
+                const statusText = loaded.length > 0 ? `読込済: ${loaded.join(', ')}` : '準備完了';
+                statusEl.textContent = `RL-192u · ${statusText}`;
+            }
         }
 
         const soloSummary = document.getElementById('soloAiSummaryText');
         if (soloSummary) {
             if (isHeuristic) {
-                soloSummary.textContent = 'AI: 従来ロジック';
+                soloSummary.textContent = '対戦相手: 従来ロジック';
             } else if (eff.isKidsOverridden) {
-                soloSummary.textContent = `AI: 強化学習モデル / こども調整 T=${eff.temperature.toFixed(1)}`;
+                soloSummary.textContent = `対戦相手: 強化学習モデル / こども調整 T=${eff.temperature.toFixed(1)}`;
             } else if (eff.deterministic) {
-                soloSummary.textContent = `AI: 強化学習モデル / argmax`;
+                soloSummary.textContent = `対戦相手: 強化学習モデル / argmax`;
             } else {
                 const bPct = Math.round(eff.blunderProb * 100);
                 soloSummary.textContent = bPct > 0
-                    ? `AI: 強化学習モデル / T=${eff.temperature.toFixed(2)} ランダム${bPct}%`
-                    : `AI: 強化学習モデル / T=${eff.temperature.toFixed(2)}`;
+                    ? `対戦相手: 強化学習モデル / T=${eff.temperature.toFixed(2)} ランダム${bPct}%`
+                    : `対戦相手: 強化学習モデル / T=${eff.temperature.toFixed(2)}`;
             }
         }
     }

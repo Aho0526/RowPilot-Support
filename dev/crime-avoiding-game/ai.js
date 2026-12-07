@@ -460,6 +460,8 @@ class AiCriminal {
         this.modelCache = {};
         this.graphCache = {};
         this.loadingPromises = {};
+        this.failedModels = new Set();
+        this.hasLoadFailure = false;
         this.nnSession = null;
         this.settings = this.loadSettings();
 
@@ -564,16 +566,23 @@ class AiCriminal {
         return 'custom';
     }
 
+    notifySettingsChanged() {
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('aiSettingsChanged', { detail: this.getSettings() }));
+        }
+    }
+
     updateSettings(patch) {
         const merged = sanitizeAiSettings({ ...this.settings, ...(patch || {}) });
+        if (patch && patch.engine === 'rl') {
+            this.hasLoadFailure = false;
+        }
         if (!patch || !patch.preset || patch.preset === 'custom') {
             merged.preset = this.detectMatchingPreset(merged);
         }
         this.settings = merged;
         this.saveSettings();
-        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
-            window.dispatchEvent(new CustomEvent('aiSettingsChanged', { detail: this.getSettings() }));
-        }
+        this.notifySettingsChanged();
         return this.getSettings();
     }
 
@@ -633,10 +642,20 @@ class AiCriminal {
                 const raw = json.criminal || json;
                 const runtime = new RecurrentActorRuntime(raw);
                 this.modelCache[norm] = runtime;
+                this.failedModels.delete(norm);
+                this.hasLoadFailure = false;
+                this.notifySettingsChanged();
                 return runtime;
             })
             .catch(err => {
                 console.warn(`RL weight load failed (${norm}), falling back to heuristic:`, err);
+                this.failedModels.add(norm);
+                this.hasLoadFailure = true;
+                if (this.settings.engine === 'rl') {
+                    this.updateSettings({ engine: 'heuristic' });
+                } else {
+                    this.notifySettingsChanged();
+                }
                 return null;
             })
             .finally(() => {
@@ -655,7 +674,7 @@ class AiCriminal {
         this.nnSession = null;
 
         // ルームのマップ種別に対応する学習済み重みを事前ロード
-        if (window.apiService) {
+        if (window.apiService && this.settings.engine === 'rl') {
             const data = window.apiService.getLocalData();
             const room = data.rooms && data.rooms[roomId];
             if (room) {
