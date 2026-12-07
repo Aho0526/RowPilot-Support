@@ -66,11 +66,19 @@ class GameManager {
                 btnSound.textContent = enabled
                     ? (dict ? dict.btnSoundOn : '音: ON')
                     : (dict ? dict.btnSoundOff : '音: OFF');
+                this.syncSettingsModalUI();
             });
         }
 
+        this.bindSettingsModal();
+
         window.addEventListener('kidsModeChanged', () => {
             this.refreshGameModeTexts();
+            this.syncSettingsModalUI();
+        });
+
+        window.addEventListener('aiSettingsChanged', () => {
+            this.syncSettingsModalUI();
         });
 
         const urlParams = new URLSearchParams(window.location.search);
@@ -91,6 +99,259 @@ class GameManager {
                 const btnRules = document.getElementById('btnHowToPlay');
                 if (btnRules) btnRules.click();
             }, 300);
+        }
+    }
+
+    bindSettingsModal() {
+        const modal = document.getElementById('modalSettings');
+        const btnOpen = document.getElementById('btnOpenSettings');
+        const btnOpenFromSolo = document.getElementById('btnOpenAdvancedFromSolo');
+        const btnClose = document.getElementById('btnCloseSettings');
+        const detailsEl = document.getElementById('advancedSettingsDetails');
+        const soloModal = document.getElementById('modalSoloMapSelect');
+
+        this.returnToSoloAfterSettings = false;
+
+        const openSettings = (expandAdvanced = false, fromSolo = false) => {
+            if (!modal) return;
+            this.returnToSoloAfterSettings = Boolean(fromSolo);
+            if (fromSolo && soloModal) {
+                soloModal.classList.add('hidden');
+            }
+            if (detailsEl) {
+                detailsEl.open = Boolean(expandAdvanced);
+            }
+            this.syncSettingsModalUI();
+            modal.classList.remove('hidden');
+        };
+
+        const closeSettings = () => {
+            if (!modal) return;
+            modal.classList.add('hidden');
+            if (this.returnToSoloAfterSettings && soloModal) {
+                soloModal.classList.remove('hidden');
+            }
+            this.returnToSoloAfterSettings = false;
+        };
+
+        if (btnOpen) {
+            btnOpen.addEventListener('click', () => openSettings(false, false));
+        }
+        if (btnOpenFromSolo) {
+            btnOpenFromSolo.addEventListener('click', () => openSettings(true, true));
+        }
+        if (btnClose) {
+            btnClose.addEventListener('click', closeSettings);
+        }
+        if (modal) {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeSettings();
+            });
+        }
+
+        const kidsToggle = document.getElementById('settingKidsToggle');
+        if (kidsToggle) {
+            kidsToggle.addEventListener('change', () => {
+                if (window.languageManager && window.languageManager.isKidsMode !== kidsToggle.checked) {
+                    window.languageManager.toggleKidsMode();
+                }
+            });
+        }
+
+        const soundToggle = document.getElementById('settingSoundToggle');
+        if (soundToggle) {
+            soundToggle.addEventListener('change', () => {
+                if (window.soundManager && window.soundManager.enabled !== soundToggle.checked) {
+                    const enabled = window.soundManager.toggle();
+                    const btnSound = document.getElementById('btnToggleSound');
+                    if (btnSound) {
+                        const dict = window.languageManager
+                            ? window.languageManager.dictionary[window.languageManager.isKidsMode ? 'kids' : 'default']
+                            : null;
+                        btnSound.textContent = enabled
+                            ? (dict ? dict.btnSoundOn : '音: ON')
+                            : (dict ? dict.btnSoundOff : '音: OFF');
+                    }
+                }
+            });
+        }
+
+        document.querySelectorAll('input[name="aiEngine"]').forEach((radio) => {
+            radio.addEventListener('change', () => {
+                if (radio.checked && window.aiCriminal) {
+                    window.aiCriminal.updateSettings({ engine: radio.value });
+                }
+            });
+        });
+
+        document.querySelectorAll('[data-ai-preset]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const preset = btn.getAttribute('data-ai-preset');
+                if (preset && window.aiCriminal) {
+                    window.aiCriminal.applyPreset(preset);
+                }
+            });
+        });
+
+        const tempRange = document.getElementById('aiTempRange');
+        if (tempRange) {
+            tempRange.addEventListener('input', () => {
+                if (window.aiCriminal) {
+                    window.aiCriminal.updateSettings({ temperature: parseFloat(tempRange.value), preset: 'custom' });
+                }
+            });
+        }
+
+        const detToggle = document.getElementById('aiDeterministicToggle');
+        if (detToggle) {
+            detToggle.addEventListener('change', () => {
+                if (window.aiCriminal) {
+                    window.aiCriminal.updateSettings({ deterministic: detToggle.checked, preset: 'custom' });
+                }
+            });
+        }
+
+        const blunderRange = document.getElementById('aiBlunderRange');
+        if (blunderRange) {
+            blunderRange.addEventListener('input', () => {
+                if (window.aiCriminal) {
+                    window.aiCriminal.updateSettings({ blunderProb: Number(blunderRange.value) / 100, preset: 'custom' });
+                }
+            });
+        }
+
+        const nearRange = document.getElementById('aiChatNearRange');
+        if (nearRange) {
+            nearRange.addEventListener('input', () => {
+                if (window.aiCriminal) {
+                    window.aiCriminal.updateSettings({ chatNearThreshold: Number(nearRange.value) / 100, preset: 'custom' });
+                }
+            });
+        }
+
+        const delayRange = document.getElementById('aiDelayRange');
+        if (delayRange) {
+            delayRange.addEventListener('input', () => {
+                if (window.aiCriminal) {
+                    window.aiCriminal.updateSettings({ thinkDelayMs: Number(delayRange.value), preset: 'custom' });
+                }
+            });
+        }
+
+        const autoKidsToggle = document.getElementById('aiAutoKidsToggle');
+        if (autoKidsToggle) {
+            autoKidsToggle.addEventListener('change', () => {
+                if (window.aiCriminal) {
+                    window.aiCriminal.updateSettings({ autoKidsOverride: autoKidsToggle.checked });
+                }
+            });
+        }
+
+        const btnReset = document.getElementById('btnResetAiSettings');
+        if (btnReset) {
+            btnReset.addEventListener('click', () => {
+                if (window.aiCriminal) {
+                    window.aiCriminal.resetSettings();
+                }
+            });
+        }
+
+        this.syncSettingsModalUI();
+    }
+
+    syncSettingsModalUI() {
+        const isKids = !!(window.languageManager && window.languageManager.isKidsMode);
+        const kidsToggle = document.getElementById('settingKidsToggle');
+        if (kidsToggle) kidsToggle.checked = isKids;
+
+        const soundToggle = document.getElementById('settingSoundToggle');
+        if (soundToggle && window.soundManager) {
+            soundToggle.checked = Boolean(window.soundManager.enabled);
+        }
+
+        if (!window.aiCriminal || typeof window.aiCriminal.getSettings !== 'function') return;
+        const s = window.aiCriminal.getSettings();
+        const eff = window.aiCriminal.getEffectiveConfig(isKids);
+        const isHeuristic = s.engine === 'heuristic';
+
+        const rlRadio = document.getElementById('aiEngineRl');
+        const heurRadio = document.getElementById('aiEngineHeuristic');
+        if (rlRadio) rlRadio.checked = !isHeuristic;
+        if (heurRadio) heurRadio.checked = isHeuristic;
+
+        document.querySelectorAll('[data-ai-preset]').forEach((btn) => {
+            btn.classList.toggle('is-active', !isHeuristic && btn.getAttribute('data-ai-preset') === s.preset);
+        });
+        const customTag = document.getElementById('presetCustomTag');
+        if (customTag) {
+            customTag.classList.toggle('is-active', !isHeuristic && s.preset === 'custom');
+        }
+
+        const tempRange = document.getElementById('aiTempRange');
+        const tempValue = document.getElementById('aiTempValue');
+        if (tempRange) tempRange.value = s.temperature.toFixed(2);
+        if (tempValue) {
+            tempValue.textContent = s.deterministic ? 'argmax' : s.temperature.toFixed(2);
+        }
+
+        const detToggle = document.getElementById('aiDeterministicToggle');
+        if (detToggle) detToggle.checked = s.deterministic;
+
+        const blunderRange = document.getElementById('aiBlunderRange');
+        const blunderValue = document.getElementById('aiBlunderValue');
+        const blunderPct = Math.round(s.blunderProb * 100);
+        if (blunderRange) blunderRange.value = String(blunderPct);
+        if (blunderValue) blunderValue.textContent = `${blunderPct}%`;
+
+        const nearRange = document.getElementById('aiChatNearRange');
+        const nearValue = document.getElementById('aiChatNearValue');
+        const nearPct = Math.round(s.chatNearThreshold * 100);
+        if (nearRange) nearRange.value = String(nearPct);
+        if (nearValue) nearValue.textContent = `${nearPct}%`;
+
+        const delayRange = document.getElementById('aiDelayRange');
+        const delayValue = document.getElementById('aiDelayValue');
+        if (delayRange) delayRange.value = String(s.thinkDelayMs);
+        if (delayValue) delayValue.textContent = `${s.thinkDelayMs} ms`;
+
+        const autoKidsToggle = document.getElementById('aiAutoKidsToggle');
+        if (autoKidsToggle) autoKidsToggle.checked = s.autoKidsOverride;
+
+        const notice = document.getElementById('kidsOverrideNotice');
+        if (notice) notice.classList.toggle('hidden', !eff.isKidsOverridden);
+
+        const advPresetGroup = document.getElementById('advPresetGroup');
+        const advTempGroup = document.getElementById('advTempGroup');
+        const advDetGroup = document.getElementById('advDetGroup');
+        const advNearGroup = document.getElementById('advNearGroup');
+        if (advPresetGroup) advPresetGroup.classList.toggle('is-dimmed', isHeuristic);
+        if (advDetGroup) advDetGroup.classList.toggle('is-dimmed', isHeuristic);
+        if (advNearGroup) advNearGroup.classList.toggle('is-dimmed', isHeuristic);
+        if (advTempGroup) advTempGroup.classList.toggle('is-dimmed', isHeuristic || s.deterministic);
+
+        const statusEl = document.getElementById('aiModelStatusText');
+        if (statusEl) {
+            const loaded = window.aiCriminal.getLoadedModels();
+            const statusText = loaded.length > 0 ? `読込済: ${loaded.join(', ')}` : '待機中';
+            statusEl.textContent = isHeuristic
+                ? '従来ロジック'
+                : `RL-192u · ${statusText}`;
+        }
+
+        const soloSummary = document.getElementById('soloAiSummaryText');
+        if (soloSummary) {
+            if (isHeuristic) {
+                soloSummary.textContent = 'AI: 従来ロジック';
+            } else if (eff.isKidsOverridden) {
+                soloSummary.textContent = `AI: 強化学習モデル / こども調整 T=${eff.temperature.toFixed(1)}`;
+            } else if (eff.deterministic) {
+                soloSummary.textContent = `AI: 強化学習モデル / argmax`;
+            } else {
+                const bPct = Math.round(eff.blunderProb * 100);
+                soloSummary.textContent = bPct > 0
+                    ? `AI: 強化学習モデル / T=${eff.temperature.toFixed(2)} ランダム${bPct}%`
+                    : `AI: 強化学習モデル / T=${eff.temperature.toFixed(2)}`;
+            }
         }
     }
 

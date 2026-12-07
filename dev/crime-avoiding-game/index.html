@@ -12,7 +12,7 @@
         href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Outfit:wght@600;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
         rel="stylesheet">
     <link rel="icon" type="image/png" href="pic/joho-ranger.png">
-    <link rel="stylesheet" href="style.css?v=2.2.0">
+    <link rel="stylesheet" href="style.css?v=2.3.0">
 </head>
 
 <body>
@@ -28,8 +28,9 @@
                 <span id="headerOnlineBadge" style="font-size: 0.75rem; font-weight: 700; color: #16a34a; background: #dcfce7; padding: 4px 10px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 4px;">● オンライン</span>
                 <button id="btnToggleKids" class="btn btn-outline btn-sm" style="border-radius: var(--radius-full);">こどもモード: OFF</button>
                 <button id="btnToggleSound" class="btn btn-outline btn-sm">音: ON</button>
+                <button id="btnOpenSettings" class="btn btn-outline btn-sm" data-i18n="btnSettings">設定</button>
                 <button id="btnHowToPlay" class="btn btn-outline btn-sm" data-i18n="btnHowToPlay">ルール説明</button>
-                <span class="app-version-badge" title="バージョン">v2.2</span>
+                <span class="app-version-badge" title="バージョン">v2.3</span>
             </div>
         </div>
     </header>
@@ -713,11 +714,152 @@
                         </div>
                     </div>
                 </div>
+                <div class="solo-advanced-row">
+                    <span id="soloAiSummaryText" class="solo-ai-summary">AI: 強化学習モデル / Temperature 0.90</span>
+                    <button type="button" id="btnOpenAdvancedFromSolo" class="btn-link-inline" data-i18n="soloOpenAdvanced">高度な設定</button>
+                </div>
             </div>
 
             <div class="modal-footer" style="display: flex; gap: 10px;">
                 <button id="btnCancelSoloModal" class="btn btn-outline" style="flex: 1;" data-i18n="btnCancel">戻る</button>
                 <button id="btnConfirmStartSolo" class="btn btn-primary" style="flex: 2;" data-i18n="btnStartGame">ゲームを開始する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 設定モーダル (基本設定 + AI高度な設定) -->
+    <div id="modalSettings" class="modal-backdrop hidden">
+        <div class="modal-dialog settings-modal-dialog">
+            <div class="settings-modal-header">
+                <h3 class="settings-modal-title" data-i18n="settingsModalTitle">設定</h3>
+                <p class="settings-modal-sub" data-i18n="settingsModalSub">表示・サウンドおよびAIモデルの動作を調整できます</p>
+            </div>
+
+            <div class="settings-section-card">
+                <div class="settings-toggle-row">
+                    <div>
+                        <div class="settings-row-label" data-i18n="settingsKidsLabel">こどもモード</div>
+                        <div class="settings-row-hint" data-i18n="settingsKidsHint">すべてひらがな表記・やさしい表現にします</div>
+                    </div>
+                    <label class="switch-control">
+                        <input type="checkbox" id="settingKidsToggle">
+                        <span class="switch-track"></span>
+                    </label>
+                </div>
+                <div class="settings-toggle-row">
+                    <div>
+                        <div class="settings-row-label" data-i18n="settingsSoundLabel">サウンド・効果音</div>
+                        <div class="settings-row-hint" data-i18n="settingsSoundHint">移動や通知の効果音を再生します</div>
+                    </div>
+                    <label class="switch-control">
+                        <input type="checkbox" id="settingSoundToggle" checked>
+                        <span class="switch-track"></span>
+                    </label>
+                </div>
+            </div>
+
+            <details id="advancedSettingsDetails" class="advanced-settings-box">
+                <summary class="advanced-settings-summary">
+                    <span class="advanced-summary-title" data-i18n="advancedSettingsTitle">高度な設定</span>
+                    <span class="advanced-summary-sub" data-i18n="advancedSettingsSub">AIモデル・Temperature 等</span>
+                </summary>
+
+                <div class="advanced-settings-body">
+                    <div id="kidsOverrideNotice" class="settings-notice-banner hidden" data-i18n="settingsKidsOverrideNotice">
+                        こどもモード有効かつ自動弱体化がONのため、対戦時はやさしめ設定が優先されます。
+                    </div>
+
+                    <div class="adv-control-group">
+                        <label class="adv-control-label" data-i18n="advEngineLabel">AI推論エンジン</label>
+                        <div class="radio-pills">
+                            <div class="radio-pill-item">
+                                <input type="radio" id="aiEngineRl" name="aiEngine" value="rl" checked>
+                                <label for="aiEngineRl" class="radio-pill-label" data-i18n="advEngineRl">強化学習モデル</label>
+                            </div>
+                            <div class="radio-pill-item">
+                                <input type="radio" id="aiEngineHeuristic" name="aiEngine" value="heuristic">
+                                <label for="aiEngineHeuristic" class="radio-pill-label" data-i18n="advEngineHeuristic">従来ロジック</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="adv-control-group" id="advPresetGroup">
+                        <label class="adv-control-label" data-i18n="advPresetLabel">プリセット</label>
+                        <div class="preset-btn-grid">
+                            <button type="button" class="preset-pill-btn" data-ai-preset="standard" data-i18n="advPresetStandard">標準</button>
+                            <button type="button" class="preset-pill-btn" data-ai-preset="greedy" data-i18n="advPresetGreedy">最善手</button>
+                            <button type="button" class="preset-pill-btn" data-ai-preset="gentle" data-i18n="advPresetGentle">やさしめ</button>
+                            <span id="presetCustomTag" class="preset-pill-btn is-custom-tag" data-i18n="advPresetCustom">カスタム</span>
+                        </div>
+                    </div>
+
+                    <div class="adv-slider-group" id="advTempGroup">
+                        <div class="adv-slider-header">
+                            <label for="aiTempRange" class="adv-control-label">Temperature</label>
+                            <span id="aiTempValue" class="adv-value-badge">0.90</span>
+                        </div>
+                        <input type="range" id="aiTempRange" class="adv-range-input" min="0.10" max="5.00" step="0.05" value="0.90">
+                        <div class="adv-control-hint" data-i18n="advTempHint">低いほど確信の高い手を選びやすく、高いほど動きがばらけます</div>
+                    </div>
+
+                    <div class="settings-toggle-row adv-compact-toggle" id="advDetGroup">
+                        <div>
+                            <div class="settings-row-label" data-i18n="advDetLabel">決定的選択 argmax</div>
+                            <div class="settings-row-hint" data-i18n="advDetHint">ONにするとTemperatureを使わず毎回最大スコアの手を選びます</div>
+                        </div>
+                        <label class="switch-control">
+                            <input type="checkbox" id="aiDeterministicToggle">
+                            <span class="switch-track"></span>
+                        </label>
+                    </div>
+
+                    <div class="adv-slider-group">
+                        <div class="adv-slider-header">
+                            <label for="aiBlunderRange" class="adv-control-label" data-i18n="advBlunderLabel">ランダム行動率</label>
+                            <span id="aiBlunderValue" class="adv-value-badge">0%</span>
+                        </div>
+                        <input type="range" id="aiBlunderRange" class="adv-range-input" min="0" max="90" step="5" value="0">
+                        <div class="adv-control-hint" data-i18n="advBlunderHint">指定した確率でランダムな隣接マスへ動き、意図的に隙を作ります</div>
+                    </div>
+
+                    <div class="adv-slider-group" id="advNearGroup">
+                        <div class="adv-slider-header">
+                            <label for="aiChatNearRange" class="adv-control-label" data-i18n="advChatNearLabel">接近チャット発火しきい値</label>
+                            <span id="aiChatNearValue" class="adv-value-badge">35%</span>
+                        </div>
+                        <input type="range" id="aiChatNearRange" class="adv-range-input" min="10" max="80" step="5" value="35">
+                        <div class="adv-control-hint" data-i18n="advChatNearHint">2マス以内にいる推定確率がこの値を超えると接近セリフへ切り替わります</div>
+                    </div>
+
+                    <div class="adv-slider-group">
+                        <div class="adv-slider-header">
+                            <label for="aiDelayRange" class="adv-control-label" data-i18n="advDelayLabel">AI思考ディレイ</label>
+                            <span id="aiDelayValue" class="adv-value-badge">900 ms</span>
+                        </div>
+                        <input type="range" id="aiDelayRange" class="adv-range-input" min="200" max="2000" step="100" value="900">
+                        <div class="adv-control-hint" data-i18n="advDelayHint">移動確定後、AIがターンを提出するまでの待機時間です</div>
+                    </div>
+
+                    <div class="settings-toggle-row adv-compact-toggle">
+                        <div>
+                            <div class="settings-row-label" data-i18n="advAutoKidsLabel">こどもモード時の自動弱体化</div>
+                            <div class="settings-row-hint" data-i18n="advAutoKidsHint">OFFにするとこどもモードでも上のTemperature・ランダム行動率を適用します</div>
+                        </div>
+                        <label class="switch-control">
+                            <input type="checkbox" id="aiAutoKidsToggle" checked>
+                            <span class="switch-track"></span>
+                        </label>
+                    </div>
+
+                    <div class="adv-footer-meta">
+                        <span id="aiModelStatusText" class="adv-model-status">RL-192u · 待機中</span>
+                        <button type="button" id="btnResetAiSettings" class="btn btn-outline btn-sm" data-i18n="advResetBtn">初期値に戻す</button>
+                    </div>
+                </div>
+            </details>
+
+            <div class="modal-footer" style="margin-top: 18px;">
+                <button id="btnCloseSettings" class="btn btn-primary" style="width: 100%;" data-i18n="rulesBtnClose">とじる</button>
             </div>
         </div>
     </div>
@@ -794,16 +936,16 @@
     </div>
 
     <!-- スクリプト群 -->
-    <script src="lang.js?v=2.2.0"></script>
+    <script src="lang.js?v=2.3.0"></script>
     <script src="audio.js?v=2.2.0"></script>
     <script src="map.js?v=2.2.0"></script>
     <script src="player.js?v=2.2.0"></script>
     <script src="chat.js?v=2.2.0"></script>
     <script src="api.js?v=2.2.0"></script>
     <script src="result.js?v=2.2.0"></script>
-    <script src="ai.js?v=2.2.0"></script>
+    <script src="ai.js?v=2.3.0"></script>
     <script src="room.js?v=2.2.0"></script>
-    <script src="game.js?v=2.2.0"></script>
+    <script src="game.js?v=2.3.0"></script>
 </body>
 
 </html>
