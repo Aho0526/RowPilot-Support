@@ -316,6 +316,7 @@ const STAGES = [
         initDOMReferences();
         loadPreferences();
         initStickyScroll();
+        applyPreferences();
         loadSavedFilesFromStorage();
         loadRealFiles();
         initSidebarFolders();
@@ -458,7 +459,7 @@ const STAGES = [
                 jumpToLineFn: (lineNumber) => jumpToLine(lineNumber),
                 errorLineSet: errorLineSet,
                 warningLineSet: warningLineSet,
-                getLineHeight: () => 22.4,
+                getLineHeight: () => 22,
                 isEnabled: () => Boolean(editorPrefs.stickyScroll)
             });
             window.stickyScrollInstance = stickyScrollController;
@@ -532,9 +533,11 @@ const STAGES = [
             && Number(a.goalRow) === Number(b.goalRow)
             && Number(a.maxBlocks) === Number(b.maxBlocks)
             && Number(a.targetBlocks) === Number(b.targetBlocks)
+            && Boolean(a.hasCeiling) === Boolean(b.hasCeiling)
             && String(a.subtitle || '') === String(b.subtitle || '')
             && JSON.stringify(a.forbidden || []) === JSON.stringify(b.forbidden || [])
-            && JSON.stringify(a.gimmicks || []) === JSON.stringify(b.gimmicks || []);
+            && JSON.stringify(a.gimmicks || []) === JSON.stringify(b.gimmicks || [])
+            && JSON.stringify(a.lasers || []) === JSON.stringify(b.lasers || []);
     }
 
     function migrateOfficialStagesInCode(savedCode, officialCode) {
@@ -673,7 +676,11 @@ const STAGES = [
                 const saved = localStorage.getItem(STORAGE_KEY_PREFIX + key);
                 if (saved) {
                     // 古い main.js キャッシュ（超新星爆発や土管高さ食い込み版、足場両端0.5マス未搭載、ブラックホール演出未搭載、レンガ個別吸引未搭載、矢印くり抜き未搭載、爆発関与ブロック選別未搭載、連星インスパイラル合体・上空自動落下未搭載、雲・外枠吸引未搭載、盤面エディタ自動誘導未搭載）は破棄して最新ファイルを読ませる
-                    if (key === 'main.js' && (!saved.includes('startSupernova') || !saved.includes('startBlackHole') || !saved.includes('drawGroundSuckPieces') || saved.includes('drawGimmickArrowOverlay') || !saved.includes('evenodd') || !saved.includes('LOOP_FREEZE_TIME') || !saved.includes('initDir') || saved.includes('(groundY - py) + 4') || !saved.includes('halfW') || saved.includes('consumedStepGimmicks') || saved.includes('evacuatedStepDirs') || saved.includes('isOrthogonalDirection') || !saved.includes('resolveSameCellCollisions') || !saved.includes('loopBlockOffsets') || !saved.includes('supernovaColliderIds') || !saved.includes('renderHierarchicalBinaryBlackHoles') || !saved.includes('updateBlackHoleUiDrop') || saved.includes('drawGoalArea()') || !saved.includes('.status-wrap') || !saved.includes('redirectToEditorStageBuilder') || !saved.includes('goalCeilBlocked'))) {
+                    if (key === 'main.js' && (!saved.includes('startSupernova') || !saved.includes('startBlackHole') || !saved.includes('drawGroundSuckPieces') || saved.includes('drawGimmickArrowOverlay') || !saved.includes('evenodd') || !saved.includes('LOOP_FREEZE_TIME') || !saved.includes('initDir') || saved.includes('(groundY - py) + 4') || !saved.includes('halfW') || saved.includes('consumedStepGimmicks') || saved.includes('evacuatedStepDirs') || saved.includes('isOrthogonalDirection') || !saved.includes('resolveSameCellCollisions') || !saved.includes('loopBlockOffsets') || !saved.includes('supernovaColliderIds') || !saved.includes('renderHierarchicalBinaryBlackHoles') || !saved.includes('updateBlackHoleUiDrop') || saved.includes('drawGoalArea()') || !saved.includes('.status-wrap') || !saved.includes('redirectToEditorStageBuilder') || !saved.includes('goalCeilBlocked') || !saved.includes('syncUiResetOnStageRestore') || !saved.includes('refreshSolutionStatusIfActive'))) {
+                        localStorage.removeItem(STORAGE_KEY_PREFIX + key);
+                        return;
+                    }
+                    if (key === 'share-codec.js' && !saved.includes('VERSION_V2')) {
                         localStorage.removeItem(STORAGE_KEY_PREFIX + key);
                         return;
                     }
@@ -730,7 +737,11 @@ const STAGES = [
                     files[key].defaultContent = rawText;
 
                     let saved = !files[key].isSystemFile ? localStorage.getItem(STORAGE_KEY_PREFIX + key) : null;
-                    if (key === 'main.js' && saved && (!saved.includes('EMERGE_RISE_END') || saved.includes('(groundY - py) + 4') || !saved.includes('halfW') || saved.includes('consumedStepGimmicks') || saved.includes('evacuatedStepDirs') || saved.includes('isOrthogonalDirection') || !saved.includes('resolveSameCellCollisions') || !saved.includes('loopBlockOffsets') || !saved.includes('supernovaColliderIds') || !saved.includes('renderHierarchicalBinaryBlackHoles') || !saved.includes('updateBlackHoleUiDrop') || saved.includes('drawGoalArea()') || !saved.includes('.status-wrap') || !saved.includes('updateResetCancelButtonUI') || !saved.includes('drawLaserDeathOverlay') || !saved.includes('redirectToEditorStageBuilder') || !saved.includes('goalCeilBlocked'))) {
+                    if (key === 'main.js' && saved && (!saved.includes('EMERGE_RISE_END') || saved.includes('(groundY - py) + 4') || !saved.includes('halfW') || saved.includes('consumedStepGimmicks') || saved.includes('evacuatedStepDirs') || saved.includes('isOrthogonalDirection') || !saved.includes('resolveSameCellCollisions') || !saved.includes('loopBlockOffsets') || !saved.includes('supernovaColliderIds') || !saved.includes('renderHierarchicalBinaryBlackHoles') || !saved.includes('updateBlackHoleUiDrop') || saved.includes('drawGoalArea()') || !saved.includes('.status-wrap') || !saved.includes('updateResetCancelButtonUI') || !saved.includes('drawLaserDeathOverlay') || !saved.includes('redirectToEditorStageBuilder') || !saved.includes('goalCeilBlocked') || !saved.includes('syncUiResetOnStageRestore') || !saved.includes('refreshSolutionStatusIfActive'))) {
+                        localStorage.removeItem(STORAGE_KEY_PREFIX + key);
+                        saved = null;
+                    }
+                    if (key === 'share-codec.js' && saved && !saved.includes('VERSION_V2')) {
                         localStorage.removeItem(STORAGE_KEY_PREFIX + key);
                         saved = null;
                     }
@@ -750,6 +761,12 @@ const STAGES = [
                     } else {
                         files[key].content = rawText;
                         files[key].baselineContent = rawText;
+                    }
+                    if (!files[key].isSystemFile && (!fileHistory[key] || fileHistory[key].undo.length <= 1)) {
+                        fileHistory[key] = {
+                            undo: [{ text: files[key].content, selStart: 0, selEnd: 0 }],
+                            redo: []
+                        };
                     }
 
                     if (key === currentFile) {
@@ -772,6 +789,7 @@ const STAGES = [
         updateSidebarUI();
         updateAllFilesDiagnostics();
         updateUnsavedUI();
+        updateUndoRedoButtons();
         handleAutoBuilderRedirectIfNeeded();
     }
 
@@ -2165,7 +2183,7 @@ const STAGES = [
             }
         });
 
-        const rootToggle = document.getElementById('folder-toggle-root');
+        const rootToggle = document.getElementById('folder-toggle-game');
         if (rootToggle) {
             let dot = rootToggle.querySelector('.folder-status-dot');
             if (rootHasError || rootHasWarning) {
@@ -2380,7 +2398,7 @@ const STAGES = [
         codeTextarea.focus();
         codeTextarea.setSelectionRange(finalPos, finalPos + (lines[targetLine - 1] || '').length);
 
-        const lineHeight = 22.4;
+        const lineHeight = 22;
         const targetScrollTop = Math.max(0, (targetLine - 1) * lineHeight - codeTextarea.clientHeight * 0.35);
         codeTextarea.scrollTop = targetScrollTop;
 
@@ -2395,11 +2413,73 @@ const STAGES = [
         }, 2200);
     }
 
+    function maskCommentsAndStringsKeepLines(code) {
+        if (!code || typeof code !== 'string') return '';
+        let out = '';
+        let inStr = null;
+        let inLineComment = false;
+        let inBlockComment = false;
+        for (let i = 0; i < code.length; i++) {
+            const ch = code[i];
+            const next = code[i + 1];
+            if (inLineComment) {
+                if (ch === '\n') {
+                    inLineComment = false;
+                    out += '\n';
+                } else {
+                    out += ' ';
+                }
+                continue;
+            }
+            if (inBlockComment) {
+                if (ch === '*' && next === '/') {
+                    inBlockComment = false;
+                    out += '  ';
+                    i++;
+                } else {
+                    out += (ch === '\n' ? '\n' : ' ');
+                }
+                continue;
+            }
+            if (inStr) {
+                if (ch === '\\' && i + 1 < code.length) {
+                    out += ' ' + (code[i + 1] === '\n' ? '\n' : ' ');
+                    i++;
+                } else if (ch === inStr) {
+                    inStr = null;
+                    out += ' ';
+                } else {
+                    out += (ch === '\n' ? '\n' : ' ');
+                }
+                continue;
+            }
+            if (ch === '/' && next === '/') {
+                inLineComment = true;
+                out += '  ';
+                i++;
+                continue;
+            }
+            if (ch === '/' && next === '*') {
+                inBlockComment = true;
+                out += '  ';
+                i++;
+                continue;
+            }
+            if (ch === '"' || ch === "'" || ch === '\x60') {
+                inStr = ch;
+                out += ' ';
+                continue;
+            }
+            out += ch;
+        }
+        return out;
+    }
+
     // ── カーソル位置から編集中のステージインデックスを特定する ──
     function findEditedStageIndex(code, cursorOffset) {
         if (!code) return 0;
         const safeOffset = Math.max(0, Math.min(cursorOffset || 0, code.length));
-        const textBeforeCursor = code.slice(0, safeOffset);
+        const textBeforeCursor = maskCommentsAndStringsKeepLines(code).slice(0, safeOffset);
         const matches = textBeforeCursor.match(/\bid\s*:\s*\d+/g);
         if (!matches || matches.length === 0) return 0;
         return Math.max(0, matches.length - 1);
@@ -2491,11 +2571,11 @@ const STAGES = [
             switchFile('stages.js');
         }
         const code = files['stages.js'].content || '';
-        const lines = code.split('\n');
+        const maskedLines = maskCommentsAndStringsKeepLines(code).split('\n');
         let count = -1;
         let targetLine = 1;
-        for (let i = 0; i < lines.length; i++) {
-            if (/\bid\s*:\s*\d+/.test(lines[i])) {
+        for (let i = 0; i < maskedLines.length; i++) {
+            if (/\bid\s*:\s*\d+/.test(maskedLines[i])) {
                 count++;
                 if (count === stageIndex) {
                     targetLine = Math.max(1, i);
@@ -2564,12 +2644,13 @@ const STAGES = [
         }
 
         files['stages.js'].content = code;
+        recordFileHistory('stages.js', code, 0, 0, true);
         renderCurrentFile();
         populateStageJumpSelectors();
 
-        const lines = code.split('\n');
-        const idLineIdx = lines.findIndex(l => new RegExp(`\\bid\\s*:\\s*${nextId}\\b`).test(l));
-        const targetLine = idLineIdx !== -1 ? idLineIdx + 1 : Math.max(1, lines.length - 25);
+        const maskedLines = maskCommentsAndStringsKeepLines(code).split('\n');
+        const idLineIdx = maskedLines.findIndex(l => new RegExp(`\\bid\\s*:\\s*${nextId}\\b`).test(l));
+        const targetLine = idLineIdx !== -1 ? idLineIdx + 1 : Math.max(1, maskedLines.length - 25);
 
         jumpToLine(targetLine, 1);
         const newStageIdx = parsed ? parsed.length : 0;
@@ -2609,9 +2690,23 @@ const STAGES = [
             syncEditorScroll();
         });
 
-        // Tabキーでスペース4つ挿入
+        // Tabキーでスペース4つ挿入、Cmd/Ctrl+Z/Y で自作Undo/Redo履歴を操作
         codeTextarea.addEventListener('keydown', (e) => {
-            if (e.key === 'Tab' && !files[currentFile].isSystemFile) {
+            if (files[currentFile].isSystemFile) return;
+            const isMod = e.metaKey || e.ctrlKey;
+            const kLower = e.key.toLowerCase();
+            if (isMod && kLower === 'z') {
+                e.preventDefault();
+                if (e.shiftKey) performEditorRedo();
+                else performEditorUndo();
+                return;
+            }
+            if (isMod && kLower === 'y') {
+                e.preventDefault();
+                performEditorRedo();
+                return;
+            }
+            if (e.key === 'Tab') {
                 e.preventDefault();
                 const start = codeTextarea.selectionStart;
                 const end = codeTextarea.selectionEnd;
@@ -2670,10 +2765,8 @@ const STAGES = [
                 if (currentFile === 'stages.js' && codeTextarea) {
                     const code = files['stages.js'].content || '';
                     const cursorOffset = Math.max(0, Math.min(codeTextarea.selectionStart || 0, code.length));
-                    const textBeforeCursor = code.slice(0, cursorOffset);
-                    const matches = textBeforeCursor.match(/\bid\s*:\s*\d+/g);
-                    if (matches && matches.length > 0) {
-                        cursorStageIdx = matches.length - 1;
+                    if (/\bid\s*:\s*\d+/.test(maskCommentsAndStringsKeepLines(code).slice(0, cursorOffset))) {
+                        cursorStageIdx = findEditedStageIndex(code, cursorOffset);
                     }
                 }
                 openStageBuilderModal(cursorStageIdx);
@@ -2734,6 +2827,7 @@ const STAGES = [
 
         const snap = { text, selStart, selEnd };
         if (immediate) {
+            clearTimeout(editHistoryDebounce);
             hist.undo.push(snap);
             if (hist.undo.length > 50) hist.undo.shift();
             hist.redo = [];
@@ -2771,6 +2865,9 @@ const STAGES = [
             if (stickyScrollController) {
                 stickyScrollController.updateFile(currentFile, prevSnap.text, files[currentFile].type);
             }
+            if (currentFile === 'stages.js') {
+                populateStageJumpSelectors();
+            }
             runLinter();
         }
         isPerformingUndoRedo = false;
@@ -2796,6 +2893,9 @@ const STAGES = [
         renderCurrentFile();
         if (stickyScrollController) {
             stickyScrollController.updateFile(currentFile, nextSnap.text, files[currentFile].type);
+        }
+        if (currentFile === 'stages.js') {
+            populateStageJumpSelectors();
         }
         runLinter();
         isPerformingUndoRedo = false;
@@ -2835,6 +2935,7 @@ const STAGES = [
                 if (!confirm(`「${currentFile}」を初期状態のコードに戻しますか？`)) return;
                 files[currentFile].content = files[currentFile].defaultContent;
                 files[currentFile].baselineContent = files[currentFile].defaultContent;
+                recordFileHistory(currentFile, files[currentFile].content, 0, 0, true);
                 localStorage.removeItem(STORAGE_KEY_PREFIX + currentFile);
                 renderCurrentFile();
                 populateStageJumpSelectors();
@@ -2854,6 +2955,15 @@ const STAGES = [
         const btnPlayGame = document.getElementById('btn-play-game');
         if (btnPlayGame) {
             btnPlayGame.addEventListener('click', () => {
+                updateAllFilesDiagnostics();
+                const stageErrors = (allFilesDiagnostics['stages.js'] || []).filter(d => d.severity === 'error');
+                if (stageErrors.length > 0) {
+                    if (currentFile !== 'stages.js') switchFile('stages.js');
+                    toggleDiagnosticsPanel(true);
+                    jumpToLine(stageErrors[0].line, stageErrors[0].col || 1);
+                    showToast('stages.js のエラーを修正してからプレイしてください', 'error');
+                    return;
+                }
                 // 未保存の変更があれば自動保存
                 if (hasAnyUnsavedChanges()) {
                     saveAndRun(true);
@@ -2895,18 +3005,29 @@ const STAGES = [
 
     function saveAndRun(silent = false, explicitStageIndex = null) {
         updateAllFilesDiagnostics();
-        const errors = currentDiagnostics.filter(d => d.severity === 'error');
+        const allErrors = [];
+        Object.entries(allFilesDiagnostics).forEach(([fname, issues]) => {
+            if (files[fname] && files[fname].isSystemFile) return;
+            (issues || []).forEach(d => {
+                if (d.severity === 'error') allErrors.push({ fname, ...d });
+            });
+        });
 
-        if (errors.length > 0 && !silent) {
+        if (allErrors.length > 0 && !silent) {
+            const firstErr = allErrors.find(e => e.fname === currentFile) || allErrors[0];
+            if (firstErr.fname && firstErr.fname !== currentFile && files[firstErr.fname]) {
+                switchFile(firstErr.fname);
+            }
             toggleDiagnosticsPanel(true);
-            jumpToLine(errors[0].line, errors[0].col || 1);
-            showToast(`⚠️ 構文エラーが ${errors.length} 件あります（修正してから保存してください）`);
+            jumpToLine(firstErr.line, firstErr.col || 1);
+            showToast(`構文エラーが ${allErrors.length} 件あります（修正してから保存してください）`);
             return;
         }
 
         // ローカルストレージへ保存 & baseline 更新
         Object.keys(files).forEach(k => {
             if (files[k].isSystemFile) return;
+            if (silent && (allFilesDiagnostics[k] || []).some(d => d.severity === 'error')) return;
             files[k].baselineContent = files[k].content;
             try {
                 localStorage.setItem(STORAGE_KEY_PREFIX + k, files[k].content);
@@ -2939,6 +3060,16 @@ const STAGES = [
             const stagesCode = files['stages.js'].content;
             let reloaded = false;
             try {
+                const doc = previewIframe.contentDocument;
+                if (doc && doc.head && files['style.css']) {
+                    let styleEl = doc.getElementById('ide-live-style');
+                    if (!styleEl) {
+                        styleEl = doc.createElement('style');
+                        styleEl.id = 'ide-live-style';
+                        doc.head.appendChild(styleEl);
+                    }
+                    styleEl.textContent = files['style.css'].content || '';
+                }
                 if (typeof win.reloadStagesFromCode === 'function') {
                     reloaded = win.reloadStagesFromCode(stagesCode, targetStageIdx);
                 }
@@ -2951,7 +3082,7 @@ const STAGES = [
         }
 
         if (!silent) {
-            showToast(`⚡ 変更を保存し、ステージ ${targetStageIdx + 1} をプレビューに反映しました！`);
+            showToast(`変更を保存し、ステージ ${targetStageIdx + 1} をプレビューに反映しました！`);
         }
     }
 
@@ -3235,8 +3366,9 @@ const STAGES = [
         switchDirs: ['right', 'down'],
         activeSwitchSlot: 0,
         switchMoveType: 'step',
+        laserSide: 'cycle',
         selectedSwitchCell: null, // { row, col }
-        cells: [] // 5x5: { forbidden, dashDir, stepDir, switchData, lasers, purpleBorder, solution }
+        cells: [] // 5x5: { forbidden, dashDir, stepDir, stepSteps, switchData, lasers, purpleBorder, solution }
     };
 
     function getBuilderArrowSvg(dir, size = 21, color = '#ffffff') {
@@ -3253,6 +3385,7 @@ const STAGES = [
                 forbidden: false,
                 dashDir: null,
                 stepDir: null,
+                stepSteps: 1,
                 switchData: null,
                 lasers: [],
                 purpleBorder: false,
@@ -3271,7 +3404,8 @@ const STAGES = [
         }
         cell.switchData = {
             dirs: [...builderState.switchDirs],
-            moveType: builderState.switchMoveType
+            moveType: builderState.switchMoveType,
+            ...(cell.switchData.steps !== undefined ? { steps: cell.switchData.steps } : {})
         };
         renderBuilderBoard();
     }
@@ -3355,8 +3489,13 @@ const STAGES = [
                 forbidden: Boolean(cell.forbidden),
                 dashDir: cell.dashDir || null,
                 stepDir: cell.stepDir || null,
+                stepSteps: Number.isFinite(Number(cell.stepSteps)) ? Number(cell.stepSteps) : 1,
                 switchData: cell.switchData
-                    ? { dirs: [...cell.switchData.dirs], moveType: cell.switchData.moveType }
+                    ? {
+                        dirs: [...cell.switchData.dirs],
+                        moveType: cell.switchData.moveType,
+                        ...(cell.switchData.steps !== undefined ? { steps: cell.switchData.steps } : {})
+                    }
                     : null,
                 lasers: Array.isArray(cell.lasers) ? [...cell.lasers] : [],
                 purpleBorder: Boolean(cell.purpleBorder),
@@ -3380,8 +3519,13 @@ const STAGES = [
             forbidden: cell.forbidden,
             dashDir: cell.dashDir,
             stepDir: cell.stepDir,
+            stepSteps: Number.isFinite(Number(cell.stepSteps)) ? Number(cell.stepSteps) : 1,
             switchData: cell.switchData
-                ? { dirs: [...cell.switchData.dirs], moveType: cell.switchData.moveType }
+                ? {
+                    dirs: [...cell.switchData.dirs],
+                    moveType: cell.switchData.moveType,
+                    ...(cell.switchData.steps !== undefined ? { steps: cell.switchData.steps } : {})
+                }
                 : null,
             lasers: [...cell.lasers],
             purpleBorder: cell.purpleBorder,
@@ -3448,7 +3592,15 @@ const STAGES = [
         const swOpts = document.getElementById('builder-switch-options');
         const lzOpts = document.getElementById('builder-laser-options');
         if (swOpts) swOpts.style.display = builderState.activeTool === 'switch' ? 'flex' : 'none';
-        if (lzOpts) lzOpts.style.display = builderState.activeTool === 'laser' ? 'flex' : 'none';
+        if (lzOpts) {
+            lzOpts.style.display = builderState.activeTool === 'laser' ? 'flex' : 'none';
+            const sideBtns = document.getElementById('builder-laser-side-btns');
+            if (sideBtns) {
+                sideBtns.querySelectorAll('.builder-seg-btn').forEach(b => {
+                    b.classList.toggle('active', b.getAttribute('data-side') === (builderState.laserSide || 'cycle'));
+                });
+            }
+        }
         if (builderState.activeTool === 'switch') updateSwitchOptionUI();
     }
 
@@ -3616,6 +3768,16 @@ const STAGES = [
             });
         }
 
+        const laserSideBtns = document.getElementById('builder-laser-side-btns');
+        if (laserSideBtns) {
+            laserSideBtns.querySelectorAll('.builder-seg-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    builderState.laserSide = btn.getAttribute('data-side') || 'cycle';
+                    updateBuilderToolOptionPanels();
+                });
+            });
+        }
+
         if (stageSelect) {
             stageSelect.addEventListener('change', () => {
                 if (stageSelect.value === 'new') {
@@ -3654,11 +3816,24 @@ const STAGES = [
             const el = document.getElementById(id);
             if (el) {
                 el.addEventListener('input', () => {
-                    builderState.id = parseInt(document.getElementById('builder-input-id')?.value, 10) || 1;
-                    builderState.maxBlocks = parseInt(document.getElementById('builder-input-maxblocks')?.value, 10) || 6;
-                    builderState.targetBlocks = parseInt(document.getElementById('builder-input-targetblocks')?.value, 10) || builderState.maxBlocks;
+                    const parsedId = parseInt(document.getElementById('builder-input-id')?.value, 10);
+                    builderState.id = Number.isNaN(parsedId) ? 1 : parsedId;
+                    const parsedMax = parseInt(document.getElementById('builder-input-maxblocks')?.value, 10);
+                    builderState.maxBlocks = Number.isNaN(parsedMax) ? 6 : Math.max(0, Math.min(25, parsedMax));
+                    const parsedTarget = parseInt(document.getElementById('builder-input-targetblocks')?.value, 10);
+                    builderState.targetBlocks = Number.isNaN(parsedTarget) ? builderState.maxBlocks : Math.max(0, Math.min(25, parsedTarget));
                     builderState.title = document.getElementById('builder-input-title')?.value || `ステージ ${builderState.id}`;
                     builderState.subtitle = document.getElementById('builder-input-subtitle')?.value || '';
+                    const statsEl = document.getElementById('builder-board-stats');
+                    if (statsEl) {
+                        let solCount = 0;
+                        for (let r = 0; r < 5; r++) {
+                            for (let c = 0; c < 5; c++) {
+                                if (builderState.cells[r][c].solution) solCount++;
+                            }
+                        }
+                        statsEl.textContent = `正解配置 (solution): ${solCount}個 / 最大ブロック (maxBlocks): ${builderState.maxBlocks}個`;
+                    }
                     syncBuilderSolverCacheValidity();
                     updateBuilderCodePreview();
                 });
@@ -3709,8 +3884,8 @@ const STAGES = [
     }
 
     function populateBuilderFromStageObject(st) {
-        builderState.maxBlocks = st.maxBlocks || 6;
-        builderState.targetBlocks = st.targetBlocks || st.maxBlocks || 6;
+        builderState.maxBlocks = Number.isFinite(Number(st.maxBlocks)) ? Math.max(0, Number(st.maxBlocks)) : 6;
+        builderState.targetBlocks = Number.isFinite(Number(st.targetBlocks)) ? Math.max(0, Number(st.targetBlocks)) : builderState.maxBlocks;
         builderState.startRow = typeof st.startRow === 'number' ? st.startRow : 3;
         builderState.goalRow = typeof st.goalRow === 'number' ? st.goalRow : 1;
         builderState.hasCeiling = Boolean(st.hasCeiling);
@@ -3727,8 +3902,10 @@ const STAGES = [
                 if (g && g.row >= 0 && g.row < 5 && g.col >= 0 && g.col < 5) {
                     const cell = builderState.cells[g.row][g.col];
                     if (g.type === 'dash') cell.dashDir = g.dir || 'right';
-                    else if (g.type === 'step') cell.stepDir = g.dir || 'up';
-                    else if (g.type === 'switch') {
+                    else if (g.type === 'step') {
+                        cell.stepDir = g.dir || 'up';
+                        cell.stepSteps = Number.isFinite(Number(g.steps)) ? Math.max(1, Math.round(Number(g.steps))) : 1;
+                    } else if (g.type === 'switch') {
                         const validDirs = ['up', 'right', 'down', 'left'];
                         const customDirs = Array.isArray(g.dirs)
                             ? g.dirs.slice(0, 4).filter(d => validDirs.includes(d))
@@ -3739,13 +3916,14 @@ const STAGES = [
                         } else {
                             const cw = ['right', 'down', 'left', 'up'];
                             const startIdx = Math.max(0, cw.indexOf(g.dir || 'right'));
-                            const cnt = Math.max(2, Math.min(4, Number(g.switchCount) || 2));
+                            const cnt = Math.max(2, Math.min(4, Math.round(Number(g.switchCount) || 2)));
                             dirs = [];
                             for (let k = 0; k < cnt; k++) dirs.push(cw[(startIdx + k) % 4]);
                         }
                         cell.switchData = {
                             dirs,
-                            moveType: g.moveType === 'dash' ? 'dash' : 'step'
+                            moveType: g.moveType === 'dash' ? 'dash' : 'step',
+                            ...(g.steps !== undefined ? { steps: Math.max(1, Math.round(Number(g.steps))) } : {})
                         };
                     }
                     if (g.purpleBorder) cell.purpleBorder = true;
@@ -3896,11 +4074,14 @@ const STAGES = [
                     } else if (cell.stepDir) {
                         gObj.type = 'step';
                         gObj.dir = cell.stepDir;
-                        gObj.steps = 1;
+                        gObj.steps = Number.isFinite(Number(cell.stepSteps)) ? Math.max(1, Number(cell.stepSteps)) : 1;
                     } else if (cell.switchData) {
                         gObj.type = 'switch';
                         gObj.dirs = [...cell.switchData.dirs];
                         gObj.moveType = cell.switchData.moveType === 'dash' ? 'dash' : 'step';
+                        if (cell.switchData.steps !== undefined) {
+                            gObj.steps = Math.max(1, Number(cell.switchData.steps));
+                        }
                     }
                     if (cell.purpleBorder) {
                         gObj.purpleBorder = true;
@@ -3922,8 +4103,8 @@ const STAGES = [
             id: Number(builderState.id) || 1,
             title: builderState.title || `ステージ ${builderState.id}`,
             subtitle: builderState.subtitle || '',
-            maxBlocks: Math.max(1, Number(builderState.maxBlocks) || 6),
-            targetBlocks: Math.max(1, Number(builderState.targetBlocks) || Number(builderState.maxBlocks) || 6),
+            maxBlocks: Number.isFinite(Number(builderState.maxBlocks)) ? Math.max(0, Number(builderState.maxBlocks)) : 6,
+            targetBlocks: Number.isFinite(Number(builderState.targetBlocks)) ? Math.max(0, Number(builderState.targetBlocks)) : (Number.isFinite(Number(builderState.maxBlocks)) ? Math.max(0, Number(builderState.maxBlocks)) : 6),
             startRow: typeof builderState.startRow === 'number' ? builderState.startRow : 3,
             goalRow: typeof builderState.goalRow === 'number' ? builderState.goalRow : 1,
             hasCeiling: Boolean(builderState.hasCeiling),
@@ -3989,12 +4170,12 @@ const STAGES = [
         });
 
         const blockCount = opts.blockCount != null ? Number(opts.blockCount) : solutionCoords.length;
-        if (blockCount > 0) {
+        if (Number.isFinite(blockCount) && blockCount >= 0) {
             builderState.targetBlocks = blockCount;
             const targetInput = document.getElementById('builder-input-targetblocks');
             if (targetInput) targetInput.value = String(builderState.targetBlocks);
         }
-        if (opts.exceededOriginalMaxBlocks && opts.recommendedMaxBlocks > builderState.maxBlocks) {
+        if (opts.allowExceedMaxBlocks && opts.exceededOriginalMaxBlocks && opts.recommendedMaxBlocks > builderState.maxBlocks) {
             builderState.maxBlocks = opts.recommendedMaxBlocks;
             const maxInput = document.getElementById('builder-input-maxblocks');
             if (maxInput) maxInput.value = String(builderState.maxBlocks);
@@ -4047,9 +4228,9 @@ const STAGES = [
         if (!window.HakoStageSolver) {
             return { found: false, message: 'ソルバーモジュールが読み込まれていません' };
         }
-        const origMax = Math.max(1, Number(builderState.maxBlocks) || 6);
+        const origMax = Number.isFinite(Number(builderState.maxBlocks)) ? Math.max(0, Number(builderState.maxBlocks)) : 6;
         const blindStage = buildStageObjectFromBuilder(true);
-        const res = window.HakoStageSolver.findMinimumSolutionSync(blindStage, { allowExceedMaxBlocks: true });
+        const res = window.HakoStageSolver.findMinimumSolutionSync(blindStage, { allowExceedMaxBlocks: false });
         if (res.found) {
             const { msg } = finalizeBuilderSolverSuccess(res, origMax);
             return { ...res, message: msg };
@@ -4202,7 +4383,7 @@ const STAGES = [
         }
 
         const myJob = ++builderSolverJobId;
-        const origMax = Math.max(1, Number(builderState.maxBlocks) || 6);
+        const origMax = Number.isFinite(Number(builderState.maxBlocks)) ? Math.max(0, Number(builderState.maxBlocks)) : 6;
         builderSolverRunning = true;
         builderSolverCancelRequested = false;
         builderSolverResult = null;
@@ -4213,7 +4394,7 @@ const STAGES = [
         try {
             const blindStage = buildStageObjectFromBuilder(true);
             const res = await window.HakoStageSolver.findMinimumSolutionAsync(blindStage, {
-                allowExceedMaxBlocks: true,
+                allowExceedMaxBlocks: false,
                 isCancelled: () => builderSolverCancelRequested || myJob !== builderSolverJobId,
                 onProgress: (p) => {
                     if (myJob === builderSolverJobId) {
@@ -4268,6 +4449,7 @@ const STAGES = [
             cell.forbidden = false;
             cell.dashDir = null;
             cell.stepDir = null;
+            cell.stepSteps = 1;
             cell.switchData = null;
             cell.lasers = [];
             cell.purpleBorder = false;
@@ -4290,12 +4472,14 @@ const STAGES = [
         } else if (tool === 'dash' || tool.startsWith('dash-')) {
             cell.dashDir = cell.dashDir ? (nextArrowDir[cell.dashDir] || 'up') : 'up';
             cell.stepDir = null;
+            cell.stepSteps = 1;
             cell.switchData = null;
             if (builderState.selectedSwitchCell && builderState.selectedSwitchCell.row === row && builderState.selectedSwitchCell.col === col) {
                 builderState.selectedSwitchCell = null;
             }
         } else if (tool === 'step' || tool.startsWith('step-')) {
             cell.stepDir = cell.stepDir ? (nextArrowDir[cell.stepDir] || 'up') : 'up';
+            cell.stepSteps = cell.stepSteps || 1;
             cell.dashDir = null;
             cell.switchData = null;
             if (builderState.selectedSwitchCell && builderState.selectedSwitchCell.row === row && builderState.selectedSwitchCell.col === col) {
@@ -4313,36 +4497,47 @@ const STAGES = [
                 builderState.activeSwitchSlot = 0;
                 updateSwitchOptionUI();
             } else if (cell.switchData && isSameCellSelected) {
-                // 選択中のスイッチセルを再度クリックしたら全体を時計回りに回転して同期
+                // 選択中のスイッチセルを再度クリックしたら全体を時計回りに回転（moveTypeとstepsは維持）
                 const rotated = cell.switchData.dirs.map(d => nextArrowDir[d] || 'right');
                 cell.switchData = {
                     dirs: rotated,
-                    moveType: builderState.switchMoveType
+                    moveType: cell.switchData.moveType || builderState.switchMoveType,
+                    ...(cell.switchData.steps !== undefined ? { steps: cell.switchData.steps } : {})
                 };
                 builderState.switchDirs = rotated;
                 updateSwitchOptionUI();
             } else {
-                // 新規配置: パネルの設定で配置し、選択中にする
+                // 新規配置: パネルの設定で配置し、直後のパネル変更で誤って書き換わらないよう選択状態にはしない
                 cell.switchData = {
                     dirs: [...builderState.switchDirs],
                     moveType: builderState.switchMoveType
                 };
-                builderState.selectedSwitchCell = { row, col };
+                builderState.selectedSwitchCell = null;
                 updateSwitchOptionUI();
             }
             cell.dashDir = null;
             cell.stepDir = null;
+            cell.stepSteps = 1;
         } else if (tool === 'laser') {
             const laserCycle = ['top', 'right', 'bottom', 'left'];
-            const curSide = cell.lasers[0] || null;
-            if (!curSide) {
-                cell.lasers = ['top'];
-            } else {
-                const idx = laserCycle.indexOf(curSide);
-                if (idx >= 0 && idx < laserCycle.length - 1) {
-                    cell.lasers = [laserCycle[idx + 1]];
+            const modeSide = builderState.laserSide || 'cycle';
+            if (modeSide !== 'cycle' && laserCycle.includes(modeSide)) {
+                if (cell.lasers.includes(modeSide)) {
+                    cell.lasers = cell.lasers.filter(s => s !== modeSide);
                 } else {
-                    cell.lasers = [];
+                    cell.lasers = [...cell.lasers, modeSide];
+                }
+            } else {
+                const curSide = cell.lasers[0] || null;
+                if (!curSide) {
+                    cell.lasers = ['top'];
+                } else {
+                    const idx = laserCycle.indexOf(curSide);
+                    if (idx >= 0 && idx < laserCycle.length - 1) {
+                        cell.lasers = [laserCycle[idx + 1]];
+                    } else {
+                        cell.lasers = [];
+                    }
                 }
             }
         }
@@ -4477,7 +4672,7 @@ const STAGES = [
                         parts.push(`type: 'dash'`, `dir: '${cell.dashDir}'`);
                         usedLegendTypes.add('dash:' + cell.dashDir);
                     } else if (cell.stepDir) {
-                        parts.push(`type: 'step'`, `dir: '${cell.stepDir}'`, `steps: 1`);
+                        parts.push(`type: 'step'`, `dir: '${cell.stepDir}'`, `steps: ${Number.isFinite(Number(cell.stepSteps)) ? Math.max(1, Number(cell.stepSteps)) : 1}`);
                         usedLegendTypes.add('step:' + cell.stepDir);
                     } else if (cell.switchData) {
                         const dirsStr = cell.switchData.dirs.map(d => `'${d}'`).join(', ');
@@ -4486,6 +4681,9 @@ const STAGES = [
                             `dirs: [${dirsStr}]`,
                             `moveType: '${cell.switchData.moveType}'`
                         );
+                        if (cell.switchData.steps !== undefined) {
+                            parts.push(`steps: ${Math.max(1, Number(cell.switchData.steps))}`);
+                        }
                         usedLegendTypes.add('switch');
                     }
                     if (cell.purpleBorder) {
@@ -4519,18 +4717,25 @@ const STAGES = [
             legendsList.push(`{ icon: '→', type: 'step', text: '緑矢印：矢印方向に1マス移動' }`);
         }
         if (usedLegendTypes.has('switch')) {
-            legendsList.push(`{ icon: '↻', type: 'switch', text: '黄枠：ブロックが通るたびに向き切替' }`);
+            legendsList.push(`{ icon: '↻', type: 'switch', text: '黄枠：通過で順に向き変更・最終方向で固定' }`);
         }
         if (usedLegendTypes.has('laser')) {
-            legendsList.push(`{ icon: '⚡', type: 'laser', text: 'レーザー：スタートで発射（ブロックで遮断可能）' }`);
+            legendsList.push(`{ icon: '―', type: 'laser', text: 'レーザー：スタートで発射（ブロックで遮断可能）' }`);
         }
         if (usedLegendTypes.has('purple')) {
             legendsList.push(`{ icon: '', type: 'purple', text: '紫枠：必ずブロックを設置' }`);
         }
 
-        const safeTitle = String(builderState.title).replace(/\x27/g, "\\\x27");
-        const safeSub = String(builderState.subtitle).replace(/\x27/g, "\\\x27");
-        const targetBlocks = Number(builderState.targetBlocks) || (solutionList.length > 0 ? solutionList.length : builderState.maxBlocks);
+        const escapeSingleQuoted = (v) => String(v)
+            .replace(/\\/g, '\\\\')
+            .replace(/\x27/g, "\\\x27")
+            .replace(/\r/g, '\\r')
+            .replace(/\n/g, '\\n');
+        const safeTitle = escapeSingleQuoted(builderState.title);
+        const safeSub = escapeSingleQuoted(builderState.subtitle);
+        const targetBlocks = Number.isFinite(Number(builderState.targetBlocks))
+            ? Math.max(0, Number(builderState.targetBlocks))
+            : (solutionList.length > 0 ? solutionList.length : builderState.maxBlocks);
 
         const fmtArray = (items) => items.length === 0
             ? '[]'
@@ -4590,11 +4795,12 @@ const STAGES = [
         }
 
         files['stages.js'].content = code;
+        recordFileHistory('stages.js', code, 0, 0, true);
         renderCurrentFile();
         populateStageJumpSelectors();
 
-        const lines = code.split('\n');
-        const idLine = lines.findIndex(l => new RegExp(`\\bid\\s*:\\s*${builderState.id}\\b`).test(l));
+        const maskedLines = maskCommentsAndStringsKeepLines(code).split('\n');
+        const idLine = maskedLines.findIndex(l => new RegExp(`\\bid\\s*:\\s*${builderState.id}\\b`).test(l));
         if (idLine !== -1) {
             jumpToLine(idLine + 1, 1);
         }
@@ -4608,7 +4814,7 @@ const STAGES = [
         setLastSavedStage(builderState.id, savedIndex);
 
         saveAndRun(false, savedIndex);
-        showToast(`🎨 ステージ ${builderState.id} の盤面を stages.js に反映しました！`);
+        showToast(`ステージ ${builderState.id} の盤面を stages.js に反映しました！`);
     }
 
     function findStageObjectRangeInCode(code, targetStageIdx) {

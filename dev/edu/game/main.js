@@ -110,12 +110,14 @@ let prevTime = null;
 // MARK: - Helper Functions
 function isForbidden(col, row) {
     const st = getStage();
-    return st.forbidden.some(f => f.col === col && f.row === row);
+    if (!st || !Array.isArray(st.forbidden)) return false;
+    return st.forbidden.some(f => f && f.col === col && f.row === row);
 }
 
 function getGimmick(col, row) {
     const st = getStage();
-    return st.gimmicks.find(g => g.col === col && g.row === row);
+    if (!st || !Array.isArray(st.gimmicks)) return undefined;
+    return st.gimmicks.find(g => g && g.col === col && g.row === row);
 }
 
 // MARK: - Switch Block & Laser Helpers
@@ -196,8 +198,10 @@ function resetSwitchStates() {
     if (!st || !Array.isArray(st.gimmicks)) return;
     st.gimmicks.forEach(g => {
         if (g && g.type === 'switch') {
+            const key = `${g.col},${g.row}`;
+            if (switchStates.has(key)) return;
             const seq = getSwitchDirSequence(g);
-            switchStates.set(`${g.col},${g.row}`, {
+            switchStates.set(key, {
                 seq,
                 index: 0,
                 currentDir: seq[0]
@@ -393,8 +397,31 @@ function updateResetCancelButtonUI() {
         }
     }
     resetBtn.title = isPlace
-        ? '配置を全クリア (Mキー / Shiftキー)'
-        : '実行をキャンセルして配置に戻る (Mキー / Shiftキー)';
+        ? '配置を全クリア (Mキー)'
+        : '実行をキャンセルして配置に戻る (Mキー)';
+}
+
+let statusResetTimer = null;
+
+function clearStatusResetTimer() {
+    if (statusResetTimer) {
+        clearTimeout(statusResetTimer);
+        statusResetTimer = null;
+    }
+}
+
+function scheduleStatusBadgeReset(delayMs) {
+    clearStatusResetTimer();
+    statusResetTimer = setTimeout(() => {
+        statusResetTimer = null;
+        if (phase === 'place') {
+            if (showSolution && typeof refreshSolutionStatusIfActive === 'function') {
+                refreshSolutionStatusIfActive();
+            } else {
+                updateBlockBadge();
+            }
+        }
+    }, delayMs);
 }
 
 // MARK: - Normal Block Placement (Does not move until Start)
@@ -403,39 +430,33 @@ function placeBlock(col, row) {
         clearTimeout(explosionMessageTimer);
         explosionMessageTimer = null;
     }
+    clearStatusResetTimer();
     if (grid[row][col]) {
         grid[row][col] = false;
         actionHistory.push({ row, col, remove: true });
         updateBlockBadge();
         render();
-        return;
+        return true;
     }
 
     if (isForbidden(col, row)) {
         statusBar.innerHTML = '<span class="status-fail">赤の斜線のマスには配置できません！</span>';
-        setTimeout(() => {
-            if (phase === 'place') {
-                updateBlockBadge();
-            }
-        }, 1200);
-        return;
+        scheduleStatusBadgeReset(1200);
+        return false;
     }
 
     const max = getStage().maxBlocks;
     if (countPlacedBlocks() >= max) {
         statusBar.innerHTML = `<span class="status-fail">ブロックは最大${max}個までです！</span>`;
-        setTimeout(() => {
-            if (phase === 'place') {
-                updateBlockBadge();
-            }
-        }, 1200);
-        return;
+        scheduleStatusBadgeReset(1200);
+        return false;
     }
 
     grid[row][col] = true;
     actionHistory.push({ row, col, remove: false });
     updateBlockBadge();
     render();
+    return true;
 }
 
 // MARK: - Gimmick Block Movements at Start (離散時間並行シミュレーション・恒久ギミック評価・玉突き停止・超新星爆発対応)
@@ -444,14 +465,16 @@ function simulateGimmickBlockMoves() {
     // シミュレーション作業用の一時グリッド
     const simGrid = grid.map(r => [...r]);
 
-    // スイッチブロックのシミュレーション用状態管理
+    // スイッチブロックのシミュレーション用状態管理（getGimmick と同様に先頭定義を優先）
     const simSwitches = new Map();
     const switchEvents = [];
     if (Array.isArray(st.gimmicks)) {
         st.gimmicks.forEach(g => {
             if (g && g.type === 'switch') {
+                const key = `${g.col},${g.row}`;
+                if (simSwitches.has(key)) return;
                 const seq = getSwitchDirSequence(g);
-                simSwitches.set(`${g.col},${g.row}`, {
+                simSwitches.set(key, {
                     seq,
                     index: 0,
                     moveType: getEffectiveGimmickMoveType(g),
@@ -466,7 +489,7 @@ function simulateGimmickBlockMoves() {
         simSwitches.forEach((sw, key) => parts.push(`${key}:${sw.index}`));
         return parts.join('|');
     }
-    function consumeSwitchAt(col, row, tick) {
+    function consumeSwitchAt(col, row, tick, blockId = null, isDeparture = false) {
         const key = `${col},${row}`;
         const sw = simSwitches.get(key);
         if (!sw) return null;
@@ -475,7 +498,16 @@ function simulateGimmickBlockMoves() {
             sw.index++;
         }
         const nextDir = sw.seq[sw.index];
-        switchEvents.push({ tick, col, row, index: sw.index, dir: nextDir });
+        switchEvents.push({
+            tick,
+            col,
+            row,
+            index: sw.index,
+            dir: nextDir,
+            blockId,
+            isDeparture: Boolean(isDeparture),
+            subOrder: switchEvents.length
+        });
         return { dir: activeDir, mode: sw.moveType, steps: sw.steps };
     }
 
@@ -520,7 +552,7 @@ function simulateGimmickBlockMoves() {
         }
     }
 
-    const maxTicks = 80;
+    const maxTicks = 300;
     let tickCount = 0;
     let lastStopTick = 0;
     let supernova = null;
@@ -528,6 +560,16 @@ function simulateGimmickBlockMoves() {
     let blackHoleLoop = null;
     let blackHoleLoops = [];
     let bhPreMoveEndTick = null;
+
+    const makeSystemStateKey = (movingList, swKey) => {
+        return movingList
+            .map(b => `${b.id}:${b.col},${b.row},${b.dir},${b.mode},${b.remainingSteps}`)
+            .join(';') + '#' + swKey;
+    };
+    const systemHistory = [{
+        tick: 0,
+        key: makeSystemStateKey(blocks.filter(b => b.isMoving), getSimSwitchKey())
+    }];
 
     while (tickCount < maxTicks) {
         tickCount++;
@@ -625,34 +667,52 @@ function simulateGimmickBlockMoves() {
             });
 
             let collided = false;
+            const candidateSpots = [];
             for (const [destKey, group] of targetGroups.entries()) {
                 if (group.length > 1) {
                     const [nc, nr] = destKey.split(',').map(Number);
-                    if (!supernovas.some(s => s.col === nc && s.row === nr)) {
-                        supernovas.push({
-                            col: nc,
-                            row: nr,
-                            tick: tickCount,
-                            colliders: group.map(b => ({
-                                id: b.id,
-                                originCol: b.originCol,
-                                originRow: b.originRow,
-                                fromCol: b.col,
-                                fromRow: b.row,
-                                path: [...b.path]
-                            }))
-                        });
-                    }
+                    const colliders = group.map(b => ({
+                        id: b.id,
+                        originCol: b.originCol,
+                        originRow: b.originRow,
+                        fromCol: b.col,
+                        fromRow: b.row,
+                        path: [...b.path]
+                    }));
                     group.forEach(b => {
                         b.isMoving = false;
                         intentions.delete(b.id);
                     });
                     collided = true;
-                    sameCellCollisionOccurred = true;
+                    candidateSpots.push({ nc, nr, colliders });
                 }
             }
             if (collided) {
                 resolveStoppedQueue();
+                // 玉突き停止によって元居たブロックがそのマスから退去できなくなった場合は静止障害物衝突とし、超新星爆発にしない
+                candidateSpots.forEach(sp => {
+                    const stuckOccupant = blocks.find(b => !b.isMoving && b.col === sp.nc && b.row === sp.nr);
+                    if (stuckOccupant) return;
+                    if (!supernovas.some(s => s.col === sp.nc && s.row === sp.nr)) {
+                        sp.colliders.forEach(colInfo => {
+                            const cb = blocks.find(blk => blk.id === colInfo.id);
+                            if (cb && cb.startedOnSwitch) {
+                                consumeSwitchAt(cb.col, cb.row, tickCount, cb.id, true);
+                                cb.startedOnSwitch = false;
+                            }
+                        });
+                        supernovas.push({
+                            col: sp.nc,
+                            row: sp.nr,
+                            tick: tickCount,
+                            colliders: sp.colliders
+                        });
+                        sameCellCollisionOccurred = true;
+                    }
+                });
+                if (sameCellCollisionOccurred) {
+                    resolveStoppedQueue();
+                }
             }
         };
 
@@ -669,7 +729,7 @@ function simulateGimmickBlockMoves() {
         // スイッチ上の初期ブロックが出発する場合は、到着処理より先にスイッチを切り替える
         blocks.forEach(b => {
             if (b.isMoving && intentions.has(b.id) && b.startedOnSwitch) {
-                consumeSwitchAt(b.col, b.row, tickCount);
+                consumeSwitchAt(b.col, b.row, tickCount, b.id, true);
                 b.startedOnSwitch = false;
             }
         });
@@ -685,7 +745,7 @@ function simulateGimmickBlockMoves() {
                 // 移動先マスのギミック判定（床の矢印ギミックは常に有効）
                 const g = getGimmick(b.col, b.row);
                 if (g && g.type === 'switch') {
-                    const swRes = consumeSwitchAt(b.col, b.row, tickCount);
+                    const swRes = consumeSwitchAt(b.col, b.row, tickCount, b.id);
                     if (swRes) {
                         b.dir = swRes.dir;
                         b.mode = swRes.mode;
@@ -714,32 +774,10 @@ function simulateGimmickBlockMoves() {
             lastStopTick = tickCount;
         }
 
-        // ループ（周回）の検出（全移動中ブロックが障害物確定後に周期軌道へ入った場合のみブラックホールとする）
+        // ループ（周回）の検出（全移動中ブロックとスイッチのシステム全体状態が周期一致した場合にブラックホール確定）
         const stillMoving = blocks.filter(b => b.isMoving);
-        const loopMatches = new Map();
         const curSwitchKey = getSimSwitchKey();
-
-        for (const b of stillMoving) {
-            let matchedPrev = null;
-            for (let i = b.history.length - 1; i >= 0; i--) {
-                const h = b.history[i];
-                if (h.tick < lastStopTick) break;
-                if (
-                    h.col === b.col &&
-                    h.row === b.row &&
-                    h.dir === b.dir &&
-                    h.mode === b.mode &&
-                    h.remainingSteps === b.remainingSteps &&
-                    h.switchKey === curSwitchKey &&
-                    (b.path.length - 1 - h.pathIndex) >= 2
-                ) {
-                    matchedPrev = h;
-                    break;
-                }
-            }
-            if (matchedPrev) {
-                loopMatches.set(b.id, matchedPrev);
-            }
+        stillMoving.forEach(b => {
             b.history.push({
                 col: b.col,
                 row: b.row,
@@ -750,147 +788,248 @@ function simulateGimmickBlockMoves() {
                 tick: tickCount,
                 pathIndex: b.path.length - 1
             });
-        }
+        });
 
-        if (stillMoving.length > 0 && loopMatches.size === stillMoving.length) {
-            // 各ループブロックが周期軌道に最初に入ったティック (entryTick) を逆算
-            let maxLoopEntryTick = 0;
-            stillMoving.forEach(lb => {
-                const prev = loopMatches.get(lb.id);
-                const period = (lb.path.length - 1) - prev.pathIndex;
-                let entryIdx = prev.pathIndex;
-                while (entryIdx > 0) {
-                    const hBefore = lb.history[entryIdx - 1];
-                    const hLater = lb.history[entryIdx - 1 + period];
-                    if (
-                        hBefore && hLater &&
-                        hBefore.col === hLater.col &&
-                        hBefore.row === hLater.row &&
-                        hBefore.dir === hLater.dir &&
-                        hBefore.mode === hLater.mode &&
-                        hBefore.remainingSteps === hLater.remainingSteps &&
-                        hBefore.switchKey === hLater.switchKey
-                    ) {
-                        entryIdx--;
+        const sysStateKey = makeSystemStateKey(stillMoving, curSwitchKey);
+        systemHistory.push({ tick: tickCount, key: sysStateKey });
+
+        if (stillMoving.length > 0) {
+            let prevSystemTick = -1;
+            for (let i = systemHistory.length - 2; i >= 0; i--) {
+                const sh = systemHistory[i];
+                if (sh.tick < lastStopTick) break;
+                if (sh.key === sysStateKey && (tickCount - sh.tick) >= 2) {
+                    prevSystemTick = sh.tick;
+                    break;
+                }
+            }
+
+            if (prevSystemTick !== -1) {
+                const systemPeriod = tickCount - prevSystemTick;
+                let entryTick = prevSystemTick;
+                while (entryTick > 0) {
+                    const allMatchedBefore = stillMoving.every(lb => {
+                        const hBefore = lb.history[entryTick - 1];
+                        const hLater = lb.history[entryTick - 1 + systemPeriod];
+                        return Boolean(
+                            hBefore && hLater &&
+                            hBefore.col === hLater.col &&
+                            hBefore.row === hLater.row &&
+                            hBefore.dir === hLater.dir &&
+                            hBefore.mode === hLater.mode &&
+                            hBefore.remainingSteps === hLater.remainingSteps &&
+                            hBefore.switchKey === hLater.switchKey
+                        );
+                    });
+                    if (allMatchedBefore) {
+                        entryTick--;
                     } else {
                         break;
                     }
                 }
-                if (entryIdx > maxLoopEntryTick) {
-                    maxLoopEntryTick = entryIdx;
-                }
-            });
 
-            // ループ以外のブロックが実際に移動した最終ティックを算出
-            let maxNonLoopMoveTick = 0;
-            blocks.forEach(nb => {
-                if (nb.isMoving) return;
-                for (let t = nb.path.length - 1; t >= 1; t--) {
-                    if (nb.path[t].col !== nb.path[t - 1].col || nb.path[t].row !== nb.path[t - 1].row) {
-                        if (t > maxNonLoopMoveTick) {
-                            maxNonLoopMoveTick = t;
-                        }
-                        break;
-                    }
-                }
-            });
-
-            const preMoveEndTick = Math.max(maxLoopEntryTick, maxNonLoopMoveTick);
-
-            // 各移動ブロックの周期長を保存
-            const blockPeriods = new Map();
-            stillMoving.forEach(lb => {
-                const prev = loopMatches.get(lb.id);
-                blockPeriods.set(lb.id, (lb.path.length - 1) - prev.pathIndex);
-            });
-
-            // 各移動ブロックの周期パスを取得
-            const blockLoopPaths = new Map();
-            stillMoving.forEach(b => {
-                const period = blockPeriods.get(b.id);
-                const lp = b.path.slice(preMoveEndTick, preMoveEndTick + period);
-                blockLoopPaths.set(b.id, lp);
-            });
-
-            // ループのクラスタリング（共通セルを共有するブロック同士を同一グループとする）
-            const visited = new Set();
-            const loopGroups = [];
-
-            stillMoving.forEach(b => {
-                if (visited.has(b.id)) return;
-                const groupBlocks = [b];
-                visited.add(b.id);
-                const bPath = blockLoopPaths.get(b.id);
-                const cellSet = new Set(bPath.map(p => `${p.col},${p.row}`));
-
-                let added = true;
-                while (added) {
-                    added = false;
-                    stillMoving.forEach(ob => {
-                        if (visited.has(ob.id)) return;
-                        const obPath = blockLoopPaths.get(ob.id);
-                        const sharesCell = obPath.some(p => cellSet.has(`${p.col},${p.row}`));
-                        if (sharesCell) {
-                            visited.add(ob.id);
-                            groupBlocks.push(ob);
-                            obPath.forEach(p => cellSet.add(`${p.col},${p.row}`));
-                            added = true;
-                        }
-                    });
-                }
-                loopGroups.push(groupBlocks);
-            });
-
-            const detectedLoops = loopGroups.map((grp, grpIdx) => {
-                const primaryB = grp[0];
-                const primaryPeriod = blockPeriods.get(primaryB.id);
-                const loopPath = primaryB.path.slice(preMoveEndTick, preMoveEndTick + primaryPeriod);
-                const cols = loopPath.map(p => p.col);
-                const rows = loopPath.map(p => p.row);
-                const minC = Math.min(...cols), maxC = Math.max(...cols);
-                const minR = Math.min(...rows), maxR = Math.max(...rows);
-                const centerCol = (minC + maxC) / 2;
-                const centerRow = (minR + maxR) / 2;
-
-                const loopBlockOffsets = grp.map(lb => {
-                    const lbState = lb.history[preMoveEndTick];
-                    let offsetIdx = 0;
-                    for (let k = 0; k < primaryPeriod; k++) {
-                        const pk = primaryB.history[preMoveEndTick + k];
-                        if (pk && pk.col === lbState.col && pk.row === lbState.row && pk.dir === lbState.dir) {
-                            offsetIdx = k;
+                // ループ以外のブロックが実際に移動した最終ティックを算出
+                let maxNonLoopMoveTick = 0;
+                blocks.forEach(nb => {
+                    if (nb.isMoving) return;
+                    for (let t = nb.path.length - 1; t >= 1; t--) {
+                        if (nb.path[t].col !== nb.path[t - 1].col || nb.path[t].row !== nb.path[t - 1].row) {
+                            if (t > maxNonLoopMoveTick) {
+                                maxNonLoopMoveTick = t;
+                            }
                             break;
                         }
                     }
-                    return {
-                        id: lb.id,
-                        col: lbState.col,
-                        row: lbState.row,
-                        loopOffset: offsetIdx
-                    };
                 });
 
+                const preMoveEndTick = Math.max(entryTick, maxNonLoopMoveTick);
+                const startOffset = ((preMoveEndTick - prevSystemTick) % systemPeriod + systemPeriod) % systemPeriod;
+
+                // 各移動ブロックの最小基本周期と完全な1周期パス（末尾切れなし）を算出
+                const blockPeriods = new Map();
+                const blockLoopPaths = new Map();
+                stillMoving.forEach(b => {
+                    let bPeriod = systemPeriod;
+                    for (let p = 2; p <= systemPeriod; p++) {
+                        if (systemPeriod % p !== 0) continue;
+                        let allMatch = true;
+                        for (let k = 0; k < systemPeriod; k++) {
+                            const h1 = b.history[prevSystemTick + k];
+                            const h2 = b.history[prevSystemTick + ((k + p) % systemPeriod)];
+                            if (
+                                !h1 || !h2 ||
+                                h1.col !== h2.col ||
+                                h1.row !== h2.row ||
+                                h1.dir !== h2.dir ||
+                                h1.mode !== h2.mode ||
+                                h1.remainingSteps !== h2.remainingSteps
+                            ) {
+                                allMatch = false;
+                                break;
+                            }
+                        }
+                        if (allMatch) {
+                            bPeriod = p;
+                            break;
+                        }
+                    }
+                    blockPeriods.set(b.id, bPeriod);
+                    const lp = [];
+                    for (let k = 0; k < bPeriod; k++) {
+                        const pIdx = prevSystemTick + ((startOffset + k) % systemPeriod);
+                        const pt = b.path[pIdx];
+                        lp.push({ col: pt.col, row: pt.row });
+                    }
+                    blockLoopPaths.set(b.id, lp);
+                });
+
+                // ループのクラスタリング（共通セルを共有するブロック同士を同一グループとする）
+                const visited = new Set();
+                const loopGroups = [];
+
+                stillMoving.forEach(b => {
+                    if (visited.has(b.id)) return;
+                    const groupBlocks = [b];
+                    visited.add(b.id);
+                    const bPath = blockLoopPaths.get(b.id);
+                    const cellSet = new Set(bPath.map(p => `${p.col},${p.row}`));
+
+                    let added = true;
+                    while (added) {
+                        added = false;
+                        stillMoving.forEach(ob => {
+                            if (visited.has(ob.id)) return;
+                            const obPath = blockLoopPaths.get(ob.id);
+                            const sharesCell = obPath.some(p => cellSet.has(`${p.col},${p.row}`));
+                            if (sharesCell) {
+                                visited.add(ob.id);
+                                groupBlocks.push(ob);
+                                obPath.forEach(p => cellSet.add(`${p.col},${p.row}`));
+                                added = true;
+                            }
+                        });
+                    }
+                    loopGroups.push(groupBlocks);
+                });
+
+                const detectedLoops = loopGroups.map((grp, grpIdx) => {
+                    const primaryB = grp[0];
+                    const loopPath = blockLoopPaths.get(primaryB.id);
+                    const primaryPeriod = loopPath.length;
+                    let minC = COLS, maxC = 0, minR = ROWS, maxR = 0;
+                    grp.forEach(lb => {
+                        const lp = blockLoopPaths.get(lb.id);
+                        lp.forEach(p => {
+                            if (p.col < minC) minC = p.col;
+                            if (p.col > maxC) maxC = p.col;
+                            if (p.row < minR) minR = p.row;
+                            if (p.row > maxR) maxR = p.row;
+                        });
+                    });
+                    const centerCol = (minC + maxC) / 2;
+                    const centerRow = (minR + maxR) / 2;
+
+                    const loopBlockOffsets = grp.map(lb => {
+                        const lbState = lb.history[preMoveEndTick] || lb.history[lb.history.length - 1];
+                        const lbPath = blockLoopPaths.get(lb.id);
+                        let matchedOffset = -1;
+                        if (lbPath.length === primaryPeriod) {
+                            for (let k = 0; k < primaryPeriod; k++) {
+                                const pkIdx = prevSystemTick + ((startOffset + k) % systemPeriod);
+                                const pk = primaryB.history[pkIdx];
+                                if (!pk || pk.dir !== lbState.dir) continue;
+                                let pathMatches = true;
+                                for (let m = 0; m < primaryPeriod; m++) {
+                                    const pA = lbPath[m];
+                                    const pB = loopPath[(k + m) % primaryPeriod];
+                                    if (pA.col !== pB.col || pA.row !== pB.row) {
+                                        pathMatches = false;
+                                        break;
+                                    }
+                                }
+                                if (pathMatches) {
+                                    matchedOffset = k;
+                                    break;
+                                }
+                            }
+                        }
+                        return {
+                            id: lb.id,
+                            originCol: lb.originCol,
+                            originRow: lb.originRow,
+                            col: lbState.col,
+                            row: lbState.row,
+                            loopOffset: matchedOffset >= 0 ? matchedOffset : 0,
+                            customLoopPath: matchedOffset >= 0 ? null : lbPath
+                        };
+                    });
+
+                    return {
+                        id: grpIdx + 1,
+                        blockId: primaryB.id,
+                        originCol: primaryB.originCol,
+                        originRow: primaryB.originRow,
+                        loopPath,
+                        loopBlockOffsets,
+                        centerCol,
+                        centerRow,
+                        centerX: GX + (centerCol + 0.5) * CELL,
+                        centerY: GY + (centerRow + 0.5) * CELL
+                    };
+                }).filter(lp => lp.loopPath.length >= 2);
+
+                if (detectedLoops.length > 0) {
+                    blackHoleLoops = detectedLoops;
+                    blackHoleLoop = detectedLoops[0];
+                    bhPreMoveEndTick = preMoveEndTick;
+                    tickCount = preMoveEndTick;
+                    break;
+                }
+            }
+        }
+    }
+
+    // maxTicks 到達後も未収束で移動中のブロックが残っている場合もブラックホール扱いとして stage-solver.js と統一する
+    if (blackHoleLoops.length === 0) {
+        const remainingMoving = blocks.filter(b => b.isMoving);
+        if (remainingMoving.length > 0) {
+            const fallbackTick = Math.max(0, tickCount - 1);
+            const fallbackLoops = remainingMoving.map((b, idx) => {
+                const tailStart = Math.max(0, b.path.length - 8);
+                const loopPath = b.path.slice(tailStart);
+                if (loopPath.length < 2) {
+                    loopPath.push({ col: b.col, row: b.row });
+                }
+                const cols = loopPath.map(p => p.col);
+                const rows = loopPath.map(p => p.row);
+                const centerCol = (Math.min(...cols) + Math.max(...cols)) / 2;
+                const centerRow = (Math.min(...rows) + Math.max(...rows)) / 2;
+                const stateAtTick = b.path[fallbackTick] || { col: b.col, row: b.row };
                 return {
-                    id: grpIdx + 1,
-                    blockId: primaryB.id,
-                    originCol: primaryB.originCol,
-                    originRow: primaryB.originRow,
+                    id: idx + 1,
+                    blockId: b.id,
+                    originCol: b.originCol,
+                    originRow: b.originRow,
                     loopPath,
-                    loopBlockOffsets,
+                    loopBlockOffsets: [{
+                        id: b.id,
+                        originCol: b.originCol,
+                        originRow: b.originRow,
+                        col: stateAtTick.col,
+                        row: stateAtTick.row,
+                        loopOffset: Math.max(0, fallbackTick - tailStart),
+                        customLoopPath: null
+                    }],
                     centerCol,
                     centerRow,
                     centerX: GX + (centerCol + 0.5) * CELL,
                     centerY: GY + (centerRow + 0.5) * CELL
                 };
-            }).filter(lp => lp.loopPath.length >= 2);
-
-            if (detectedLoops.length > 0) {
-                blackHoleLoops = detectedLoops;
-                blackHoleLoop = detectedLoops[0];
-                bhPreMoveEndTick = preMoveEndTick;
-                tickCount = preMoveEndTick;
-                break;
-            }
+            });
+            blackHoleLoops = fallbackLoops;
+            blackHoleLoop = fallbackLoops[0];
+            bhPreMoveEndTick = fallbackTick;
+            tickCount = fallbackTick;
         }
     }
 
@@ -899,10 +1038,11 @@ function simulateGimmickBlockMoves() {
     const hasBlackHole = blackHoleLoops.length > 0;
     const actualMoves = [];
     const stepDuration = 100;
+    const snColliderIds = new Set();
 
     if (hasSupernova || hasBlackHole) {
         const activeEndTicks = new Map();
-        const snColliderIds = new Set();
+        const bhLoopBlockIds = new Set();
         let maxExplosionTick = 0;
 
         if (hasSupernova) {
@@ -926,6 +1066,7 @@ function simulateGimmickBlockMoves() {
             blackHoleLoops.forEach(lp => {
                 if (lp.loopBlockOffsets) {
                     lp.loopBlockOffsets.forEach(o => {
+                        bhLoopBlockIds.add(o.id);
                         const prev = activeEndTicks.get(o.id);
                         if (prev === undefined || bhTick > prev) {
                             activeEndTicks.set(o.id, bhTick);
@@ -935,8 +1076,7 @@ function simulateGimmickBlockMoves() {
             });
         }
 
-        // 道を空けるなど、特殊演出ブロックの移動に間接的に関与するブロックを連鎖的に収集
-        // 超新星爆発時の間接関与ブロックは最大爆発ティックまで進めて全爆発地点上から退避させる
+        // 道を空ける・スイッチを切り替えるなど、特殊演出ブロックの移動に因果関与するブロックを連鎖的に収集
         const originMap = new Map();
         const blockById = new Map();
         blocks.forEach(b => {
@@ -951,20 +1091,57 @@ function simulateGimmickBlockMoves() {
                 const b = blockById.get(bId);
                 if (!b) continue;
                 const maxT = Math.min(endTick, b.path.length - 1);
-                for (let t = 1; t <= maxT; t++) {
+                for (let t = 0; t <= maxT; t++) {
                     const pos = b.path[t];
-                    const blocker = originMap.get(`${pos.col},${pos.row}`);
-                    if (blocker && blocker.id !== b.id) {
-                        if (snColliderIds.has(blocker.id)) continue;
-                        let reqTick = endTick;
-                        if (hasSupernova) {
-                            reqTick = Math.max(reqTick, Math.min(maxExplosionTick, blocker.path.length - 1));
+                    if (t >= 1) {
+                        const blocker = originMap.get(`${pos.col},${pos.row}`);
+                        if (blocker && blocker.id !== b.id && !snColliderIds.has(blocker.id) && !bhLoopBlockIds.has(blocker.id)) {
+                            let reqTick = endTick;
+                            if (hasSupernova) {
+                                reqTick = Math.max(reqTick, Math.min(maxExplosionTick, blocker.path.length - 1));
+                            }
+                            const prevTick = activeEndTicks.get(blocker.id);
+                            if (prevTick === undefined || reqTick > prevTick) {
+                                activeEndTicks.set(blocker.id, reqTick);
+                                changed = true;
+                            }
                         }
-                        const prevTick = activeEndTicks.get(blocker.id);
-                        if (prevTick === undefined || reqTick > prevTick) {
-                            activeEndTicks.set(blocker.id, reqTick);
-                            changed = true;
-                        }
+                        // 初期マス以外でも、t-1時点で pos を占有していた他ブロックが道を空けた場合は追跡する
+                        blocks.forEach(other => {
+                            if (other.id === b.id || snColliderIds.has(other.id) || bhLoopBlockIds.has(other.id)) return;
+                            const prevPos = other.path[Math.min(t - 1, other.path.length - 1)];
+                            const curPos = other.path[Math.min(t, other.path.length - 1)];
+                            if (prevPos && prevPos.col === pos.col && prevPos.row === pos.row &&
+                                curPos && (curPos.col !== pos.col || curPos.row !== pos.row)) {
+                                let reqTick = Math.min(t, other.path.length - 1);
+                                if (hasSupernova) {
+                                    reqTick = Math.max(reqTick, Math.min(maxExplosionTick, other.path.length - 1));
+                                }
+                                const prevTick = activeEndTicks.get(other.id);
+                                if (prevTick === undefined || reqTick > prevTick) {
+                                    activeEndTicks.set(other.id, reqTick);
+                                    changed = true;
+                                }
+                            }
+                        });
+                    }
+
+                    // スイッチマスを通過・出発している場合、それ以前にそのスイッチを切り替えたブロックも因果関与として追跡する
+                    const g = getGimmick(pos.col, pos.row);
+                    if (g && g.type === 'switch') {
+                        switchEvents.forEach(ev => {
+                            if (ev.col === pos.col && ev.row === pos.row && ev.tick <= t && ev.blockId && ev.blockId !== b.id) {
+                                if (snColliderIds.has(ev.blockId) || bhLoopBlockIds.has(ev.blockId)) return;
+                                const trigBlock = blockById.get(ev.blockId);
+                                if (!trigBlock) return;
+                                const reqTick = Math.min(ev.tick, trigBlock.path.length - 1);
+                                const prevTick = activeEndTicks.get(ev.blockId);
+                                if (prevTick === undefined || reqTick > prevTick) {
+                                    activeEndTicks.set(ev.blockId, reqTick);
+                                    changed = true;
+                                }
+                            }
+                        });
                     }
                 }
             }
@@ -980,11 +1157,13 @@ function simulateGimmickBlockMoves() {
                 const hasMoved = b.path.some(p => p.col !== b.originCol || p.row !== b.originRow);
                 if (hasMoved) {
                     actualMoves.push({
+                        id: b.id,
                         fromCol: b.originCol,
                         fromRow: b.originRow,
                         toCol: b.col,
                         toRow: b.row,
                         path: b.path,
+                        endTick,
                         duration: Math.max(260, endTick * stepDuration)
                     });
                 }
@@ -1003,11 +1182,13 @@ function simulateGimmickBlockMoves() {
             const hasMoved = b.path.some(p => p.col !== b.originCol || p.row !== b.originRow);
             if (hasMoved) {
                 actualMoves.push({
+                    id: b.id,
                     fromCol: b.originCol,
                     fromRow: b.originRow,
                     toCol: b.col,
                     toRow: b.row,
                     path: b.path,
+                    endTick: maxSteps,
                     duration: totalDuration
                 });
             }
@@ -1031,10 +1212,21 @@ function simulateGimmickBlockMoves() {
         finalSwitchIndices.set(key, 0);
     });
 
-    const maxActualEndTick = (hasSupernova || hasBlackHole)
-        ? actualMoves.reduce((mx, m) => Math.max(mx, m.path ? m.path.length - 1 : 0), 0)
-        : Infinity;
-    const filteredSwitchEvents = switchEvents.filter(ev => ev.tick <= maxActualEndTick);
+    const filteredSwitchEvents = (hasSupernova || hasBlackHole)
+        ? switchEvents.filter(ev => {
+            if (!ev.blockId) return false;
+            const b = blocks.find(blk => blk.id === ev.blockId);
+            if (!b) return false;
+            const moveObj = actualMoves.find(m => m.id === ev.blockId);
+            if (moveObj) {
+                return ev.tick <= moveObj.endTick;
+            }
+            if (ev.isDeparture && ev.tick === 1 && snColliderIds.has(ev.blockId)) {
+                return true;
+            }
+            return ev.tick <= 0;
+        })
+        : switchEvents;
 
     if (hasSupernova || hasBlackHole) {
         filteredSwitchEvents.forEach(ev => {
@@ -1078,7 +1270,7 @@ function animateBlockMove(ts) {
     const elapsed = Math.max(0, currentTime - roundStartTime);
     const roundProgress = Math.min(1, elapsed / maxDuration);
 
-    renderBlockMoveState(currentMoves, roundProgress);
+    renderBlockMoveState(currentMoves, roundProgress, elapsed);
 
     if (roundProgress >= 1) {
         // このラウンドの移動を実際の grid に反映（退避先と出発地が重なる玉突き事故防止のため2段階で反映）
@@ -1107,13 +1299,19 @@ function applySwitchStatesUpToTick(targetTick) {
     st.gimmicks.forEach(g => {
         if (g && g.type === 'switch') {
             const key = `${g.col},${g.row}`;
+            if (switchStates.has(key)) return;
             const seq = getSwitchDirSequence(g);
             switchStates.set(key, { seq, index: 0, currentDir: seq[0] });
         }
     });
+    switchStates.forEach(cur => {
+        cur.index = 0;
+        cur.currentDir = cur.seq[0];
+    });
     if (!Array.isArray(pendingSwitchEvents)) return;
     pendingSwitchEvents.forEach(ev => {
-        if (ev.tick <= targetTick) {
+        const effectiveTick = ev.isDeparture ? (ev.tick - 0.5) : ev.tick;
+        if (effectiveTick <= targetTick) {
             const key = `${ev.col},${ev.row}`;
             const cur = switchStates.get(key);
             if (cur) {
@@ -1127,6 +1325,18 @@ function applySwitchStatesUpToTick(targetTick) {
 
 function applyFinalSwitchStates() {
     if (!pendingFinalSwitchDirs) return;
+    const st = getStage();
+    if (st && Array.isArray(st.gimmicks)) {
+        st.gimmicks.forEach(g => {
+            if (g && g.type === 'switch') {
+                const key = `${g.col},${g.row}`;
+                if (!switchStates.has(key)) {
+                    const seq = getSwitchDirSequence(g);
+                    switchStates.set(key, { seq, index: 0, currentDir: seq[0] });
+                }
+            }
+        });
+    }
     pendingFinalSwitchDirs.forEach((dir, key) => {
         const cur = switchStates.get(key);
         if (cur) {
@@ -1138,7 +1348,7 @@ function applyFinalSwitchStates() {
     });
 }
 
-function renderBlockMoveState(activeMoves, progress) {
+function renderBlockMoveState(activeMoves, progress, elapsedOverride) {
     ctx.clearRect(0, 0, TOTAL_W, TOTAL_H);
     drawBackground();
     drawGround();
@@ -1146,20 +1356,51 @@ function renderBlockMoveState(activeMoves, progress) {
     drawCeiling();
 
     const maxSegs = activeMoves.reduce((mx, m) => Math.max(mx, m.path && m.path.length > 1 ? m.path.length - 1 : 1), 1);
-    applySwitchStatesUpToTick(progress * maxSegs);
+    const maxDuration = activeMoves.reduce((mx, m) => Math.max(mx, m.duration || 260), 260);
+    const elapsed = (typeof elapsedOverride === 'number') ? elapsedOverride : (progress * maxDuration);
+    const stepMs = maxDuration / maxSegs;
+    const curTick = Math.min(maxSegs, elapsed / Math.max(1, stepMs));
+    applySwitchStatesUpToTick(curTick);
 
-    const st = getStage();
-    st.forbidden.forEach(f => drawForbiddenTile(f.col, f.row));
-    st.gimmicks.forEach(g => drawGimmickTile(g));
-    drawSolutionOverlay();
-
-    // 静止しているブロック用の仮グリッドと移動中ブロック矩形を構築
+    // 静止しているブロック用の仮グリッドと現在フレーム上の占有グリッドを構築
     const staticGrid = grid.map(r => [...r]);
     activeMoves.forEach(m => {
         if (m.fromRow >= 0 && m.fromRow < ROWS && m.fromCol >= 0 && m.fromCol < COLS) {
             staticGrid[m.fromRow][m.fromCol] = false;
         }
     });
+    const liveOccupancyGrid = staticGrid.map(r => [...r]);
+
+    const movingPositions = activeMoves.map(m => {
+        let currentC = m.fromCol;
+        let currentR = m.fromRow;
+        if (m.path && m.path.length > 1) {
+            const totalSegments = m.path.length - 1;
+            const segProgress = Math.min(totalSegments, curTick);
+            const segIdx = Math.min(Math.floor(segProgress), totalSegments - 1);
+            const subT = segProgress - segIdx;
+            const p0 = m.path[segIdx];
+            const p1 = m.path[segIdx + 1];
+            currentC = p0.col + (p1.col - p0.col) * subT;
+            currentR = p0.row + (p1.row - p0.row) * subT;
+            if (segProgress >= totalSegments) {
+                const endR = Math.round(currentR);
+                const endC = Math.round(currentC);
+                if (endR >= 0 && endR < ROWS && endC >= 0 && endC < COLS) {
+                    liveOccupancyGrid[endR][endC] = true;
+                }
+            }
+        } else {
+            currentC = m.fromCol + (m.toCol - m.fromCol) * progress;
+            currentR = m.fromRow + (m.toRow - m.fromRow) * progress;
+        }
+        return { m, currentC, currentR };
+    });
+
+    const st = getStage();
+    (st.gimmicks || []).forEach(g => drawGimmickTile(g, liveOccupancyGrid));
+    (st.forbidden || []).forEach(f => drawForbiddenTile(f.col, f.row));
+    drawSolutionOverlay();
 
     // 静止しているブロックを描画
     for (let r = 0; r < ROWS; r++) {
@@ -1170,24 +1411,9 @@ function renderBlockMoveState(activeMoves, progress) {
         }
     }
 
-    // 移動中のブロックを描画（path に沿った補間位置）
+    // 移動中のブロックを描画（実経過ティックに沿った補間位置）
     const movingRects = [];
-    activeMoves.forEach(m => {
-        let currentC = m.fromCol;
-        let currentR = m.fromRow;
-        if (m.path && m.path.length > 1) {
-            const totalSegments = m.path.length - 1;
-            const segProgress = progress * totalSegments;
-            const segIdx = Math.min(Math.floor(segProgress), totalSegments - 1);
-            const subT = segProgress - segIdx;
-            const p0 = m.path[segIdx];
-            const p1 = m.path[segIdx + 1];
-            currentC = p0.col + (p1.col - p0.col) * subT;
-            currentR = p0.row + (p1.row - p0.row) * subT;
-        } else {
-            currentC = m.fromCol + (m.toCol - m.fromCol) * progress;
-            currentR = m.fromRow + (m.toRow - m.fromRow) * progress;
-        }
+    movingPositions.forEach(({ currentC, currentR }) => {
         movingRects.push({
             x: GX + currentC * CELL,
             y: GY + currentR * CELL,
@@ -1242,25 +1468,33 @@ function finishBlockMove() {
 // MARK: - Supernova Animation (禁忌：2つのブロックが一点で交わる際の超新星爆発演出)
 function getSpotStopRatio(spot) {
     if (!spot.colliders || spot.colliders.length < 2) return 0.45;
-    const c0 = spot.colliders[0];
-    const c1 = spot.colliders[1];
-    const v0x = spot.col - c0.fromCol;
-    const v0y = spot.row - c0.fromRow;
-    const v1x = spot.col - c1.fromCol;
-    const v1y = spot.row - c1.fromRow;
-    const dot = v0x * v1x + v0y * v1y;
-    if (dot < -0.5) {
-        // 正面衝突（180度対向）：0.45 で隙間約10px。全く交わらない
-        return 0.45;
-    } else if (Math.abs(dot) < 0.5) {
-        // 直交衝突（90度対向）：0.35 で交点マスの手前で止まり、角のめり込みを防止
-        return 0.35;
+    let minRatio = 0.45;
+    for (let i = 0; i < spot.colliders.length; i++) {
+        for (let j = i + 1; j < spot.colliders.length; j++) {
+            const c0 = spot.colliders[i];
+            const c1 = spot.colliders[j];
+            const v0x = spot.col - c0.fromCol;
+            const v0y = spot.row - c0.fromRow;
+            const v1x = spot.col - c1.fromCol;
+            const v1y = spot.row - c1.fromRow;
+            const dot = v0x * v1x + v0y * v1y;
+            let r = 0.40;
+            if (dot < -0.5) {
+                // 正面衝突（180度対向）：0.45 で隙間約10px
+                r = 0.45;
+            } else if (Math.abs(dot) < 0.5) {
+                // 直交衝突（90度対向）：0.35 で交点マスの手前で止まり角のめり込みを防止
+                r = 0.35;
+            }
+            if (r < minRatio) minRatio = r;
+        }
     }
-    return 0.40;
+    return minRatio;
 }
 
 function startSupernova(supernovaData) {
     if (animId) { cancelAnimationFrame(animId); animId = null; }
+    applyFinalSwitchStates();
     phase = 'supernova';
     if (startBtn) startBtn.disabled = true;
     updateResetCancelButtonUI();
@@ -1825,8 +2059,11 @@ function renderSupernovaState(elapsed, dtScale = 1) {
     drawCeiling();
 
     const st = getStage();
-    st.forbidden.forEach(f => drawForbiddenTile(f.col, f.row));
-    st.gimmicks.forEach(g => drawGimmickTile(g));
+    (st.gimmicks || []).forEach(g => drawGimmickTile(g));
+    (st.forbidden || []).forEach(f => drawForbiddenTile(f.col, f.row));
+
+    const snStaticGrid = grid.map(r => [...r]);
+    const snMovingRects = [];
 
     if (!supernovaState.exploded) {
         // 交差ブロック以外の盤面ブロックを描画（初期配置セル・衝突直前セル両方を除外して二重描画を防止）
@@ -1836,51 +2073,61 @@ function renderSupernovaState(elapsed, dtScale = 1) {
                     const isCollider = supernovaState.spots.some(sp =>
                         sp.colliders.some(colObj => colObj.fromCol === c && colObj.fromRow === r)
                     );
-                    if (!isCollider) {
+                    if (isCollider) {
+                        snStaticGrid[r][c] = false;
+                    } else {
                         drawMarioBlock(c, r);
                     }
                 }
             }
         }
 
-        // 全地点共通の「近づく -> 一瞬止まる -> ブルブル -> ドーン」の計算
-        let whiteRatio = 0;
-        let vibAmp = 0;
-        let blockScale = 1.0;
-        let fusionT = 0;
-
-        if (elapsed < APPROACH_END) {
-            // 近づく（0〜1000ms）＆ 一瞬止まる（1000〜1200ms）の間は振動・白熱なし（静寂のタメ）
-            whiteRatio = 0;
-            vibAmp = 0;
-            blockScale = 1.0;
-        } else {
-            // ブルブルフェーズ（1200〜2350ms）：前と同じ振動式で激しく振動しながら白熱・融合・収縮
-            const t2 = (elapsed - APPROACH_END) / (FUSION_END - APPROACH_END);
-            fusionT = Math.min(1, t2 / 0.75);
-            whiteRatio = Math.min(1, 0.12 + 0.88 * Math.pow(t2, 0.8));
-            vibAmp = (0.04 + 0.11 * Math.sin(t2 * Math.PI)) * CELL;
-            if (t2 > 0.82) {
-                const shrinkT = (t2 - 0.82) / 0.18;
-                blockScale = 1.0 - 0.22 * shrinkT;
-            }
-        }
+        const schedule = supernovaState.timeline.schedule;
 
         // 全地点のブロックと融合オーラを描画
-        supernovaState.spots.forEach(spot => {
+        supernovaState.spots.forEach((spot, spotIdx) => {
             const stopRatio = spot.stopRatio || 0.45;
+            let spotApproachMoveEnd = APPROACH_MOVE_END;
+            let spotApproachEnd = APPROACH_END;
+            let spotApproachStart = 0;
+            if (spotCount >= 2 && Array.isArray(schedule)) {
+                const stayItem = schedule.find(it => it.type === 'stay' && it.spotIndex === spotIdx);
+                if (stayItem) {
+                    const stayDur = Math.max(200, stayItem.end - stayItem.start);
+                    spotApproachStart = spotIdx === 0 ? 0 : Math.max(0, stayItem.start - 180);
+                    spotApproachMoveEnd = stayItem.start + Math.round(stayDur * 0.58);
+                    spotApproachEnd = Math.min(PULL_START, stayItem.start + Math.round(stayDur * 0.78));
+                }
+            }
+
+            let whiteRatio = 0;
+            let vibAmp = 0;
+            let blockScale = 1.0;
+            let fusionT = 0;
             let moveRatio = 0;
 
-            if (elapsed < APPROACH_MOVE_END) {
-                // 時間がゆっくり、2つのブロックが近づく（交わらない手前まで）
-                const t1 = elapsed / APPROACH_MOVE_END;
+            if (elapsed < spotApproachStart) {
+                moveRatio = 0;
+            } else if (elapsed < spotApproachMoveEnd) {
+                const t1 = (elapsed - spotApproachStart) / Math.max(1, spotApproachMoveEnd - spotApproachStart);
                 const ease1 = t1 < 0.5 ? 2 * t1 * t1 : 1 - Math.pow(-2 * t1 + 2, 2) / 2;
                 moveRatio = ease1 * stopRatio;
-            } else if (elapsed < APPROACH_END) {
-                // 一瞬止まる（交わらない位置でピタッと静止）
+            } else if (elapsed < spotApproachEnd) {
                 moveRatio = stopRatio;
             } else {
-                // ブルブル振動しながら交点中心へ一気に融合
+                const vibStart = spotCount >= 2 ? Math.min(spotApproachEnd, PULL_START) : APPROACH_END;
+                const t2 = Math.min(1, Math.max(0, (elapsed - vibStart) / Math.max(1, FUSION_END - vibStart)));
+                const fuseWindowStart = spotCount >= 2 ? PULL_START : APPROACH_END;
+                const fuseProgress = elapsed >= fuseWindowStart
+                    ? Math.min(1, (elapsed - fuseWindowStart) / Math.max(1, FUSION_END - fuseWindowStart))
+                    : 0;
+                fusionT = Math.min(1, fuseProgress / 0.75);
+                whiteRatio = Math.min(1, 0.12 + 0.88 * Math.pow(t2, 0.8));
+                vibAmp = (0.04 + 0.11 * Math.sin(t2 * Math.PI)) * CELL;
+                if (fuseProgress > 0.82) {
+                    const shrinkT = (fuseProgress - 0.82) / 0.18;
+                    blockScale = 1.0 - 0.22 * shrinkT;
+                }
                 moveRatio = stopRatio + (1.0 - stopRatio) * (fusionT * fusionT);
             }
 
@@ -1899,13 +2146,19 @@ function renderSupernovaState(elapsed, dtScale = 1) {
                 ctx.restore();
             }
 
-            // コライダーブロックの描画（前と同じブルブル振動式）
+            // コライダーブロックの描画
             spot.colliders.forEach((c, idx) => {
                 const curCol = c.fromCol + (spot.col - c.fromCol) * moveRatio;
                 const curRow = c.fromRow + (spot.row - c.fromRow) * moveRatio;
                 const phaseShift = idx * 2.1;
                 const vx = vibAmp > 0 ? Math.sin(elapsed * 0.085 + phaseShift) * vibAmp : 0;
                 const vy = vibAmp > 0 ? Math.cos(elapsed * 0.105 + phaseShift) * vibAmp : 0;
+                snMovingRects.push({
+                    x: GX + curCol * CELL + vx,
+                    y: GY + curRow * CELL + vy,
+                    w: CELL * blockScale,
+                    h: CELL * blockScale
+                });
                 drawSupernovaBlock(curCol, curRow, whiteRatio, vx, vy, blockScale);
             });
         });
@@ -2031,7 +2284,7 @@ function renderSupernovaState(elapsed, dtScale = 1) {
     drawSupernovaStickmanBehind(elapsed, APPROACH_END, FUSION_END);
 
     // レーザー描画（起動中）
-    drawLasers(true, grid);
+    drawLasers(true, supernovaState.exploded ? grid : snStaticGrid, supernovaState.exploded ? undefined : snMovingRects);
 
     // 2. 土管とゴールの描画（生えてくる途中のキャラの手前に土管が重なる）
     drawPipe();
@@ -2060,7 +2313,6 @@ function renderSupernovaState(elapsed, dtScale = 1) {
 
 function finishSupernova() {
     if (animId) { cancelAnimationFrame(animId); animId = null; }
-    if (maybeStartImpossibleCustomRedirect()) return;
     supernovaState = null;
     pendingSupernova = null;
     slidingBlocks = [];
@@ -2073,14 +2325,20 @@ function finishSupernova() {
     originalGrid = null;
     placedBlocksAtStart = 0;
     gameParticles.length = 0;
+    resetSwitchStates();
+
+    if (maybeStartImpossibleCustomRedirect()) return;
 
     phase = 'place';
     man = makeMan();
     if (startBtn) startBtn.disabled = false;
     updateResetCancelButtonUI();
-    statusBar.innerHTML = '<span class="status-place">ブロックを配置してください。</span>';
+    if (statusBar) statusBar.innerHTML = '<span class="status-place">ブロックを配置してください。</span>';
     if (hintText) hintText.textContent = 'クリックでブロック配置 / もう一度クリックで削除';
     updateBlockBadge(true);
+    if (showSolution && typeof refreshSolutionStatusIfActive === 'function') {
+        refreshSolutionStatusIfActive();
+    }
     render();
 }
 
@@ -2141,6 +2399,55 @@ function easeOutBack(x) {
     return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
 }
 
+const EMPTY_DISPLAY_GRID = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+
+function canvasPointToClient(cx, cy) {
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    const cw = canvas.width || TOTAL_W;
+    const ch = canvas.height || TOTAL_H;
+    if (rect.width <= 0 || rect.height <= 0) {
+        return { x: rect.left + cx, y: rect.top + cy };
+    }
+    const canvasRatio = cw / ch;
+    const rectRatio = rect.width / rect.height;
+    let drawW = rect.width;
+    let drawH = rect.height;
+    let offsetX = 0;
+    let offsetY = 0;
+    if (rectRatio > canvasRatio) {
+        drawW = rect.height * canvasRatio;
+        offsetX = (rect.width - drawW) / 2;
+    } else {
+        drawH = rect.width / canvasRatio;
+        offsetY = (rect.height - drawH) / 2;
+    }
+    return {
+        x: rect.left + offsetX + cx * (drawW / cw),
+        y: rect.top + offsetY + cy * (drawH / ch)
+    };
+}
+
+function syncUiResetOnStageRestore(stateObj) {
+    if (!stateObj || stateObj.uiResetSynced) return;
+    stateObj.uiResetSynced = true;
+    resetSwitchStates();
+    const st = getStage();
+    if (blockCountVal && st) {
+        blockCountVal.textContent = `0 / ${st.maxBlocks}`;
+        if (blockCountVal.classList) blockCountVal.classList.remove('limit');
+    }
+    if (statusBar) {
+        statusBar.innerHTML = '<span class="status-place">ブロックを配置してください</span>';
+    }
+    if (resetBtn) {
+        const labelEl = typeof resetBtn.querySelector === 'function' ? resetBtn.querySelector('.btn-main-label') : null;
+        if (labelEl) labelEl.textContent = 'リセット';
+        else resetBtn.textContent = 'リセット';
+        if (resetBtn.classList) resetBtn.classList.remove('btn-cancel');
+    }
+}
+
 const BLACKHOLE_UI_SELECTORS = [
     '.cloud',
     '#gameBackToHomeBtn',
@@ -2150,7 +2457,6 @@ const BLACKHOLE_UI_SELECTORS = [
     '#helpBtn',
     '#answerBtn',
     '.status-wrap',
-    '#statusBar',
     '#blockBadge',
     '#startBtn',
     '#resetBtn',
@@ -2166,6 +2472,7 @@ function resetBlackHoleUiStyles() {
             el.style.visibility = '';
             el.style.filter = '';
             el.style.pointerEvents = '';
+            el.style.animation = '';
             delete el._bhOrigCenter;
         });
     });
@@ -2184,27 +2491,44 @@ function resetBlackHoleUiStyles() {
 function updateBlackHoleUiSuck(elapsed, midClientX, midClientY, suckStart = 3300, suckEnd = 4750) {
     if (elapsed < suckStart) return;
 
+    const totalSpan = Math.max(200, suckEnd - suckStart);
     if (document.body) {
-        const bgT = Math.min(1, (elapsed - suckStart) / (suckEnd - suckStart));
+        const bgT = Math.min(1, (elapsed - suckStart) / totalSpan);
         const skyA = Math.max(0, 1 - bgT);
         document.body.style.backgroundColor = '#060814';
         document.body.style.backgroundImage = `linear-gradient(180deg, rgba(92,148,252,${skyA}) 0%, rgba(92,148,252,${skyA}) 60%, rgba(139,188,255,${skyA}) 100%)`;
     }
 
+    const itemCount = BLACKHOLE_UI_SELECTORS.length;
+    const stepDelay = totalSpan >= 1500 ? 80 : Math.floor((totalSpan * 0.45) / Math.max(1, itemCount - 1));
+    const itemDur = totalSpan >= 1500 ? 650 : Math.max(180, Math.round(totalSpan * 0.55));
+
     BLACKHOLE_UI_SELECTORS.forEach((sel, idx) => {
         const els = document.querySelectorAll(sel);
         els.forEach(el => {
-            if (el.style.display === 'none' || (typeof getComputedStyle === 'function' && getComputedStyle(el).display === 'none')) return;
+            const isHiddenDisplay = el.style.display === 'none' || (typeof getComputedStyle === 'function' && getComputedStyle(el).display === 'none');
+            const itemStart = suckStart + idx * stepDelay;
+            const itemEnd = Math.min(suckEnd, itemStart + itemDur);
 
-            const itemStart = suckStart + idx * 80;
-            const itemEnd = Math.min(suckEnd, itemStart + 650);
+            if (isHiddenDisplay) {
+                if (elapsed >= suckEnd) {
+                    el.style.opacity = '0';
+                    el.style.visibility = 'hidden';
+                    el.style.pointerEvents = 'none';
+                }
+                return;
+            }
 
             if (elapsed < itemStart) {
                 el.style.transform = '';
                 el.style.opacity = '';
             } else if (elapsed < itemEnd) {
-                const u = (elapsed - itemStart) / (itemEnd - itemStart);
+                const u = (elapsed - itemStart) / Math.max(1, itemEnd - itemStart);
                 const ease = Math.pow(u, 2.2);
+
+                if (sel === '.cloud') {
+                    el.style.animation = 'none';
+                }
 
                 if (!el._bhOrigCenter) {
                     const r = el.getBoundingClientRect();
@@ -2221,6 +2545,9 @@ function updateBlackHoleUiSuck(elapsed, midClientX, midClientY, suckStart = 3300
                 el.style.opacity = opacity;
                 el.style.pointerEvents = 'none';
             } else {
+                if (sel === '.cloud') {
+                    el.style.animation = 'none';
+                }
                 el.style.transform = 'scale(0)';
                 el.style.opacity = '0';
                 el.style.visibility = 'hidden';
@@ -2252,7 +2579,6 @@ function updateBlackHoleUiDrop(relDropT) {
 
         // 右カラム群 (2400ms 〜 3950ms: 地面・ゴール・土管の着地後、順番にドスンドスンと落下)
         { sel: '.status-wrap', start: 2400, end: 2950 },
-        { sel: '#statusBar', start: 2400, end: 2950 },
         { sel: '#blockBadge', start: 2650, end: 3200 },
         { sel: '#startBtn', start: 2900, end: 3450 },
         { sel: '#resetBtn', start: 3150, end: 3700 },
@@ -2275,13 +2601,21 @@ function updateBlackHoleUiDrop(relDropT) {
                 const curY = -window.innerHeight * (1 - b);
                 const opacity = Math.min(1, u * 3.5);
 
+                if (item.sel === '.cloud') {
+                    el.style.animation = 'none';
+                }
                 el.style.visibility = 'visible';
                 el.style.opacity = opacity;
                 el.style.transform = `translateY(${curY}px)`;
                 el.style.pointerEvents = 'none';
             } else {
+                if (item.sel === '.cloud') {
+                    el.style.animation = '';
+                    el.style.opacity = '';
+                } else {
+                    el.style.opacity = '1';
+                }
                 el.style.visibility = 'visible';
-                el.style.opacity = '1';
                 el.style.transform = '';
                 el.style.filter = '';
                 el.style.pointerEvents = '';
@@ -2570,21 +2904,24 @@ function startBlackHole(loopDataOrList) {
             if (grid[r][c]) {
                 let foundLoopIdx = -1;
                 let foundOffset = 0;
+                let customLoopPath = null;
                 for (let li = 0; li < holes.length; li++) {
                     const lData = holes[li];
-                    const offsetObj = lData.loopBlockOffsets
-                        ? lData.loopBlockOffsets.find(o => o.col === c && o.row === r)
-                        : null;
-                    if (offsetObj) {
-                        foundLoopIdx = li;
-                        foundOffset = offsetObj.loopOffset;
-                        break;
-                    }
-                    const pathIdx = lData.loopPath ? lData.loopPath.findIndex(p => p.col === c && p.row === r) : -1;
-                    if (pathIdx !== -1) {
-                        foundLoopIdx = li;
-                        foundOffset = pathIdx;
-                        break;
+                    if (Array.isArray(lData.loopBlockOffsets)) {
+                        const offsetObj = lData.loopBlockOffsets.find(o => o.col === c && o.row === r);
+                        if (offsetObj) {
+                            foundLoopIdx = li;
+                            foundOffset = offsetObj.loopOffset || 0;
+                            customLoopPath = offsetObj.customLoopPath || null;
+                            break;
+                        }
+                    } else {
+                        const pathIdx = lData.loopPath ? lData.loopPath.findIndex(p => p.col === c && p.row === r) : -1;
+                        if (pathIdx !== -1) {
+                            foundLoopIdx = li;
+                            foundOffset = pathIdx;
+                            break;
+                        }
                     }
                 }
                 initialPlacedBlocks.push({
@@ -2592,7 +2929,8 @@ function startBlackHole(loopDataOrList) {
                     row: r,
                     isLoopBlock: (foundLoopIdx !== -1),
                     loopIndex: foundLoopIdx,
-                    loopOffset: foundOffset
+                    loopOffset: foundOffset,
+                    customLoopPath
                 });
             }
         }
@@ -2614,10 +2952,11 @@ function startBlackHole(loopDataOrList) {
         centerY: holes[0].centerY,
         startTime: performance.now(),
         placedBlocks: initialPlacedBlocks,
-        gimmicks: [...st.gimmicks],
+        gimmicks: [...(st.gimmicks || [])],
         landedImpacts: new Set(),
         timeline,
-        totalDuration
+        totalDuration,
+        uiResetSynced: false
     };
 
     initBlackHoleParticles(midCenterX, midCenterY);
@@ -2634,7 +2973,6 @@ function startBlackHole(loopDataOrList) {
 
 function finishBlackHole() {
     if (animId) { cancelAnimationFrame(animId); animId = null; }
-    if (maybeStartImpossibleCustomRedirect()) return;
     resetBlackHoleUiStyles();
 
     blackHoleState = null;
@@ -2649,14 +2987,20 @@ function finishBlackHole() {
     originalGrid = null;
     placedBlocksAtStart = 0;
     gameParticles.length = 0;
+    resetSwitchStates();
+    updateBlockBadge(true);
+
+    if (maybeStartImpossibleCustomRedirect()) return;
 
     phase = 'place';
     man = makeMan();
     if (startBtn) startBtn.disabled = false;
     updateResetCancelButtonUI();
-    statusBar.innerHTML = '<span class="status-place">ブロックを配置してください。</span>';
+    if (statusBar) statusBar.innerHTML = '<span class="status-place">ブロックを配置してください。</span>';
     if (hintText) hintText.textContent = 'クリックでブロック配置 / もう一度クリックで削除';
-    updateBlockBadge(true);
+    if (showSolution && typeof refreshSolutionStatusIfActive === 'function') {
+        refreshSolutionStatusIfActive();
+    }
     render();
 }
 
@@ -2786,6 +3130,7 @@ function getBinaryMergePlan(holes, T_GENESIS, TM) {
             const totalMass = a.mass + b.mass;
             const mx = (a.x * a.mass + b.x * b.mass) / totalMass;
             const my = (a.y * a.mass + b.y * b.mass) / totalMass;
+            const isCoincident = Math.hypot(a.x - b.x, a.y - b.y) < 8;
             const mergedNode = {
                 x: mx,
                 y: my,
@@ -2793,7 +3138,7 @@ function getBinaryMergePlan(holes, T_GENESIS, TM) {
                 radius: radiusForMass(totalMass),
                 leafIndices: [...a.leafIndices, ...b.leafIndices]
             };
-            activePairs.push({ a, b, mx, my, mergedNode });
+            activePairs.push({ a, b, mx, my, isCoincident, sepR: isCoincident ? 26 : 0, mergedNode });
             nextNodes.push(mergedNode);
         }
 
@@ -2851,9 +3196,21 @@ function evaluateHierarchicalBinaryBlackHoles(elapsed, holes, midX, midY, T_GENE
         const t = (elapsed - T_GENESIS) / Math.max(1, T_GROW_END - T_GENESIS);
         const r = baseRadius * Math.pow(t, 1.4);
         const drawOps = [];
-        holes.forEach(h => {
-            h.curX = h.centerX;
-            h.curY = h.centerY;
+        const growOffsetByIdx = new Map();
+        if (rounds.length > 0) {
+            const sepEase = Math.pow(t, 0.85);
+            rounds[0].activePairs.forEach(pair => {
+                if (pair.isCoincident && pair.sepR > 0) {
+                    const offset = pair.sepR * sepEase;
+                    pair.a.leafIndices.forEach(idx => growOffsetByIdx.set(idx, { dx: offset, dy: 0 }));
+                    pair.b.leafIndices.forEach(idx => growOffsetByIdx.set(idx, { dx: -offset, dy: 0 }));
+                }
+            });
+        }
+        holes.forEach((h, idx) => {
+            const off = growOffsetByIdx.get(idx);
+            h.curX = h.centerX + (off ? off.dx : 0);
+            h.curY = h.centerY + (off ? off.dy : 0);
             h.curRadius = r;
             drawOps.push({ type: 'single', x: h.curX, y: h.curY, r });
         });
@@ -2882,11 +3239,11 @@ function evaluateHierarchicalBinaryBlackHoles(elapsed, holes, midX, midY, T_GENE
         });
 
         activeRound.activePairs.forEach(pair => {
-            const { a, b, mx, my } = pair;
-            const rA0 = Math.hypot(a.x - mx, a.y - my);
-            const rB0 = Math.hypot(b.x - mx, b.y - my);
-            const angA0 = Math.atan2(a.y - my, a.x - mx);
-            const angB0 = Math.atan2(b.y - my, b.x - mx);
+            const { a, b, mx, my, isCoincident, sepR } = pair;
+            const rA0 = isCoincident ? (sepR || 26) : Math.hypot(a.x - mx, a.y - my);
+            const rB0 = isCoincident ? (sepR || 26) : Math.hypot(b.x - mx, b.y - my);
+            const angA0 = isCoincident ? 0 : Math.atan2(a.y - my, a.x - mx);
+            const angB0 = isCoincident ? Math.PI : Math.atan2(b.y - my, b.x - mx);
 
             const ax = mx + Math.cos(angA0 + dTheta) * (rA0 * rRatio);
             const ay = my + Math.sin(angA0 + dTheta) * (rA0 * rRatio);
@@ -2957,7 +3314,10 @@ function renderHierarchicalBinaryBlackHoles(ctx, elapsed, holes, midX, midY, T_G
 
 function getMultiHoleLoopBlockPosition(b, holes, elapsed, T_half, T_GROW_END, TM, forceCenter = null) {
     const targetHole = (b.loopIndex >= 0 && b.loopIndex < holes.length) ? holes[b.loopIndex] : null;
-    if (!targetHole || !targetHole.loopPath || targetHole.loopPath.length === 0) {
+    const lp = (b.customLoopPath && b.customLoopPath.length > 0)
+        ? b.customLoopPath
+        : (targetHole ? targetHole.loopPath : null);
+    if (!targetHole || !lp || lp.length === 0) {
         return {
             bx: GX + (b.col + 0.5) * CELL,
             by: GY + (b.row + 0.5) * CELL,
@@ -2968,7 +3328,6 @@ function getMultiHoleLoopBlockPosition(b, holes, elapsed, T_half, T_GROW_END, TM
         };
     }
 
-    const lp = targetHole.loopPath;
     const lN = lp.length;
     const halfN = lN / 2;
     const v0 = halfN / Math.max(0.05, T_half / 1000);
@@ -3127,17 +3486,16 @@ function renderMultiBlackHoleState(elapsed) {
     }
 
     // UI群の吸引（ステージ完了後） / 上空からの自動落下更新
+    if (elapsed >= DROP_BASE) {
+        syncUiResetOnStageRestore(bhState);
+    }
     if (canvas) {
-        const canvasRect = canvas.getBoundingClientRect();
-        const sx = canvasRect.width / TOTAL_W;
-        const sy = canvasRect.height / TOTAL_H;
-        const midClientX = canvasRect.left + midX * sx;
-        const midClientY = canvasRect.top + midY * sy;
+        const pt = canvasPointToClient(midX, midY);
 
         if (elapsed >= DROP_BASE) {
             updateBlackHoleUiDrop(elapsed - DROP_BASE);
         } else {
-            updateBlackHoleUiSuck(elapsed, midClientX, midClientY, SUCK_UI_START, SUCK_UI_END);
+            updateBlackHoleUiSuck(elapsed, pt.x, pt.y, SUCK_UI_START, SUCK_UI_END);
         }
     }
 
@@ -3213,7 +3571,7 @@ function renderMultiBlackHoleState(elapsed) {
         ctx.fillRect(GX, GY, COLS * CELL, ROWS * CELL);
         drawGridLines();
         drawCeiling();
-        st.forbidden.forEach(f => drawForbiddenTile(f.col, f.row));
+        (st.forbidden || []).forEach(f => drawForbiddenTile(f.col, f.row));
         ctx.restore();
     }
 
@@ -3250,7 +3608,8 @@ function renderMultiBlackHoleState(elapsed) {
     }
 
     // 5. 矢印ギミック (Gimmicks)
-    st.gimmicks.forEach(g => {
+    const gimmickOccGrid = (elapsed < SUCK_BLOCKS_START) ? grid : EMPTY_DISPLAY_GRID;
+    (st.gimmicks || []).forEach(g => {
         const arrowOrigX = GX + (g.col + 0.5) * CELL;
         const arrowOrigY = GY + (g.row + 0.5) * CELL;
         const arrowState = getObjectState(elapsed, SUCK_ARROWS_START, SUCK_ARROWS_END, DROP_ARROWS_START, DROP_ARROWS_END, arrowOrigX, arrowOrigY, midX, midY);
@@ -3261,12 +3620,14 @@ function renderMultiBlackHoleState(elapsed) {
             if (arrowState.scale !== 1) ctx.scale(arrowState.scale, arrowState.scale);
             if (arrowState.alpha < 1) ctx.globalAlpha *= arrowState.alpha;
             ctx.translate(-arrowOrigX, -arrowOrigY);
-            drawGimmickTile(g);
+            drawGimmickTile(g, gimmickOccGrid);
             ctx.restore();
         }
     });
 
     // 6. ブロック (Blocks) の描画（全ループブロックも最新ブラックホール位置に同期しワープゼロ）
+    const bhStaticGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+    const bhMovingRects = [];
     if (elapsed < SUCK_BLOCKS_START) {
         bhState.placedBlocks.forEach(b => {
             if (b.isLoopBlock && b.loopIndex >= 0 && b.loopIndex < holes.length) {
@@ -3283,8 +3644,11 @@ function renderMultiBlackHoleState(elapsed) {
                         drawBlockAtPixelCenter(tBx, tBy, pos.scale, 0, 0.14 * (1 - t / (trailCount + 1)), false, 0, 0);
                     }
                 }
-                drawBlockAtPixelCenter(pos.bx, pos.by, pos.scale, 0, 1, elapsed < T_half, b.col, b.row);
+                const sz = CELL * (pos.scale || 1);
+                bhMovingRects.push({ x: pos.bx - sz / 2, y: pos.by - sz / 2, w: sz, h: sz });
+                drawBlockAtPixelCenter(pos.bx, pos.by, pos.scale, 0, 1, false, b.col, b.row);
             } else {
+                bhStaticGrid[b.row][b.col] = true;
                 drawMarioBlock(b.col, b.row);
             }
         });
@@ -3306,6 +3670,13 @@ function renderMultiBlackHoleState(elapsed) {
                 drawBlockAtPixelCenter(bState.x, bState.y, bState.scale * initScale, bState.rotation, bState.alpha, false, b.col, b.row);
             }
         });
+    }
+
+    // レーザーの描画（吸引前〜吸引中および復元後）
+    if (elapsed < SUCK_ARROWS_START) {
+        drawLasers(true, bhStaticGrid, bhMovingRects);
+    } else if (elapsed >= DROP_ARROWS_END) {
+        drawLasers(false, EMPTY_DISPLAY_GRID);
     }
 
     // 7. キャラクター (Stickman)
@@ -3449,6 +3820,10 @@ function renderBlackHoleState(elapsed) {
         };
     };
 
+    if (elapsed >= DROP_GROUND_START) {
+        syncUiResetOnStageRestore(bhState);
+    }
+
     // --- レンダリング開始 ---
     ctx.clearRect(0, 0, TOTAL_W, TOTAL_H);
     drawBackground();
@@ -3503,13 +3878,14 @@ function renderBlackHoleState(elapsed) {
         }
     }
 
-    // 2. グリッド線・天井
+    // 2. グリッド線・天井・配置不可マス
     if (elapsed < SUCK_GROUND_START || elapsed >= DROP_GROUND_END) {
         ctx.save();
         ctx.fillStyle = 'rgba(100,150,255,0.06)';
         ctx.fillRect(GX, GY, COLS * CELL, ROWS * CELL);
         drawGridLines();
         drawCeiling();
+        (st.forbidden || []).forEach(f => drawForbiddenTile(f.col, f.row));
         ctx.restore();
     }
 
@@ -3551,6 +3927,7 @@ function renderBlackHoleState(elapsed) {
     }
 
     // 5. ギミック矢印 (Arrows) の描画
+    const singleBhOccGrid = (elapsed < SUCK_BLOCKS_START) ? grid : EMPTY_DISPLAY_GRID;
     bhState.gimmicks.forEach(g => {
         const arrowOrigX = GX + (g.col + 0.5) * CELL;
         const arrowOrigY = GY + (g.row + 0.5) * CELL;
@@ -3563,36 +3940,61 @@ function renderBlackHoleState(elapsed) {
             if (arrowState.scale !== 1) ctx.scale(arrowState.scale, arrowState.scale);
             if (arrowState.alpha < 1) ctx.globalAlpha *= arrowState.alpha;
             ctx.translate(-arrowOrigX, -arrowOrigY);
-            drawGimmickTile(g);
+            drawGimmickTile(g, singleBhOccGrid);
             ctx.restore();
         }
     });
 
     // 6. ブロック (Blocks) の描画
+    const singleStaticGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+    const singleMovingRects = [];
+    const getSingleLoopCoord = (b, sVal) => {
+        if (b.customLoopPath && b.customLoopPath.length > 0) {
+            const lp = b.customLoopPath;
+            const lN = lp.length;
+            const modS = ((sVal % lN) + lN) % lN;
+            const idx = Math.floor(modS);
+            const sub = modS - idx;
+            const p0 = lp[idx];
+            const p1 = lp[(idx + 1) % lN];
+            return {
+                col: p0.col + (p1.col - p0.col) * sub,
+                row: p0.row + (p1.row - p0.row) * sub
+            };
+        }
+        return getLoopCoord(sVal);
+    };
     if (elapsed < SUCK_BLOCKS_START) {
         // 回転中: 各ループブロックの高速周回＆残像描画
         bhState.placedBlocks.forEach(b => {
             if (b.isLoopBlock) {
                 const s_b = loopS + b.loopOffset;
-                const curCoord = getLoopCoord(s_b);
+                const curCoord = getSingleLoopCoord(b, s_b);
 
                 // 加速時の残像 (モーションブラー)
                 if (elapsed >= T_half && loopSpeed > 3) {
                     const trailCount = Math.min(5, Math.floor(loopSpeed * 0.35));
                     for (let t = trailCount; t >= 1; t--) {
                         const trailS = s_b - t * Math.min(0.35, 1.2 / trailCount);
-                        const tc = getLoopCoord(trailS);
+                        const tc = getSingleLoopCoord(b, trailS);
                         ctx.save();
                         ctx.globalAlpha = 0.12 * (1 - t / (trailCount + 1));
-                        drawMarioBlock(tc.col, tc.row);
+                        drawMarioBlock(tc.col, tc.row, false);
                         ctx.restore();
                     }
                 }
 
-                // 現在位置のブロック
-                drawMarioBlock(curCoord.col, curCoord.row);
+                // 現在位置のブロック（周回中は床ギミックを貼り付けない）
+                singleMovingRects.push({
+                    x: GX + curCoord.col * CELL,
+                    y: GY + curCoord.row * CELL,
+                    w: CELL,
+                    h: CELL
+                });
+                drawMarioBlock(curCoord.col, curCoord.row, false);
             } else {
                 // ループ外の静止ブロック
+                singleStaticGrid[b.row][b.col] = true;
                 drawMarioBlock(b.col, b.row);
             }
         });
@@ -3611,7 +4013,7 @@ function renderBlackHoleState(elapsed) {
 
                 if (b.isLoopBlock) {
                     const s_b_suck = loopSAtSuck + b.loopOffset;
-                    curCoordAtSuck = getLoopCoord(s_b_suck);
+                    curCoordAtSuck = getSingleLoopCoord(b, s_b_suck);
                     bOrigX = GX + (curCoordAtSuck.col + 0.5) * CELL;
                     bOrigY = GY + (curCoordAtSuck.row + 0.5) * CELL;
                 }
@@ -3630,12 +4032,18 @@ function renderBlackHoleState(elapsed) {
                     if (bState.scale !== 1) ctx.scale(bState.scale, bState.scale);
                     if (bState.alpha < 1) ctx.globalAlpha *= bState.alpha;
                     ctx.translate(-targetCx, -targetCy);
-                    drawMarioBlock(drawCol, drawRow);
+                    drawMarioBlock(drawCol, drawRow, false);
                     ctx.restore();
                 }
             });
         }
         // ステージリセットが目的のため、吸引完了後はブロックを再出現させない
+    }
+
+    if (elapsed < SUCK_ARROWS_START) {
+        drawLasers(true, singleStaticGrid, singleMovingRects);
+    } else if (elapsed >= DROP_ARROWS_END) {
+        drawLasers(false, EMPTY_DISPLAY_GRID);
     }
 
     // 7. キャラクター (Stickman) の描画
@@ -3945,16 +4353,18 @@ function startDualSupernovaBlackHole(snData, bhData) {
             if (grid[r][c]) {
                 let foundLoopIdx = -1;
                 let foundOffset = 0;
+                let customLoopPath = null;
                 for (let hi = 0; hi < holes.length; hi++) {
                     const h = holes[hi];
-                    const offsetObj = h.loopBlockOffsets
-                        ? h.loopBlockOffsets.find(o => o.col === c && o.row === r)
-                        : null;
-                    if (offsetObj) {
-                        foundLoopIdx = hi;
-                        foundOffset = offsetObj.loopOffset;
-                        break;
-                    } else if (!h.loopBlockOffsets) {
+                    if (Array.isArray(h.loopBlockOffsets)) {
+                        const offsetObj = h.loopBlockOffsets.find(o => o.col === c && o.row === r);
+                        if (offsetObj) {
+                            foundLoopIdx = hi;
+                            foundOffset = offsetObj.loopOffset || 0;
+                            customLoopPath = offsetObj.customLoopPath || null;
+                            break;
+                        }
+                    } else {
                         const pi = h.loopPath.findIndex(p => p.col === c && p.row === r);
                         if (pi !== -1) {
                             foundLoopIdx = hi;
@@ -3972,6 +4382,7 @@ function startDualSupernovaBlackHole(snData, bhData) {
                     isLoopBlock: (foundLoopIdx !== -1),
                     loopIndex: foundLoopIdx,
                     loopOffset: foundOffset,
+                    customLoopPath,
                     isCollider
                 });
             }
@@ -4000,9 +4411,11 @@ function startDualSupernovaBlackHole(snData, bhData) {
         timeline,
         totalDuration: timeline.totalDuration,
         startTime: performance.now(),
+        lastFrameTime: performance.now(),
         placedBlocks: initialPlacedBlocks,
-        gimmicks: [...st.gimmicks],
-        landedImpacts: new Set()
+        gimmicks: [...(st.gimmicks || [])],
+        landedImpacts: new Set(),
+        uiResetSynced: false
     };
 
     initBlackHoleParticles(midCenterX, midCenterY);
@@ -4019,7 +4432,6 @@ function startDualSupernovaBlackHole(snData, bhData) {
 
 function finishDualEvent() {
     if (animId) { cancelAnimationFrame(animId); animId = null; }
-    if (maybeStartImpossibleCustomRedirect()) return;
     resetBlackHoleUiStyles();
     dualEventState = null;
     pendingSupernova = null;
@@ -4034,14 +4446,20 @@ function finishDualEvent() {
     originalGrid = null;
     placedBlocksAtStart = 0;
     gameParticles.length = 0;
+    resetSwitchStates();
+    updateBlockBadge(true);
+
+    if (maybeStartImpossibleCustomRedirect()) return;
 
     phase = 'place';
     man = makeMan();
     if (startBtn) startBtn.disabled = false;
     updateResetCancelButtonUI();
-    statusBar.innerHTML = '<span class="status-place">ブロックを配置してください。</span>';
+    if (statusBar) statusBar.innerHTML = '<span class="status-place">ブロックを配置してください。</span>';
     if (hintText) hintText.textContent = 'クリックでブロック配置 / もう一度クリックで削除';
-    updateBlockBadge(true);
+    if (showSolution && typeof refreshSolutionStatusIfActive === 'function') {
+        refreshSolutionStatusIfActive();
+    }
     render();
 }
 
@@ -4049,6 +4467,9 @@ function animateDualEvent(ts) {
     if (phase !== 'dual_event' || !dualEventState) return;
 
     const now = ts || performance.now();
+    const prevFrame = dualEventState.lastFrameTime || now;
+    const dtScale = Math.min(2.5, Math.max(0.25, (now - prevFrame) / 16.667));
+    dualEventState.lastFrameTime = now;
     const elapsed = Math.max(0, now - dualEventState.startTime);
 
     const bhCount = (dualEventState.holes && dualEventState.holes.length) || 1;
@@ -4057,12 +4478,12 @@ function animateDualEvent(ts) {
     if (shouldRedirect) {
         const redirectTriggerAt = dtl.BH_COLLAPSE_END + 240;
         if (elapsed >= redirectTriggerAt) {
-            renderDualEventState(dtl.BH_COLLAPSE_END);
+            renderDualEventState(dtl.BH_COLLAPSE_END, dtScale);
             setRedirectBlackoutCurtain(1);
             redirectToEditorStageBuilder('multi_blackhole');
             return;
         }
-        renderDualEventState(elapsed);
+        renderDualEventState(elapsed, dtScale);
         if (elapsed >= dtl.BH_COLLAPSE_END) {
             const cp = Math.max(0, Math.min(1, (elapsed - dtl.BH_COLLAPSE_END) / 240));
             setRedirectBlackoutCurtain(cp);
@@ -4071,7 +4492,7 @@ function animateDualEvent(ts) {
         return;
     }
 
-    renderDualEventState(elapsed);
+    renderDualEventState(elapsed, dtScale);
 
     const totalEnd = dualEventState.totalDuration || (8350 + (dualEventState.extraTime || 0));
     if (elapsed >= totalEnd) {
@@ -4081,7 +4502,7 @@ function animateDualEvent(ts) {
     }
 }
 
-function renderDualEventState(elapsed) {
+function renderDualEventState(elapsed, dtScale = 1) {
     const st = getStage();
     const deState = dualEventState;
     if (!deState) return;
@@ -4143,8 +4564,22 @@ function renderDualEventState(elapsed) {
         ? evaluateHierarchicalBinaryBlackHoles(elapsed, holes, bhX, bhY, BH_APPEAR_START, TM_DUAL, BH_COLLAPSE_START, BH_COLLAPSE_END)
         : null;
 
+    const getNearestHolePos = (px, py) => {
+        if (!isMultiBH || elapsed >= TM_DUAL || holes.length === 0) return { x: bhX, y: bhY };
+        let best = holes[0];
+        let bestD = Infinity;
+        for (let i = 0; i < holes.length; i++) {
+            const d = Math.hypot(holes[i].curX - px, holes[i].curY - py);
+            if (d < bestD) {
+                bestD = d;
+                best = holes[i];
+            }
+        }
+        return { x: best.curX, y: best.curY };
+    };
+
     // --- ステータスバー文言 ---
-    if (statusBar) {
+    if (statusBar && !deState.uiResetSynced) {
         statusBar.innerHTML = '<span class="status-place">•••••</span>';
     }
 
@@ -4156,8 +4591,9 @@ function renderDualEventState(elapsed) {
     }
 
     spots.forEach(sp => {
-        sp.curExplosionX = sp.focusX + (bhX - sp.focusX) * snSuckRatio;
-        sp.curExplosionY = sp.focusY + (bhY - sp.focusY) * snSuckRatio;
+        const targetHolePos = getNearestHolePos(sp.focusX, sp.focusY);
+        sp.curExplosionX = sp.focusX + (targetHolePos.x - sp.focusX) * snSuckRatio;
+        sp.curExplosionY = sp.focusY + (targetHolePos.y - sp.focusY) * snSuckRatio;
 
         if (elapsed >= EXPLODE_TIME && !sp.exploded) {
             sp.exploded = true;
@@ -4309,18 +4745,18 @@ function renderDualEventState(elapsed) {
         triggerImpact('man', () => { spawnDust(-1.5, st.startRow); });
     }
 
+    if (elapsed >= (isMultiBH ? DROP_BASE : DROP_GROUND_START)) {
+        syncUiResetOnStageRestore(deState);
+    }
+
     // 複数BH時のみUI群の吸引（ステージ完了後）＆上空からの自動落下更新
     if (isMultiBH && canvas) {
-        const canvasRect = canvas.getBoundingClientRect();
-        const sx = canvasRect.width / TOTAL_W;
-        const sy = canvasRect.height / TOTAL_H;
-        const midClientX = canvasRect.left + bhX * sx;
-        const midClientY = canvasRect.top + bhY * sy;
+        const pt = canvasPointToClient(bhX, bhY);
 
         if (elapsed >= DROP_BASE) {
             updateBlackHoleUiDrop(elapsed - DROP_BASE);
         } else {
-            updateBlackHoleUiSuck(elapsed, midClientX, midClientY, SUCK_UI_START, SUCK_UI_END);
+            updateBlackHoleUiSuck(elapsed, pt.x, pt.y, SUCK_UI_START, SUCK_UI_END);
         }
     }
 
@@ -4448,7 +4884,7 @@ function renderDualEventState(elapsed) {
         ctx.fillRect(GX, GY, COLS * CELL, ROWS * CELL);
         drawGridLines();
         drawCeiling();
-        st.forbidden.forEach(f => drawForbiddenTile(f.col, f.row));
+        (st.forbidden || []).forEach(f => drawForbiddenTile(f.col, f.row));
         ctx.restore();
     }
 
@@ -4488,6 +4924,7 @@ function renderDualEventState(elapsed) {
     }
 
     // 5. ギミック矢印 (Arrows)
+    const dualOccGrid = (elapsed < SUCK_BLOCKS_START) ? grid : EMPTY_DISPLAY_GRID;
     deState.gimmicks.forEach(g => {
         const arrowOrigX = GX + (g.col + 0.5) * CELL;
         const arrowOrigY = GY + (g.row + 0.5) * CELL;
@@ -4499,12 +4936,14 @@ function renderDualEventState(elapsed) {
             if (arrowState.scale !== 1) ctx.scale(arrowState.scale, arrowState.scale);
             if (arrowState.alpha < 1) ctx.globalAlpha *= arrowState.alpha;
             ctx.translate(-arrowOrigX, -arrowOrigY);
-            drawGimmickTile(g);
+            drawGimmickTile(g, dualOccGrid);
             ctx.restore();
         }
     });
 
     // 6. ループブロック & 他のブロック達の描画
+    const dualStaticGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+    const dualMovingRects = [];
     if (isMultiBH && bhEval) {
         const dualGrowEnd = bhEval.plan.T_GROW_END;
         if (elapsed < SUCK_BLOCKS_START) {
@@ -4524,8 +4963,11 @@ function renderDualEventState(elapsed) {
                             drawBlockAtPixelCenter(tBx, tBy, pos.scale, 0, 0.14 * (1 - t / (trailCount + 1)), false, 0, 0);
                         }
                     }
-                    drawBlockAtPixelCenter(pos.bx, pos.by, pos.scale, 0, 1, elapsed < T_HALF, b.col, b.row);
+                    const sz = CELL * (pos.scale || 1);
+                    dualMovingRects.push({ x: pos.bx - sz / 2, y: pos.by - sz / 2, w: sz, h: sz });
+                    drawBlockAtPixelCenter(pos.bx, pos.by, pos.scale, 0, 1, false, b.col, b.row);
                 } else {
+                    dualStaticGrid[b.row][b.col] = true;
                     drawMarioBlock(b.col, b.row);
                 }
             });
@@ -4566,8 +5008,15 @@ function renderDualEventState(elapsed) {
                         ctx.restore();
                     }
                 }
+                dualMovingRects.push({
+                    x: GX + curCoord.col * CELL,
+                    y: GY + curCoord.row * CELL,
+                    w: CELL,
+                    h: CELL
+                });
                 drawMarioBlock(curCoord.col, curCoord.row, false);
             } else {
+                dualStaticGrid[b.row][b.col] = true;
                 drawMarioBlock(b.col, b.row);
             }
         });
@@ -4614,6 +5063,12 @@ function renderDualEventState(elapsed) {
 
             drawBlockAtPixelCenter(curX, curY, scaleVal, rotAngle, alphaVal, false, drawCol, drawRow);
         });
+    }
+
+    if (elapsed < SUCK_ARROWS_START) {
+        drawLasers(true, dualStaticGrid, dualMovingRects);
+    } else if (elapsed >= DROP_ARROWS_END) {
+        drawLasers(false, EMPTY_DISPLAY_GRID);
     }
 
     // 7. ブラックホール本体（ブロックの上に重なるように描画）
@@ -4747,14 +5202,15 @@ function renderDualEventState(elapsed) {
         ctx.restore();
     } else if (elapsed < SUCK_MAN_END) {
         const mt = (elapsed - SUCK_MAN_START) / (SUCK_MAN_END - SUCK_MAN_START);
-        const angle0 = Math.atan2(targetCornerY - bhY, targetCornerX - bhX);
-        const dist0 = Math.hypot(targetCornerX - bhX, targetCornerY - bhY);
+        const manTarget = getNearestHolePos(targetCornerX, targetCornerY);
+        const angle0 = Math.atan2(targetCornerY - manTarget.y, targetCornerX - manTarget.x);
+        const dist0 = Math.hypot(targetCornerX - manTarget.x, targetCornerY - manTarget.y);
 
         const easeM = Math.pow(mt, 2.2);
         const curDist = dist0 * (1 - easeM);
         const curAngle = angle0 + easeM * Math.PI * 2.6;
-        const curCx = bhX + Math.cos(curAngle) * curDist;
-        const curCy = bhY + Math.sin(curAngle) * curDist;
+        const curCx = manTarget.x + Math.cos(curAngle) * curDist;
+        const curCy = manTarget.y + Math.sin(curAngle) * curDist;
         const scale = Math.max(0, 1 - easeM);
         const rot = -Math.PI * 5.0 - easeM * Math.PI * 6.0;
         const alpha = Math.max(0, 1 - Math.pow(mt, 2.0));
@@ -4792,9 +5248,10 @@ function renderDualEventState(elapsed) {
             const t3 = Math.min(1, (elapsed - EXPLODE_TIME) / 1200);
             const baseExpX = sp.explodeX !== undefined ? sp.explodeX : sp.curExplosionX;
             const baseExpY = sp.explodeY !== undefined ? sp.explodeY : sp.curExplosionY;
+            const pullTarget = getNearestHolePos(baseExpX, baseExpY);
             const postPull = Math.min(1, Math.pow(t3, 1.1) * 0.85);
-            const effX = baseExpX + (bhX - baseExpX) * postPull;
-            const effY = baseExpY + (bhY - baseExpY) * postPull;
+            const effX = baseExpX + (pullTarget.x - baseExpX) * postPull;
+            const effY = baseExpY + (pullTarget.y - baseExpY) * postPull;
 
             // 中心光球コア
             if (t3 < 0.75) {
@@ -4837,16 +5294,17 @@ function renderDualEventState(elapsed) {
             });
 
             // 吹き飛ぶブロックデブリ（ブラックホールの重力に引かれて吸い込まれる）
+            const damp = Math.pow(0.92, dtScale);
             sp.debris.forEach(d => {
-                const dx = bhX - d.x;
-                const dy = bhY - d.y;
+                const dx = pullTarget.x - d.x;
+                const dy = pullTarget.y - d.y;
                 const dist = Math.max(18, Math.hypot(dx, dy));
-                const pull = 18 / dist;
-                d.vx = d.vx * 0.92 + (dx / dist) * pull;
-                d.vy = d.vy * 0.92 + (dy / dist) * pull;
-                d.x += d.vx;
-                d.y += d.vy;
-                d.rot += d.vRot;
+                const pull = (18 / dist) * dtScale;
+                d.vx = d.vx * damp + (dx / dist) * pull;
+                d.vy = d.vy * damp + (dy / dist) * pull;
+                d.x += d.vx * dtScale;
+                d.y += d.vy * dtScale;
+                d.rot += d.vRot * dtScale;
                 const nearFade = dist < 24 ? (dist / 24) : 1;
                 d.alpha = Math.max(0, (1 - t3 * 1.15) * nearFade);
                 if (d.alpha > 0) {
@@ -4865,16 +5323,16 @@ function renderDualEventState(elapsed) {
 
             // 超新星エネルギー粒子（ブラックホールへ吸い込まれる）
             sp.particles.forEach(p => {
-                const dx = bhX - p.x;
-                const dy = bhY - p.y;
+                const dx = pullTarget.x - p.x;
+                const dy = pullTarget.y - p.y;
                 const dist = Math.max(16, Math.hypot(dx, dy));
-                const pull = 22 / dist;
-                p.vx = p.vx * 0.92 + (dx / dist) * pull;
-                p.vy = p.vy * 0.92 + (dy / dist) * pull;
-                p.x += p.vx;
-                p.y += p.vy;
-                p.alpha = Math.max(0, p.alpha - p.decay);
-                if (dist < 18) p.alpha *= 0.5;
+                const pull = (22 / dist) * dtScale;
+                p.vx = p.vx * damp + (dx / dist) * pull;
+                p.vy = p.vy * damp + (dy / dist) * pull;
+                p.x += p.vx * dtScale;
+                p.y += p.vy * dtScale;
+                p.alpha = Math.max(0, p.alpha - p.decay * dtScale);
+                if (dist < 18) p.alpha *= Math.pow(0.5, dtScale);
                 if (p.alpha > 0) {
                     ctx.save();
                     ctx.globalAlpha = p.alpha;
@@ -5248,11 +5706,12 @@ function drawCeiling() {
 }
 
 // Gimmick tile drawing
-function drawGimmickTile(gimmick) {
+function drawGimmickTile(gimmick, occupiedGrid = grid) {
     const x = GX + gimmick.col * CELL;
     const y = GY + gimmick.row * CELL;
     const pulse = (Math.sin(Date.now() / 200) + 1) / 2;
-    const isBlockPlacedHere = (grid[gimmick.row] && grid[gimmick.row][gimmick.col]);
+    const refGrid = occupiedGrid || grid;
+    const isBlockPlacedHere = Boolean(refGrid && refGrid[gimmick.row] && refGrid[gimmick.row][gimmick.col]);
 
     function getDirAngle(dir) {
         if (dir === 'down') return Math.PI / 2;
@@ -5427,8 +5886,7 @@ function drawForbiddenTile(col, row) {
 
     ctx.save();
     ctx.strokeStyle = '#ef4444';
-    const isThick = (col === 4 && row === 1);
-    ctx.lineWidth = isThick ? 6 : 4;
+    ctx.lineWidth = 4;
     ctx.lineCap = 'round';
 
     ctx.beginPath();
@@ -5754,7 +6212,7 @@ function drawPipe() {
 
     // STARTテキスト
     ctx.fillStyle = '#fff';
-    ctx.font = '5px "Press Start 2P"';
+    ctx.font = 'bold 8px "Press Start 2P", monospace';
     ctx.textAlign = 'center';
     ctx.fillText('START', px + pw / 2, py - 14);
     ctx.textAlign = 'left';
@@ -5817,7 +6275,7 @@ function drawGoal() {
     ctx.strokeRect(bx, by, bw, bh);
 
     ctx.fillStyle = '#ffe060';
-    ctx.font = '5px "Press Start 2P"';
+    ctx.font = 'bold 8px "Press Start 2P", monospace';
     ctx.textAlign = 'center';
     ctx.fillText('GOAL', bx + bw / 2, by + bh / 2 + 2);
     ctx.textAlign = 'left';
@@ -6071,19 +6529,29 @@ function updateAnswerBtnUI() {
     }
 }
 
+function refreshSolutionStatusIfActive(withHintNote = false) {
+    if (!showSolution || !statusBar) return;
+    const check = checkSolutionMatch();
+    if (check.isMatch) {
+        statusBar.innerHTML = withHintNote
+            ? '<span class="status-clear">【答え合わせ】正解の配置と一致しています！（※ヒント使用）</span>'
+            : '<span class="status-clear">【答え合わせ】正解の配置と一致しています！</span>';
+    } else {
+        const suffix = withHintNote ? ' ※自力クリア対象外' : '';
+        statusBar.innerHTML = `<span class="status-place">【答え合わせ】オレンジ枠を表示中 (${check.matchCount}/${check.totalSolution} 正解)${suffix}</span>`;
+        if (withHintNote && hintText) {
+            hintText.textContent = 'オレンジ枠に合わせてブロックを配置してみよう';
+        }
+    }
+}
+
 function toggleSolution() {
     showSolution = !showSolution;
     updateAnswerBtnUI();
 
     if (showSolution) {
         usedHintInStage = true;
-        const check = checkSolutionMatch();
-        if (check.isMatch) {
-            statusBar.innerHTML = '<span class="status-clear">【答え合わせ】正解の配置と一致しています！（※ヒント使用）</span>';
-        } else {
-            statusBar.innerHTML = `<span class="status-place">【答え合わせ】オレンジ枠を表示中 (${check.matchCount}/${check.totalSolution} 正解) ※自力クリア対象外</span>`;
-            if (hintText) hintText.textContent = 'オレンジ枠に合わせてブロックを配置してみよう';
-        }
+        refreshSolutionStatusIfActive(true);
     } else {
         updateBlockBadge();
         if (hintText) hintText.textContent = 'クリックでブロック配置 / もう一度クリックで削除';
@@ -6138,12 +6606,12 @@ function render() {
     const st = getStage();
 
     // Draw gimmick tiles (水色 / 緑色矢印)
-    st.gimmicks.forEach(g => {
+    (st.gimmicks || []).forEach(g => {
         drawGimmickTile(g);
     });
 
     // Draw forbidden tiles (赤の斜線 - 矢印の上にも重なって見えるようギミックの後に描画)
-    st.forbidden.forEach(f => {
+    (st.forbidden || []).forEach(f => {
         drawForbiddenTile(f.col, f.row);
     });
 
@@ -6273,15 +6741,17 @@ function solveRouteRaw() {
                 return keyframes;
             } else if (curY === st.goalRow - 1) {
                 // グリッドを出た後に1マス下がってゴールイン！（S5, S9, S17等）
+                const dropX = COLS - 0.45;
                 keyframes[curKfIdx].type = 'walk';
-                curTime += (COLS - 0.15 - curX) / WALK_SPEED * 16.67;
-                curX = COLS - 0.15;
+                curTime += Math.max(0.05, dropX - curX) / WALK_SPEED * 16.67;
+                curX = dropX;
                 keyframes.push({ x: curX, y: curY, type: 'fall', time: curTime });
                 curTime += 60;
                 curY = st.goalRow;
                 keyframes.push({ x: curX, y: curY, type: 'walk', time: curTime });
-                curTime += (COLS - 0.5 + 0.15 - curX) / WALK_SPEED * 16.67;
-                curX = COLS - 0.5 + 0.15;
+                const goalEndX = COLS - 0.5 + 0.15;
+                curTime += Math.max(0.05, goalEndX - curX) / WALK_SPEED * 16.67;
+                curX = goalEndX;
                 keyframes.push({ x: curX, y: curY, type: 'done', time: curTime });
                 return keyframes;
             } else {
@@ -6310,9 +6780,10 @@ function solveRouteRaw() {
             if (ceilHit || jumpBlocked || ceilBlocked) {
                 // 壁・天井に衝突 -> 即アウト！
                 keyframes[curKfIdx].type = 'crash';
-                const cd = Math.min(0.35, nextCol - curX - 0.05);
-                curTime += Math.max(cd, 0.05) / WALK_SPEED * 16.67;
-                curX = Math.min(curX + Math.max(cd, 0.05), nextCol - 0.02);
+                const targetCrashX = nextCol - 0.65;
+                const stepDist = Math.max(0.05, targetCrashX - curX);
+                curTime += stepDist / WALK_SPEED * 16.67;
+                curX = Math.min(curX + stepDist, nextCol - 0.02);
                 keyframes.push({ x: curX, y: curY, type: 'fail', time: curTime });
                 return keyframes;
             }
@@ -6369,7 +6840,7 @@ function solveRouteRaw() {
     }
 
     keyframes[keyframes.length - 1].type = 'fail';
-    return applyLaserCollisionsToKeyframes(keyframes);
+    return keyframes;
 }
 
 function applyLaserCollisionsToKeyframes(keyframes) {
@@ -6502,7 +6973,7 @@ function applyLaserCollisionsToKeyframes(keyframes) {
                     const isPureVerticalMove = Math.abs(p1.cx - p0.cx) < 1e-6;
                     if (!isPureVerticalMove) {
                         const enteringFromSide = (p0.cx < b.rawMinX && p1.cx >= b.rawMinX) || (p0.cx > b.rawMaxX && p1.cx <= b.rawMaxX);
-                        const walkingInside = (prevKf.type !== 'fall' && prevKf.type !== 'jump') && p0.cx >= b.rawMinX && p0.cx <= b.rawMaxX;
+                        const walkingInside = (prevKf.type !== 'fall' && (prevKf.type !== 'jump' || s === 0)) && p0.cx >= b.rawMinX && p0.cx <= b.rawMaxX;
                         if (enteringFromSide || walkingInside) {
                             let hitU = null;
                             if (walkingInside && Math.abs(p0.centerY - b.beamY) <= 17) {
@@ -7191,6 +7662,8 @@ function drawRespawnTrail(now) {
 let currentView = 'home'; // 'home' | 'select' | 'game'
 
 function cancelActiveGameSequenceOnLeave() {
+    closeClearModal();
+    clearStatusResetTimer();
     if (animId) { cancelAnimationFrame(animId); animId = null; }
     if (explosionMessageTimer) {
         clearTimeout(explosionMessageTimer);
@@ -7202,13 +7675,13 @@ function cancelActiveGameSequenceOnLeave() {
         blockAnimationRounds = [];
         currentRoundIndex = 0;
         laserDeathEffect = null;
+        respawnEffect = null;
         impossibleBlackoutState = null;
         pendingSupernova = null;
         supernovaState = null;
         pendingBlackHole = null;
         blackHoleState = null;
         dualEventState = null;
-        impossibleBlackoutState = null;
         if (originalGrid) {
             grid = originalGrid.map(r => [...r]);
             originalGrid = null;
@@ -7216,6 +7689,7 @@ function cancelActiveGameSequenceOnLeave() {
         resetSwitchStates();
         phase = 'place';
         man = makeMan();
+        gameParticles.length = 0;
         if (startBtn) startBtn.disabled = false;
         updateResetCancelButtonUI();
         if (statusBar) statusBar.innerHTML = '<span class="status-place">ブロックを配置してください</span>';
@@ -7329,7 +7803,7 @@ function getStageRecord(idx) {
 function saveStageResult(idx, { cleared, blocksPlaced, usedHint }) {
     const records = getStageRecords();
     const st = STAGES[idx] || getStage();
-    const targetBlocks = st.targetBlocks || (st.solution ? st.solution.length : st.maxBlocks);
+    const targetBlocks = Number.isFinite(st.targetBlocks) ? st.targetBlocks : (st.solution ? st.solution.length : st.maxBlocks);
 
     const prev = records[idx] || {
         cleared: false,
@@ -7390,12 +7864,30 @@ function saveStageResult(idx, { cleared, blocksPlaced, usedHint }) {
 function getTotalStars() {
     const records = getStageRecords();
     let total = 0;
-    Object.values(records).forEach(rec => {
+    Object.entries(records).forEach(([key, rec]) => {
+        const idx = Number(key);
+        if (!Number.isInteger(idx) || idx < 0 || idx >= STAGES.length || !STAGES[idx] || typeof STAGES[idx] !== 'object') return;
         if (rec && typeof rec.starsCount === 'number') {
             total += rec.starsCount;
         }
     });
     return total;
+}
+
+function isStageCustomized(st, idx) {
+    if (!st) return false;
+    if (st.isCustom) return true;
+    const officialMaxId = (OFFICIAL_STAGES && OFFICIAL_STAGES.length > 0)
+        ? Math.max(...OFFICIAL_STAGES.filter(Boolean).map(s => Number(s.id) || 0))
+        : 26;
+    if (Number(st.id) > officialMaxId) return true;
+    if (OFFICIAL_STAGES) {
+        const officialMatch = OFFICIAL_STAGES.find(s => s && s.id === st.id) || OFFICIAL_STAGES[idx];
+        if (!officialMatch || JSON.stringify(officialMatch) !== JSON.stringify(st)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // MARK: - Stage Select Grid
@@ -7409,10 +7901,11 @@ function updateSelectScreenUI() {
     const records = getStageRecords();
     const totalStars = getTotalStars();
     const validStagesCount = STAGES.filter(s => s && typeof s === 'object').length;
+    const validClearedCount = cleared.filter(idx => idx >= 0 && idx < STAGES.length && STAGES[idx] && typeof STAGES[idx] === 'object').length;
     const maxStars = validStagesCount * 3;
 
     if (progressBadge) {
-        progressBadge.innerHTML = `クリア: ${cleared.length}/${validStagesCount} <span style="margin-left:6px; color:#f59e0b; font-weight:bold;">★ ${totalStars}/${maxStars}</span>`;
+        progressBadge.innerHTML = `クリア: ${validClearedCount}/${validStagesCount} <span style="margin-left:6px; color:#f59e0b; font-weight:bold;">★ ${totalStars}/${maxStars}</span>`;
     }
 
     STAGES.forEach((st, idx) => {
@@ -7421,7 +7914,7 @@ function updateSelectScreenUI() {
         const isCleared = cleared.includes(idx);
         const rec = records[idx];
         const starsCount = rec ? rec.starsCount : 0;
-        const targetBlocks = st.targetBlocks || (st.solution ? st.solution.length : st.maxBlocks);
+        const targetBlocks = Number.isFinite(st.targetBlocks) ? st.targetBlocks : (st.solution ? st.solution.length : st.maxBlocks);
 
         let starSlotsHtml = '';
         for (let s = 1; s <= 3; s++) {
@@ -7434,11 +7927,7 @@ function updateSelectScreenUI() {
         }
 
         const isAllStars = (starsCount === 3);
-        const isCustomStage = customMode && (
-            Number(st.id) >= 20 ||
-            Boolean(st.isCustom) ||
-            (OFFICIAL_STAGES && OFFICIAL_STAGES[idx] && JSON.stringify(OFFICIAL_STAGES[idx]) !== JSON.stringify(st))
-        );
+        const isCustomStage = customMode && isStageCustomized(st, idx);
         card.className = `stage-card ${isCleared ? 'cleared' : ''} ${isAllStars ? 'all-stars' : ''} ${isCustomStage ? 'custom-stage-card' : ''}`;
         const stageTitleText = st.title || `ステージ ${st.id}`;
         const hasGimmicks = Array.isArray(st.gimmicks) && st.gimmicks.length > 0;
@@ -7468,8 +7957,9 @@ function triggerStageAnnounce() {
     if (!banner) return;
 
     const st = getStage();
+    const targetCount = Number.isFinite(st.targetBlocks) ? st.targetBlocks : st.maxBlocks;
     if (titleEl) titleEl.textContent = st.title;
-    if (subEl) subEl.textContent = `${st.subtitle} (目標 ${st.targetBlocks || st.maxBlocks}個 / 最大 ${st.maxBlocks}個)`;
+    if (subEl) subEl.textContent = `${st.subtitle} (目標 ${targetCount}個 / 最大 ${st.maxBlocks}個)`;
 
     banner.style.display = 'block';
     banner.style.animation = 'none';
@@ -7484,8 +7974,17 @@ function triggerStageAnnounce() {
 
 // MARK: - UI & Clear Modal with Auto-Transition & Star Celebration
 let clearCountdownTimer = null;
+let clearStarTimers = [];
+
+function clearPendingStarTimers() {
+    if (clearStarTimers.length > 0) {
+        clearStarTimers.forEach(t => clearTimeout(t));
+        clearStarTimers = [];
+    }
+}
 
 function showClear() {
+    clearPendingStarTimers();
     const blocksPlaced = placedBlocksAtStart || countPlacedBlocks();
     const res = saveStageResult(currentStageIndex, {
         cleared: true,
@@ -7502,7 +8001,7 @@ function showClear() {
     const modalSub = document.getElementById('clearModalSub');
     const countdownEl = document.getElementById('clearCountdown');
     const nextBtn = document.getElementById('clearNextStageBtn');
-    const isLastStage = (currentStageIndex === STAGES.length - 1);
+    const isLastStage = (findValidStageIndex(currentStageIndex, 1) === -1);
 
     if (modalTitle) {
         modalTitle.textContent = isLastStage ? '★ ALL STAGES CLEAR! ★' : 'STAGE CLEAR!';
@@ -7533,17 +8032,17 @@ function showClear() {
     });
 
     // 順次点灯演出 (60ms, 280ms, 500ms)
-    setTimeout(() => {
-        if (starItem1) starItem1.classList.add(res.record.star1 ? 'achieved' : 'missed');
-    }, 60);
+    clearStarTimers.push(setTimeout(() => {
+        if (starItem1) starItem1.classList.add(res.currentStars.star1 ? 'achieved' : 'missed');
+    }, 60));
 
-    setTimeout(() => {
-        if (starItem2) starItem2.classList.add(res.record.star2 ? 'achieved' : 'missed');
-    }, 280);
+    clearStarTimers.push(setTimeout(() => {
+        if (starItem2) starItem2.classList.add(res.currentStars.star2 ? 'achieved' : 'missed');
+    }, 280));
 
-    setTimeout(() => {
-        if (starItem3) starItem3.classList.add(res.record.star3 ? 'achieved' : 'missed');
-    }, 500);
+    clearStarTimers.push(setTimeout(() => {
+        if (starItem3) starItem3.classList.add(res.currentStars.star3 ? 'achieved' : 'missed');
+    }, 500));
 
     // 統計タグの更新
     if (statBlocksTag) {
@@ -7568,21 +8067,27 @@ function showClear() {
         clearModal.classList.add('open');
     }
 
-    let count = 4;
-    const cdEl = document.getElementById('clearCountdown');
-    if (cdEl) cdEl.textContent = count;
+    if (clearCountdownTimer) {
+        clearInterval(clearCountdownTimer);
+        clearCountdownTimer = null;
+    }
 
-    if (clearCountdownTimer) clearInterval(clearCountdownTimer);
-    clearCountdownTimer = setInterval(() => {
-        count--;
-        const curCdEl = document.getElementById('clearCountdown');
-        if (curCdEl) curCdEl.textContent = count;
-        if (count <= 0) {
-            clearInterval(clearCountdownTimer);
-            clearCountdownTimer = null;
-            proceedToNextStage();
-        }
-    }, 1000);
+    if (!isLastStage) {
+        let count = 4;
+        const cdEl = document.getElementById('clearCountdown');
+        if (cdEl) cdEl.textContent = count;
+
+        clearCountdownTimer = setInterval(() => {
+            count--;
+            const curCdEl = document.getElementById('clearCountdown');
+            if (curCdEl) curCdEl.textContent = count;
+            if (count <= 0) {
+                clearInterval(clearCountdownTimer);
+                clearCountdownTimer = null;
+                proceedToNextStage();
+            }
+        }, 1000);
+    }
 }
 
 // MARK: - Stage Navigation & Skip Helpers (飛んだステージ番号や欠番のスキップ対応)
@@ -7615,6 +8120,7 @@ function selectStageById(stageId) {
 }
 
 function proceedToNextStage() {
+    clearPendingStarTimers();
     if (clearCountdownTimer) {
         clearInterval(clearCountdownTimer);
         clearCountdownTimer = null;
@@ -7631,6 +8137,7 @@ function proceedToNextStage() {
 }
 
 function closeClearModal() {
+    clearPendingStarTimers();
     if (clearCountdownTimer) {
         clearInterval(clearCountdownTimer);
         clearCountdownTimer = null;
@@ -7671,7 +8178,7 @@ function updateLegendUI() {
     }
     const hasSwitch = (st.gimmicks && st.gimmicks.some(g => g.type === 'switch')) || (st.legends && st.legends.some(l => l.type === 'switch'));
     if (hasSwitch) {
-        items.push({ icon: '↻', type: 'switch', text: '黄枠：ブロックが通るたびに向き切替' });
+        items.push({ icon: '↻', type: 'switch', text: '黄枠：通過で順に向き変更・最終方向で固定' });
     }
     const hasLaser = (st.lasers && st.lasers.length > 0) || (st.legends && st.legends.some(l => l.type === 'laser'));
     if (hasLaser) {
@@ -7701,7 +8208,7 @@ function updateLegendUI() {
 function updateStageNavUI() {
     const curStage = getStage();
     if (stageCurrentTitle && curStage) {
-        const isCustom = customMode && (Number(curStage.id) >= 20 || curStage.isCustom);
+        const isCustom = customMode && isStageCustomized(curStage, currentStageIndex);
         stageCurrentTitle.textContent = (curStage.title || `ステージ ${curStage.id}`) + (isCustom ? ' [自作]' : '');
     }
     if (prevStageBtn) {
@@ -7714,6 +8221,8 @@ function updateStageNavUI() {
 
 function selectStage(idx) {
     if (idx < 0 || idx >= STAGES.length) return;
+    closeClearModal();
+    clearStatusResetTimer();
     if (explosionMessageTimer) {
         clearTimeout(explosionMessageTimer);
         explosionMessageTimer = null;
@@ -7904,6 +8413,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (helpBtn) {
         helpBtn.addEventListener('click', (e) => {
             e.stopPropagation();
+            if (phase !== 'place') return;
             openHelpModal();
         });
     }
@@ -7959,14 +8469,8 @@ window.addEventListener('DOMContentLoaded', () => {
         if (!coord) return;
 
         if (coord.col >= 0 && coord.col < COLS && coord.row >= 0 && coord.row < ROWS) {
-            placeBlock(coord.col, coord.row);
-            if (showSolution) {
-                const check = checkSolutionMatch();
-                if (check.isMatch) {
-                    statusBar.innerHTML = '<span class="status-clear">【答え合わせ】正解の配置と一致しています！</span>';
-                } else {
-                    statusBar.innerHTML = `<span class="status-place">【答え合わせ】オレンジ枠を表示中 (${check.matchCount}/${check.totalSolution} 正解)</span>`;
-                }
+            if (placeBlock(coord.col, coord.row)) {
+                refreshSolutionStatusIfActive();
             }
         }
     });
@@ -8000,36 +8504,28 @@ window.addEventListener('DOMContentLoaded', () => {
     function triggerStart() {
         if (phase !== 'place') return;
 
-        // スタート直後のブロック移動・超新星爆発・無限ループの事前シミュレーション
-        const { rounds, supernova, supernovas, blackHoleLoop, blackHoleLoops, switchEvents, finalSwitchDirs, finalSwitchIndices } = simulateGimmickBlockMoves();
-        pendingSwitchEvents = switchEvents || [];
-        pendingFinalSwitchDirs = finalSwitchDirs || null;
-        pendingFinalSwitchIndices = finalSwitchIndices || null;
-
-        // 紫枠（必須設置）とブロック連結ルールを常にチェック
+        // 紫枠（必須設置）とブロック連結ルールを先に検証する
         const st = getStage();
-        const requiredGimmicks = st.gimmicks.filter(g => g.purpleBorder);
+        const requiredGimmicks = (st.gimmicks || []).filter(g => g.purpleBorder);
         const missingRequired = requiredGimmicks.filter(g => !grid[g.row][g.col]);
         if (missingRequired.length > 0) {
             statusBar.innerHTML = '<span class="status-fail">紫色の枠には必ずブロックを設置してください！</span>';
-            setTimeout(() => {
-                if (phase === 'place') {
-                    updateBlockBadge();
-                }
-            }, 1800);
+            scheduleStatusBadgeReset(1800);
             return;
         }
 
         // ブロック同士の連結チェック (2個以上の場合はひっついておく必要がある)
         if (!areBlocksConnected()) {
             statusBar.innerHTML = '<span class="status-fail">ブロック同士をすべてくっつけて配置してください！</span>';
-            setTimeout(() => {
-                if (phase === 'place') {
-                    updateBlockBadge();
-                }
-            }, 2000);
+            scheduleStatusBadgeReset(2000);
             return;
         }
+
+        // 検証を通過してからスタート直後のブロック移動・超新星爆発・無限ループをシミュレーション
+        const { rounds, supernova, supernovas, blackHoleLoop, blackHoleLoops, switchEvents, finalSwitchDirs, finalSwitchIndices } = simulateGimmickBlockMoves();
+        pendingSwitchEvents = switchEvents || [];
+        pendingFinalSwitchDirs = finalSwitchDirs || null;
+        pendingFinalSwitchIndices = finalSwitchIndices || null;
 
         startBtn.disabled = true;
 
@@ -8053,6 +8549,7 @@ window.addEventListener('DOMContentLoaded', () => {
         }
 
         // 移動がない（0ステップでその場で発生する）場合の即時発動
+        applyFinalSwitchStates();
         if (pendingSupernova && pendingBlackHole) {
             const snList = Array.isArray(pendingSupernova) ? pendingSupernova : [pendingSupernova];
             const bh = pendingBlackHole;
@@ -8082,6 +8579,9 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     function triggerReset() {
+        if (phase === 'impossible_blackout') return;
+        closeClearModal();
+        clearStatusResetTimer();
         if (animId) { cancelAnimationFrame(animId); animId = null; }
         if (explosionMessageTimer) {
             clearTimeout(explosionMessageTimer);
@@ -8101,14 +8601,13 @@ window.addEventListener('DOMContentLoaded', () => {
         dualEventState = null;
         impossibleBlackoutState = null;
 
-        // 演出中・移動中のリセット（全消去）は禁止し、直前に配置された通りのブロック状態へキャンセル復元する
-        if (phase !== 'place') {
+        // 演出中・移動中のキャンセルは直前配置を復元、配置中・クリア後は新規配置用に全クリア
+        if (phase !== 'place' && phase !== 'clear') {
             if (originalGrid) {
                 grid = originalGrid.map(r => [...r]);
                 originalGrid = null;
             }
         } else {
-            // 配置フェーズ中のみ全ブロックをクリア
             grid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
             actionHistory = [];
             originalGrid = null;
@@ -8133,12 +8632,18 @@ window.addEventListener('DOMContentLoaded', () => {
     resetBtn.addEventListener('click', triggerReset);
     if (answerBtn) {
         answerBtn.addEventListener('click', () => {
+            if (phase !== 'place') return;
             toggleSolution();
         });
     }
 
     // Keyboard input
     window.addEventListener('keydown', e => {
+        const activeEl = document.activeElement;
+        if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT' || activeEl.isContentEditable)) {
+            return;
+        }
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
         const key = e.key.toLowerCase();
 
         // 遊び方モーダルが開いている場合はEscapeで閉じる
@@ -8194,6 +8699,13 @@ window.addEventListener('DOMContentLoaded', () => {
         // これ以降は currentView === 'game' の時のみ
         if (currentView !== 'game') return;
 
+        if (phase === 'impossible_blackout') {
+            if (e.key === 'Escape' || key === 'm') {
+                e.preventDefault();
+            }
+            return;
+        }
+
         // Escapeでステージ選択へ戻る
         if (e.key === 'Escape') {
             switchView('select');
@@ -8201,8 +8713,8 @@ window.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // 'm' key or Shift for Reset
-        if (key === 'm' || e.key === 'Shift') {
+        // 'm' key for Reset
+        if (key === 'm') {
             triggerReset();
             e.preventDefault();
             return;
@@ -8221,6 +8733,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     const lastAction = actionHistory.pop();
                     grid[lastAction.row][lastAction.col] = !grid[lastAction.row][lastAction.col];
                     updateBlockBadge();
+                    refreshSolutionStatusIfActive();
                     render();
                 }
                 e.preventDefault();
@@ -8237,18 +8750,20 @@ window.addEventListener('DOMContentLoaded', () => {
 
         // Left/Right arrow keys for stage switching
         if (e.key === 'ArrowLeft' && phase === 'place') {
-            selectStage(currentStageIndex - 1);
+            const prevIdx = findValidStageIndex(currentStageIndex, -1);
+            if (prevIdx !== -1) selectStage(prevIdx);
             e.preventDefault();
             return;
         }
         if (e.key === 'ArrowRight' && phase === 'place') {
-            selectStage(currentStageIndex + 1);
+            const nextIdx = findValidStageIndex(currentStageIndex, 1);
+            if (nextIdx !== -1) selectStage(nextIdx);
             e.preventDefault();
             return;
         }
 
         // '?' キーで遊び方モーダルを開く
-        if (e.key === '?' || e.key === '/') {
+        if ((e.key === '?' || e.key === '/') && phase === 'place') {
             openHelpModal();
             e.preventDefault();
             return;
@@ -8264,7 +8779,9 @@ window.addEventListener('DOMContentLoaded', () => {
         for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
                 if (KEY_MAP[r][c] === key) {
-                    placeBlock(c, r);
+                    if (placeBlock(c, r)) {
+                        refreshSolutionStatusIfActive();
+                    }
                     e.preventDefault();
                     return;
                 }
@@ -8380,6 +8897,13 @@ window.addEventListener('DOMContentLoaded', () => {
         updatePreviewLayout();
     }
 
+    window.addEventListener('pageshow', () => {
+        redirectToEditorStageBuilder._navigated = false;
+        removeRedirectBlackoutCurtain();
+        resetBlackHoleUiStyles();
+        if (typeof render === 'function') render();
+    });
+
     render();
     requestAnimationFrame(bgLoop);
 });
@@ -8388,6 +8912,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // 教材ページや外部エディタからステージデータを即時注入してテストするためのAPI
 window.applyCustomStages = function (newStages, targetIndex = 0, targetView = 'game') {
     if (!Array.isArray(newStages) || newStages.length === 0) return false;
+    closeClearModal();
     STAGES.length = 0;
     newStages.forEach(st => STAGES.push(st));
     if (typeof updateSelectScreenUI === 'function') updateSelectScreenUI();
@@ -8423,6 +8948,10 @@ function updateCustomModeUI() {
 
 function restoreOfficialStages() {
     customMode = false;
+    sharedMode = false;
+    if (typeof document !== 'undefined' && document.body) {
+        document.body.classList.remove('shared-mode');
+    }
     try {
         localStorage.removeItem('hako_custom_mode_active');
     } catch (e) { }
@@ -8518,13 +9047,20 @@ function showSharedNotice(message) {
 function bootSharedStagesFromHash() {
     if (!window.ShareCodec) return false;
     const token = window.ShareCodec.tokenFromHash(location.hash);
-    if (!token) return false;
+    if (!token) {
+        if (sharedMode) {
+            restoreOfficialStages();
+        }
+        return false;
+    }
     const result = window.ShareCodec.decode(token);
     if (!result.ok) {
         showSharedNotice('共有されたステージを開けませんでした: ' + result.error);
         return false;
     }
     sharedMode = true;
+    customMode = false;
+    updateCustomModeUI();
     sharedClearedMemory = [];
     sharedRecordsMemory = {};
     document.body.classList.add('shared-mode');
@@ -8542,7 +9078,7 @@ function isCustomUrlMode() {
 }
 
 function shouldRedirectBlackHoleToEditor(holesCount) {
-    if (isInsideEditorPreview()) return false;
+    if (!isCustomUrlMode()) return false;
     return Number(holesCount) >= 2;
 }
 
@@ -8675,7 +9211,9 @@ function computeStageSolvableUncached(stage) {
     if (Array.isArray(stage.gimmicks)) {
         stage.gimmicks.forEach(g => {
             if (g && g.row >= 0 && g.row < ROWS && g.col >= 0 && g.col < COLS) {
-                gimmickAt[g.row][g.col] = g;
+                if (!gimmickAt[g.row][g.col]) {
+                    gimmickAt[g.row][g.col] = g;
+                }
                 if (g.purpleBorder) requiredList.push({ r: g.row, c: g.col });
             }
         });
@@ -8733,17 +9271,19 @@ function computeStageSolvableUncached(stage) {
                 const dirs = getDirsAt(r, c);
                 if (!dirs) continue;
                 const isDash = (g.type === 'dash' || (g.type === 'switch' && getEffectiveGimmickMoveType(g) === 'dash'));
+                const maxSteps = isDash ? (ROWS + COLS) : Math.max(1, Number(g.steps) || 1);
                 dirs.forEach(d => {
                     const dv = DELTA[d];
                     if (!dv) return;
                     let nr = r + dv[0];
                     let nc = c + dv[1];
-                    while (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                    let stepCount = 0;
+                    while (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && stepCount < maxSteps) {
                         if (!canReach[nr][nc]) {
                             canReach[nr][nc] = true;
                             reachChanged = true;
                         }
-                        if (!isDash) break;
+                        stepCount++;
                         nr += dv[0];
                         nc += dv[1];
                     }
@@ -8768,23 +9308,34 @@ function computeStageSolvableUncached(stage) {
                 if (canStay[r][c] || !canReach[r][c]) continue;
                 const dirs = getDirsAt(r, c);
                 if (!dirs) continue;
+                const g = gimmickAt[r][c];
+                const isDash = g && (g.type === 'dash' || (g.type === 'switch' && getEffectiveGimmickMoveType(g) === 'dash'));
+                const maxSteps = isDash ? (ROWS + COLS) : Math.max(1, Number(g && g.steps) || 1);
                 for (const d of dirs) {
                     const dv = DELTA[d];
                     if (!dv) continue;
-                    const nr = r + dv[0];
-                    const nc = c + dv[1];
-                    if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) {
-                        canStay[r][c] = true;
-                        stayChanged = true;
-                        break;
+                    let nr = r + dv[0];
+                    let nc = c + dv[1];
+                    let stepped = 0;
+                    let settled = false;
+                    while (stepped < maxSteps) {
+                        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || canStay[nr][nc]) {
+                            settled = true;
+                            break;
+                        }
+                        const nbrDirs = getDirsAt(nr, nc);
+                        if (nbrDirs && canReach[nr][nc] && nbrDirs.includes(OPPOSITE[d])) {
+                            settled = true;
+                            break;
+                        }
+                        stepped++;
+                        if (!isDash && stepped >= maxSteps) {
+                            break;
+                        }
+                        nr += dv[0];
+                        nc += dv[1];
                     }
-                    if (canStay[nr][nc]) {
-                        canStay[r][c] = true;
-                        stayChanged = true;
-                        break;
-                    }
-                    const nbrDirs = getDirsAt(nr, nc);
-                    if (nbrDirs && canReach[nr][nc] && nbrDirs.includes(OPPOSITE[d])) {
+                    if (settled) {
                         canStay[r][c] = true;
                         stayChanged = true;
                         break;
@@ -8876,6 +9427,10 @@ function computeStageSolvableUncached(stage) {
                 }
             }
         } else if (curY === -1) {
+            if (canStay[0][c] && !isHeightKilledByGuaranteedBeam(c, -1)) {
+                colHeights[c] = -1;
+                searchColPaths(c + 1, -1);
+            }
             for (let ny = 0; ny < 4; ny++) {
                 if (fixedTrue[ny][c]) break;
                 if (canStay[ny + 1][c] && !isHeightKilledByGuaranteedBeam(c, ny)) {
@@ -9246,14 +9801,12 @@ function animateImpossibleBlackout(ts) {
 
     // 後半フェーズ (760ms〜1620ms) で画面中心へ UI 要素・空背景を重力収束させる
     if (canvas) {
-        const rect = canvas.getBoundingClientRect();
-        const midX = rect.left + rect.width * 0.5;
-        const midY = rect.top + rect.height * 0.5;
+        const pt = canvasPointToClient(TOTAL_W * 0.5, TOTAL_H * 0.5);
         if (elapsed >= impossibleBlackoutState.scanDuration) {
             updateBlackHoleUiSuck(
                 elapsed,
-                midX,
-                midY,
+                pt.x,
+                pt.y,
                 impossibleBlackoutState.scanDuration,
                 impossibleBlackoutState.suckEndTime
             );

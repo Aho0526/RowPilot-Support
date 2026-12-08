@@ -170,7 +170,9 @@
             for (let i = 0; i < stage.gimmicks.length; i++) {
                 const g = stage.gimmicks[i];
                 if (g && g.row >= 0 && g.row < ROWS && g.col >= 0 && g.col < COLS) {
-                    gimmickAt[g.row][g.col] = g;
+                    if (!gimmickAt[g.row][g.col]) {
+                        gimmickAt[g.row][g.col] = g;
+                    }
                     if (g.purpleBorder) {
                         requiredList.push({ row: g.row, col: g.col });
                     }
@@ -279,11 +281,21 @@
             }
         }
 
-        const maxTicks = 80;
+        const maxTicks = 300;
         let tickCount = 0;
         let lastStopTick = 0;
         const supernovas = [];
         let blackHoleCount = 0;
+
+        const makeSystemStateKey = (movingList, swKey) => {
+            return movingList
+                .map(b => `${b.id}:${b.col},${b.row},${b.dir},${b.mode},${b.remainingSteps}`)
+                .join(';') + '#' + swKey;
+        };
+        const systemHistory = [{
+            tick: 0,
+            key: makeSystemStateKey(blocks.filter(b => b.isMoving), initSwitchKey)
+        }];
 
         while (tickCount < maxTicks) {
             tickCount++;
@@ -395,23 +407,39 @@
                     }
                 }
                 let collided = false;
+                const candidateSpots = [];
                 targetGroups.forEach((grp, cellIdx) => {
                     if (grp.length > 1) {
                         const nc = cellIdx % COLS;
                         const nr = (cellIdx - nc) / COLS;
-                        if (!supernovas.some(s => s.col === nc && s.row === nr)) {
-                            supernovas.push({ col: nc, row: nr, tick: tickCount });
-                        }
                         for (let k = 0; k < grp.length; k++) {
                             grp[k].isMoving = false;
                             intentions.delete(grp[k].id);
                         }
                         collided = true;
-                        sameCellCollisionOccurred = true;
+                        candidateSpots.push({ nc, nr });
                     }
                 });
                 if (collided) {
                     resolveStoppedQueue();
+                    for (let si = 0; si < candidateSpots.length; si++) {
+                        const sp = candidateSpots[si];
+                        let hasStuckOccupant = false;
+                        for (let bi = 0; bi < blocks.length; bi++) {
+                            if (!blocks[bi].isMoving && blocks[bi].col === sp.nc && blocks[bi].row === sp.nr) {
+                                hasStuckOccupant = true;
+                                break;
+                            }
+                        }
+                        if (hasStuckOccupant) continue;
+                        if (!supernovas.some(s => s.col === sp.nc && s.row === sp.nr)) {
+                            supernovas.push({ col: sp.nc, row: sp.nr, tick: tickCount });
+                            sameCellCollisionOccurred = true;
+                        }
+                    }
+                    if (sameCellCollisionOccurred) {
+                        resolveStoppedQueue();
+                    }
                 }
             };
 
@@ -473,29 +501,13 @@
                 if (blocks[i].isMoving) stillMoving.push(blocks[i]);
             }
 
+            const curSwitchKey = getSimSwitchKey();
+            const sysStateKey = makeSystemStateKey(stillMoving, curSwitchKey);
+            systemHistory.push({ tick: tickCount, key: sysStateKey });
+
             if (stillMoving.length > 0) {
-                const curSwitchKey = getSimSwitchKey();
-                let matchedCount = 0;
                 for (let i = 0; i < stillMoving.length; i++) {
                     const b = stillMoving[i];
-                    let matched = false;
-                    for (let hi = b.history.length - 1; hi >= 0; hi--) {
-                        const h = b.history[hi];
-                        if (h.tick < lastStopTick) break;
-                        if (
-                            h.col === b.col &&
-                            h.row === b.row &&
-                            h.dir === b.dir &&
-                            h.mode === b.mode &&
-                            h.remainingSteps === b.remainingSteps &&
-                            h.switchKey === curSwitchKey &&
-                            (b.pathLen - 1 - h.pathIndex) >= 2
-                        ) {
-                            matched = true;
-                            break;
-                        }
-                    }
-                    if (matched) matchedCount++;
                     b.history.push({
                         col: b.col,
                         row: b.row,
@@ -508,7 +520,17 @@
                     });
                 }
 
-                if (matchedCount === stillMoving.length) {
+                let prevSystemTick = -1;
+                for (let hi = systemHistory.length - 2; hi >= 0; hi--) {
+                    const sh = systemHistory[hi];
+                    if (sh.tick < lastStopTick) break;
+                    if (sh.key === sysStateKey && (tickCount - sh.tick) >= 2) {
+                        prevSystemTick = sh.tick;
+                        break;
+                    }
+                }
+
+                if (prevSystemTick !== -1) {
                     blackHoleCount = stillMoving.length;
                     break;
                 }
@@ -662,15 +684,17 @@
                     keyframes.push({ x: curX, y: curY, type: 'done', time: curTime });
                     break;
                 } else if (curY === goalRow - 1) {
+                    const dropX = COLS - 0.45;
                     keyframes[curKfIdx].type = 'walk';
-                    curTime += (COLS - 0.15 - curX) / WALK_SPEED * 16.67;
-                    curX = COLS - 0.15;
+                    curTime += Math.max(0.05, dropX - curX) / WALK_SPEED * 16.67;
+                    curX = dropX;
                     keyframes.push({ x: curX, y: curY, type: 'fall', time: curTime });
                     curTime += 60;
                     curY = goalRow;
                     keyframes.push({ x: curX, y: curY, type: 'walk', time: curTime });
-                    curTime += (COLS - 0.5 + 0.15 - curX) / WALK_SPEED * 16.67;
-                    curX = COLS - 0.5 + 0.15;
+                    const goalEndX = COLS - 0.5 + 0.15;
+                    curTime += Math.max(0.05, goalEndX - curX) / WALK_SPEED * 16.67;
+                    curX = goalEndX;
                     keyframes.push({ x: curX, y: curY, type: 'done', time: curTime });
                     break;
                 } else {
@@ -695,9 +719,10 @@
 
                 if (ceilHit || jumpBlocked || ceilBlocked) {
                     keyframes[curKfIdx].type = 'crash';
-                    const cd = Math.min(0.35, nextCol - curX - 0.05);
-                    curTime += Math.max(cd, 0.05) / WALK_SPEED * 16.67;
-                    curX = Math.min(curX + Math.max(cd, 0.05), nextCol - 0.02);
+                    const targetCrashX = nextCol - 0.65;
+                    const stepDist = Math.max(0.05, targetCrashX - curX);
+                    curTime += stepDist / WALK_SPEED * 16.67;
+                    curX = Math.min(curX + stepDist, nextCol - 0.02);
                     keyframes.push({ x: curX, y: curY, type: 'fail', time: curTime });
                     failKind = ceilHit ? 'ceiling' : 'wall';
                     failCol = nextCol;
@@ -831,7 +856,7 @@
                             const isPureVerticalMove = Math.abs(p1.cx - p0.cx) < 1e-6;
                             if (!isPureVerticalMove) {
                                 const enteringFromSide = (p0.cx < b.rawMinX && p1.cx >= b.rawMinX) || (p0.cx > b.rawMaxX && p1.cx <= b.rawMaxX);
-                                const walkingInside = (prevKf.type !== 'fall' && prevKf.type !== 'jump') && p0.cx >= b.rawMinX && p0.cx <= b.rawMaxX;
+                                const walkingInside = (prevKf.type !== 'fall' && (prevKf.type !== 'jump' || s === 0)) && p0.cx >= b.rawMinX && p0.cx <= b.rawMaxX;
                                 if (enteringFromSide || walkingInside) {
                                     let hitU = null;
                                     if (walkingInside && Math.abs(p0.centerY - b.beamY) <= 17) {
@@ -1039,19 +1064,20 @@
                     const g = gimmickAt[r][c];
                     const dirs = getDirsAt(r, c);
                     if (!dirs) continue;
-                    // 注意: step でも別セルのブロックに玉突きされる手前までは 1 マス、dash は直進全マスに到達可能
                     const isDash = (g.type === 'dash' || (g.type === 'switch' && getEffectiveGimmickMoveType(g) === 'dash'));
+                    const maxSteps = isDash ? ROWS + COLS : Math.max(1, Number(g.steps) || 1);
                     for (let di = 0; di < dirs.length; di++) {
                         const dv = DIR_DELTA[dirs[di]];
                         if (!dv) continue;
                         let nr = r + dv[0];
                         let nc = c + dv[1];
-                        while (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                        let stepCount = 0;
+                        while (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && stepCount < maxSteps) {
                             if (!canReach[nr][nc]) {
                                 canReach[nr][nc] = true;
                                 changed = true;
                             }
-                            if (!isDash) break;
+                            stepCount++;
                             nr += dv[0];
                             nc += dv[1];
                         }
@@ -1076,18 +1102,20 @@
                     const dirs = getDirsAt(cur.r, cur.c);
                     if (!dirs) continue;
                     const isDash = (g.type === 'dash' || (g.type === 'switch' && getEffectiveGimmickMoveType(g) === 'dash'));
+                    const maxSteps = isDash ? ROWS + COLS : Math.max(1, Number(g.steps) || 1);
                     for (let di = 0; di < dirs.length; di++) {
                         const dv = DIR_DELTA[dirs[di]];
                         if (!dv) continue;
                         let nr = cur.r + dv[0];
                         let nc = cur.c + dv[1];
-                        while (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                        let stepCount = 0;
+                        while (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && stepCount < maxSteps) {
                             colMask |= (1 << nc);
                             if (!vis[nr][nc]) {
                                 vis[nr][nc] = true;
                                 q.push({ r: nr, c: nc });
                             }
-                            if (!isDash) break;
+                            stepCount++;
                             nr += dv[0];
                             nc += dv[1];
                         }
@@ -1114,19 +1142,35 @@
                     if (canStay[r][c] || !canReach[r][c]) continue;
                     const dirs = getDirsAt(r, c);
                     if (!dirs) continue;
+                    const g = gimmickAt[r][c];
+                    const isDash = g && (g.type === 'dash' || (g.type === 'switch' && getEffectiveGimmickMoveType(g) === 'dash'));
+                    const maxSteps = isDash ? (ROWS + COLS) : Math.max(1, Number(g && g.steps) || 1);
                     for (let di = 0; di < dirs.length; di++) {
                         const d = dirs[di];
                         const dv = DIR_DELTA[d];
                         if (!dv) continue;
-                        const nr = r + dv[0];
-                        const nc = c + dv[1];
-                        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || canStay[nr][nc]) {
-                            canStay[r][c] = true;
-                            stayChanged = true;
-                            break;
+                        let nr = r + dv[0];
+                        let nc = c + dv[1];
+                        let stepped = 0;
+                        let settled = false;
+                        while (stepped < maxSteps) {
+                            if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || canStay[nr][nc]) {
+                                settled = true;
+                                break;
+                            }
+                            const nbrDirs = getDirsAt(nr, nc);
+                            if (nbrDirs && canReach[nr][nc] && nbrDirs.includes(OPPOSITE_DIR[d])) {
+                                settled = true;
+                                break;
+                            }
+                            stepped++;
+                            if (!isDash && stepped >= maxSteps) {
+                                break;
+                            }
+                            nr += dv[0];
+                            nc += dv[1];
                         }
-                        const nbrDirs = getDirsAt(nr, nc);
-                        if (nbrDirs && canReach[nr][nc] && nbrDirs.includes(OPPOSITE_DIR[d])) {
+                        if (settled) {
                             canStay[r][c] = true;
                             stayChanged = true;
                             break;
@@ -1217,6 +1261,10 @@
                     }
                 }
             } else if (curY === -1) {
+                if (canStay[0][c] && !isHeightKilledByGuaranteedBeam(c, -1)) {
+                    colHeights[c] = -1;
+                    dfsPaths(c + 1, -1);
+                }
                 for (let ny = 0; ny < 4; ny++) {
                     if (fixedTrue[ny][c]) break;
                     if (canStay[ny + 1][c] && !isHeightKilledByGuaranteedBeam(c, ny)) {
@@ -1380,17 +1428,19 @@
                 const dirs = getDirsAt(r, c);
                 if (!dirs) continue;
                 const isDash = (g.type === 'dash' || (g.type === 'switch' && getEffectiveGimmickMoveType(g) === 'dash'));
+                const maxSteps = isDash ? ROWS + COLS : Math.max(1, Number(g.steps) || 1);
                 for (let di = 0; di < dirs.length; di++) {
                     const dv = DIR_DELTA[dirs[di]];
                     if (!dv) continue;
                     let nr = r + dv[0];
                     let nc = c + dv[1];
-                    while (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                    let stepCount = 0;
+                    while (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && stepCount < maxSteps) {
                         const list = reverseOriginsAt[nr][nc];
                         if (!list.some(p => p.r === r && p.c === c)) {
                             list.push({ r, c });
                         }
-                        if (!isDash) break;
+                        stepCount++;
                         nr += dv[0];
                         nc += dv[1];
                     }
@@ -1492,6 +1542,7 @@
     function* createMinSolutionSearchGenerator(stage, options = {}) {
         const lookup = buildStageLookup(stage);
         const { forbidden, requiredList, maxBlocks } = lookup;
+        const allowExceed = Boolean(options.allowExceedMaxBlocks);
 
         // 必須セルが禁止マスと重複していたら絶対不可能
         for (let i = 0; i < requiredList.length; i++) {
@@ -1503,6 +1554,15 @@
                     message: `紫枠の必須マス ${requiredList[i].col},${requiredList[i].row} が禁止マスと重なっているためクリア不可能です`
                 };
             }
+        }
+
+        if (!allowExceed && requiredList.length > maxBlocks) {
+            return {
+                found: false,
+                reasonCode: 'required_exceeds_max',
+                evaluatedCount: 0,
+                message: `紫枠の必須マス数 ${requiredList.length}個 が maxBlocks ${maxBlocks}個 を超えているためクリア不可能です`
+            };
         }
 
         let evaluatedCount = 0;
@@ -1537,6 +1597,15 @@
             }
         }
 
+        if (!allowExceed && maxBlocks === 0) {
+            return {
+                found: false,
+                reasonCode: 'unsolvable_within_max',
+                evaluatedCount,
+                message: 'maxBlocks が 0個 に設定されており、0個ではゴールできないためクリア不可能です'
+            };
+        }
+
         const analysis = analyzeStageStructure(lookup);
         if (analysis.paths.length === 0) {
             return {
@@ -1544,6 +1613,15 @@
                 reasonCode: 'no_structural_path',
                 evaluatedCount,
                 message: 'どのブロック配置でも足場またはレーザー回避経路が成立しないためクリア不可能です'
+            };
+        }
+
+        if (!allowExceed && analysis.paths[0].minNeed > maxBlocks) {
+            return {
+                found: false,
+                reasonCode: 'unsolvable_within_max',
+                evaluatedCount,
+                message: `経路成立に最低 ${analysis.paths[0].minNeed}個 のブロックが必要なため、現在の maxBlocks ${maxBlocks}個 以内ではクリア不可能です`
             };
         }
 
@@ -1683,7 +1761,7 @@
             bucket.add(mask);
         };
 
-        const maxSearchLimit = options.allowExceedMaxBlocks !== false
+        const maxSearchLimit = allowExceed
             ? Math.min(N, Math.max(maxBlocks, 14))
             : Math.min(N, maxBlocks);
 
@@ -1734,7 +1812,7 @@
         // 既定の stage.solution も有効なら上限キャップの基準として保持
         let knownUpperBound = null;
         if (Array.isArray(stage.solution) && stage.solution.length > 0) {
-            const curVal = validateSolution(stage, stage.solution, { ignoreMaxBlocks: true });
+            const curVal = validateSolution(stage, stage.solution, { ignoreMaxBlocks: allowExceed });
             if (curVal.ok) {
                 knownUpperBound = {
                     solution: stage.solution.map(p => ({ col: p.col, row: p.row })),
@@ -2040,9 +2118,11 @@
 
         return {
             found: false,
-            reasonCode: 'unsolvable',
+            reasonCode: allowExceed ? 'unsolvable' : 'unsolvable_within_max',
             evaluatedCount,
-            message: 'すべての有効なブロック配置を検証しましたが、ゴールに到達できる解は存在しません'
+            message: allowExceed
+                ? 'すべての有効なブロック配置を検証しましたが、ゴールに到達できる解は存在しません'
+                : `現在の maxBlocks ${maxBlocks}個 以内ではゴールに到達できる配置は存在しません`
         };
     }
 

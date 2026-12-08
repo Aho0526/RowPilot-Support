@@ -254,7 +254,7 @@
                     <tr>
                         <td><b>ブロック配置 / 削除</b></td>
                         <td><span class="kbd">クリック</span> または <span class="kbd">Q</span>〜<span class="kbd">N</span></td>
-                        <td>マス目をクリックするか、右上に小さく表示された対応キーを押す</td>
+                        <td>マス目をクリックするか、キーボードのQ〜Nキーで直接配置</td>
                     </tr>
                     <tr>
                         <td><b>ゲーム開始</b></td>
@@ -262,9 +262,9 @@
                         <td>配置したブロックでキャラクターを走らせる</td>
                     </tr>
                     <tr>
-                        <td><b>全リセット</b></td>
-                        <td><span class="kbd">M</span> / <span class="kbd">Shift</span></td>
-                        <td>配置したブロックをすべてクリアする</td>
+                        <td><b>全リセット / キャンセル</b></td>
+                        <td><span class="kbd">M</span></td>
+                        <td>配置中のブロックをすべてクリア、または実行をキャンセルして戻す</td>
                     </tr>
                     <tr>
                         <td><b>1手戻す</b></td>
@@ -309,6 +309,20 @@
                     <div class="gimmick-desc">
                         <b>紫色の太枠（必須配置）：</b><br>
                         このマスには<b>必ずブロックを配置</b>する必要があります（置かないとスタートできません）。
+                    </div>
+                </div>
+                <div class="gimmick-item">
+                    <div class="gimmick-badge" style="background: rgba(245, 158, 11, 0.16); color: #d97706; border: 2px solid #f59e0b;">↻</div>
+                    <div class="gimmick-desc">
+                        <b>黄色の枠（スイッチブロック）：</b><br>
+                        通過したブロックを順番で次の向きへ切り替え、<b>最後の向きに到達した後はその向きで固定</b>されます。枠下の丸点の数で総回数と現在の残り段階が分かります。
+                    </div>
+                </div>
+                <div class="gimmick-item">
+                    <div class="gimmick-badge" style="background: rgba(239, 68, 68, 0.14); color: #dc2626; border: 2px solid #ef4444;">―</div>
+                    <div class="gimmick-desc">
+                        <b>レーザー照射装置：</b><br>
+                        スタート後にマスの辺から一直線にビームを発射します。キャラクターが当たると即ミスになりますが、<b>途中にブロックがあるとビームを遮断</b>できます。
                     </div>
                 </div>
                 <div class="gimmick-item">

@@ -1180,7 +1180,7 @@
                     <a href="editor/" class="header-link-btn btn-nav-primary">本格Webエディタ (VS Code風)</a>
                     <a href="./" class="header-link-btn btn-nav-secondary">ゲーム本編を遊ぶ</a>
                     <a href="how-to-play.html" target="_blank" class="header-link-btn btn-nav-secondary">操作ガイド</a>
-                    <button type="button" class="header-link-btn btn-nav-secondary" id="openPlaygroundBtn" onclick="togglePlayground(true)">旧ライブエディタ</button>
+                    <button type="button" class="header-link-btn btn-nav-secondary" id="openPlaygroundBtn" onclick="togglePlayground()">旧ライブエディタ</button>
                 </div>
             </header>
 
@@ -1496,7 +1496,7 @@
                     </div>
 
                     <div style="margin-top: 20px; text-align: center;">
-                        <button class="header-link-btn primary" onclick="switchTab('stages')" style="font-size: 14px; padding: 10px 18px;">
+                        <button class="header-link-btn btn-nav-primary" onclick="switchTab('stages')" style="font-size: 14px; padding: 10px 18px;">
                             次へ進む: 実践 ステージ改造チュートリアル →
                         </button>
                     </div>
@@ -1570,10 +1570,11 @@
                     <div class="code-container">
                         <div class="code-header"><span>最小のステージ（コピーして使えます）</span></div>
                         <pre><code>{
-    id: 20,
-    title: 'ステージ 20',
+    id: 27,
+    title: 'ステージ 27',
     subtitle: 'はじめての自作',
     maxBlocks: 3,
+    targetBlocks: 3,
     startRow: 3,
     goalRow: 1,
     forbidden: [],
@@ -1593,7 +1594,7 @@
                         </div>
                         <div class="param-body">
                             <b>一言で:</b> ステージの番号です。<br>
-                            <b>値:</b> 1 から順番に、他と重複しない整数。20番目なら <code>id: 20</code>。<br>
+                            <b>値:</b> 1 から順番に、他と重複しない整数。27番目なら <code>id: 27</code>。<br>
                             <b>よくある間違い:</b> 他のステージと同じ番号にすると、どちらか分からなくなります。
                             <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 10)">エディタで実物を見る</button></div>
                         </div>
@@ -1606,7 +1607,7 @@
                         </div>
                         <div class="param-body">
                             <b>一言で:</b> 画面上のステージ名です。<br>
-                            <b>値:</b> <code>'</code> で囲んだ好きな文字。例: <code>title: 'ステージ 20'</code><br>
+                            <b>値:</b> <code>'</code> で囲んだ好きな文字。例: <code>title: 'ステージ 27'</code><br>
                             <b>よくある間違い:</b> 引用符を閉じ忘れると、その先のコードが全部文字列扱いになります。
                             <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 11)">エディタで実物を見る</button></div>
                         </div>
@@ -1631,9 +1632,20 @@
                         </div>
                         <div class="param-body">
                             <b>一言で:</b> プレイヤーが置けるブロックの数です。難易度を決める一番大事な数字です。<br>
-                            <b>値:</b> 整数。既存の19ステージでは 5〜7 です。目安もこの範囲です。<br>
+                            <b>値:</b> 0〜25の整数。公式の全26ステージでは主に 4〜7 です。目安もこの範囲です。<br>
                             <b>ポイント:</b> 正解（<code>solution</code>）の数より小さくするとクリアできません。同じか、少し多くします。
                             <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 13)">エディタで実物を見る</button></div>
+                        </div>
+                    </div>
+
+                    <div class="param-table-card">
+                        <div class="param-header">
+                            <span class="param-name">targetBlocks <span class="dict-badge opt">任意</span></span>
+                            <span class="param-type">数値 0〜25</span>
+                        </div>
+                        <div class="param-body">
+                            <b>一言で:</b> 星2の達成条件になる目標ブロック数です。<br>
+                            <b>省略時:</b> <code>solution</code> の個数、それも無ければ <code>maxBlocks</code> が使われます。0個クリアのステージでは <code>targetBlocks: 0</code> も指定できます。
                         </div>
                     </div>
 
@@ -1709,9 +1721,10 @@
                     <table class="dict-table">
                         <tr><th>項目</th><th>必要？</th><th>意味</th></tr>
                         <tr><td><code>col</code>, <code>row</code></td><td>必須</td><td>マスの位置</td></tr>
-                        <tr><td><code>type</code></td><td>矢印を付けるなら必須</td><td><code>'dash'</code> か <code>'step'</code></td></tr>
-                        <tr><td><code>dir</code></td><td>矢印を付けるなら必須</td><td>矢印の向き</td></tr>
-                        <tr><td><code>steps</code></td><td>任意</td><td>step で動くマスの数</td></tr>
+                        <tr><td><code>type</code></td><td>矢印・スイッチを付けるなら必須</td><td><code>'dash'</code>、<code>'step'</code>、<code>'switch'</code></td></tr>
+                        <tr><td><code>dir</code> / <code>dirs</code></td><td>方向設定に必須</td><td>向き文字列、またはスイッチ用の向き配列</td></tr>
+                        <tr><td><code>steps</code></td><td>任意</td><td>step モードで動くマスの数</td></tr>
+                        <tr><td><code>switchCount</code>, <code>moveType</code></td><td>任意</td><td>スイッチの回数や挙動（<code>'step'</code> / <code>'dash'</code>）</td></tr>
                         <tr><td><code>purpleBorder</code></td><td>任意</td><td>必ずブロックを置くマスにする</td></tr>
                     </table>
 
@@ -1757,6 +1770,28 @@
                                 <div class="mini-grid" data-step="2,2,up"></div>
                                 <div class="dict-fig-cap"><code>{ col: 2, row: 2, type: 'step', dir: 'up' }</code><br>置いたブロックが上に1マス動きます。</div>
                             </div>
+                        </div>
+                    </div>
+
+                    <div class="param-table-card">
+                        <div class="param-header">
+                            <span class="param-name">type: 'switch'</span>
+                            <span class="param-type">文字列</span>
+                        </div>
+                        <div class="param-body">
+                            <b>一言で:</b> 黄枠のスイッチ。ブロックが通過するたびに順番に次の向きへ切り替わり、最後の向きに到達した後はその向きに固定されます。<br>
+                            <b>指定方法:</b> <code>dirs: ['right', 'down']</code> のように配列で並べるか、<code>dir: 'right', switchCount: 2</code> で時計回り回転を指定し、<code>moveType: 'step'</code> または <code>'dash'</code> で移動種別を選びます。
+                        </div>
+                    </div>
+
+                    <div class="param-table-card">
+                        <div class="param-header">
+                            <span class="param-name">lasers <span class="dict-badge opt">任意</span></span>
+                            <span class="param-type">配列（照射装置のリスト）</span>
+                        </div>
+                        <div class="param-body">
+                            <b>一言で:</b> スタート後にマスの辺から直進ビームを発射するレーザーのリストです。<br>
+                            <b>書き方:</b> <code>[{ col: 4, row: 0, side: 'right' }]</code> のように座標と辺 <code>'top'</code> / <code>'right'</code> / <code>'bottom'</code> / <code>'left'</code> を指定します。経路上のブロックでビームを遮断できます。
                         </div>
                     </div>
 
@@ -1993,7 +2028,7 @@
                             <tr>
                                 <td><code>'select'</code></td>
                                 <td>ステージ選び</td>
-                                <td>1〜19のステージ一覧から遊びたいステージを選びます。</td>
+                                <td>全26ステージの一覧から遊びたいステージを選びます。</td>
                                 <td>選んだら → <code>'place'</code></td>
                             </tr>
                             <tr>
@@ -2016,9 +2051,17 @@
                                 <td><code>'running'</code></td>
                                 <td>いざ出発！</td>
                                 <td>
-                                    キャラクターが土管から飛び出して、ブロックの上をダッシュ！ ジャンプや落下を判定します。
+                                    キャラクターが土管から飛び出して、ブロックの上をダッシュ！ ジャンプ・落下・レーザー被弾を判定します。
                                 </td>
-                                <td>ゴール → <code>'clear'</code><br>ミス → <code>'gameover'</code></td>
+                                <td>ゴール → <code>'clear'</code><br>ミス → <code>'gameover'</code> / <code>'laser_death'</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>'supernova'</code> / <code>'blackhole'</code> / <code>'dual_event'</code> / <code>'impossible_blackout'</code></td>
+                                <td>特殊演出</td>
+                                <td>
+                                    ブロック衝突による超新星爆発や無限ループによるブラックホール演出、解けない自作ステージの転送演出を実行します。
+                                </td>
+                                <td>演出終了 → <code>'place'</code></td>
                             </tr>
                             <tr>
                                 <td><code>'clear'</code></td>
@@ -2074,8 +2117,8 @@
                     </p>
                     <div class="info-card tip">
                         <div class="card-title">絶対に比率を崩さない「額縁ルール」</div>
-                        ゲーム画面の本来の比率は <b>496 : 324</b> です。<br>
-                        CSS に <code>aspect-ratio: 496 / 324;</code> と指定することで、ウィンドウの幅が縮んでも、高さが低くなっても、
+                        ゲーム画面の本来の比率は <b>496 : 376</b> です。<br>
+                        CSS に <code>aspect-ratio: 496 / 376;</code> と指定することで、ウィンドウの幅が縮んでも、高さが低くなっても、
                         自動的に正方形の比率を保ったまま綺麗に全体が縮小・拡大されます。
                     </div>
                 </div>
@@ -2223,7 +2266,7 @@
                             </tr>
                             <tr>
                                 <td><b>右端のゴール列に着いた！</b></td>
-                                <td>ゴールの高さと同じか、1段下からジャンプしてGOALマスに飛び込みます！</td>
+                                <td>ゴールと同じ高さ、1段上（飛び降り着地）、または1段下（頭上が空いている場合）からGOALマスに飛び込みます！</td>
                                 <td>ステージクリア！</td>
                             </tr>
                         </tbody>
@@ -2383,8 +2426,8 @@
                             </div>
                         </div>
                         <pre><code>    {
-        id: 20,                          // ステージ番号 (前の番号の続き)
-        title: 'ステージ 20',             // ステージ名
+        id: 99,                          // ステージ番号 (既存と重複しない番号)
+        title: 'ステージ 99',             // ステージ名
         subtitle: '連鎖移動の応用',        // サブタイトル（ヒント）
         maxBlocks: 6,                    // 最大ブロック数
         startRow: 3,                     // スタート土管の行 (0〜4)
@@ -2423,7 +2466,7 @@
                         <ul>
                             <li><b>1. 1列目の足場不足:</b> スタート土管直前（列0）に足場がないと即落下します。</li>
                             <li><b>2. 頭上衝突:</b> 1段ブロックを登る際、真上のマスにブロックがあると激突します。</li>
-                            <li><b>3. ゴール高さ不一致:</b> ゴール位置（goalRow）と同じ高さ、または1マス下からの進入でなければ壁衝突になります。</li>
+                            <li><b>3. ゴール高さ不一致:</b> ゴール位置 <code>goalRow</code> と同じ高さ、1マス上、または1マス下からの進入でなければ壁衝突になります。</li>
                         </ul>
                     </div>
                 </div>
@@ -2436,7 +2479,7 @@
 console.log(getStage());
 
 // 正解配置を自動適用
-applySolution();
+applySolutionToGrid();
 
 // 経路走査のキーフレームをシミュレート
 console.log(solveRoute());</code></pre>

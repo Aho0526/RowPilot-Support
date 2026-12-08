@@ -510,14 +510,29 @@
             this.warningLineSet = null;
             this.currentScrollLeft = 0;
             this.currentScrollTop = 0;
+            this.isEnabled = true;
+            this.isEnabledFn = null;
         }
 
-        init(options) {
+        _checkEnabled() {
+            return this.isEnabled && (this.isEnabledFn ? Boolean(this.isEnabledFn()) : true);
+        }
+
+        init(options = {}) {
+            if (options.container) this.container = options.container;
+            if (options.linesContainer) this.linesWrapper = options.linesContainer;
             this.highlightFn = options.highlightFn || ((code) => code);
             this.indentGuideFn = options.indentGuideFn || null;
             this.jumpToLineFn = options.jumpToLineFn || null;
             this.errorLineSet = options.errorLineSet || null;
             this.warningLineSet = options.warningLineSet || null;
+            if (typeof options.isEnabled === 'function') {
+                this.isEnabledFn = options.isEnabled;
+                this.isEnabled = Boolean(options.isEnabled());
+            } else if (options.isEnabled !== undefined) {
+                this.isEnabledFn = null;
+                this.isEnabled = Boolean(options.isEnabled);
+            }
 
             if (!this.container) {
                 this.container = document.getElementById('editor-sticky-scroll-container');
@@ -563,11 +578,31 @@
             this.lastRenderedKey = ''; // 強制再構築
         }
 
-        updateScroll(scrollTop, scrollLeft) {
-            if (!this.container || !this.linesWrapper || !this.scopeTree) return;
+        setEnabled(enabled) {
+            this.isEnabled = Boolean(enabled);
+            if (!this._checkEnabled()) {
+                if (this.container && this.container.style.display !== 'none') {
+                    this.container.style.display = 'none';
+                }
+                this.lastRenderedKey = '';
+                return;
+            }
+            this.lastRenderedKey = '';
+            this.updateScroll(this.currentScrollTop || 0, this.currentScrollLeft || 0);
+        }
 
+        updateScroll(scrollTop, scrollLeft) {
             this.currentScrollTop = scrollTop;
             this.currentScrollLeft = scrollLeft;
+
+            if (!this._checkEnabled()) {
+                if (this.container && this.container.style.display !== 'none') {
+                    this.container.style.display = 'none';
+                }
+                this.lastRenderedKey = '';
+                return;
+            }
+            if (!this.container || !this.linesWrapper || !this.scopeTree) return;
 
             if (scrollTop <= 0) {
                 if (this.container.style.display !== 'none') {

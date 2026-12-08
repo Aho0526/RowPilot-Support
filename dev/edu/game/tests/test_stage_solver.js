@@ -215,6 +215,20 @@ async function runAllTests() {
             id: 504, title: 'UnderMax', startRow: 2, goalRow: 2, maxBlocks: 3,
             forbidden: [], gimmicks: [], lasers: [], solution: []
         };
+        // デフォルトでは maxBlocks を厳密に遵守してクリア不可と判定すること
+        const resStrict = Solver.findMinimumSolutionSync(underMaxStage);
+        assert.strictEqual(resStrict.found, false, 'Default search must not exceed maxBlocks');
+        assert.strictEqual(resStrict.reasonCode, 'unsolvable_within_max');
+
+        const zeroMaxStage = {
+            id: 506, title: 'ZeroMax', startRow: 2, goalRow: 2, maxBlocks: 0,
+            forbidden: [], gimmicks: [], lasers: [], solution: []
+        };
+        const resZero = Solver.findMinimumSolutionSync(zeroMaxStage);
+        assert.strictEqual(resZero.found, false, 'maxBlocks: 0 when 0 blocks fails must report unsolvable_within_max');
+        assert.strictEqual(resZero.reasonCode, 'unsolvable_within_max');
+
+        // 明示的に allowExceedMaxBlocks: true を指定した場合のみ上限超過の最小解を探索
         const resSync = Solver.findMinimumSolutionSync(underMaxStage, { allowExceedMaxBlocks: true });
         assert.strictEqual(resSync.found, true);
         assert.strictEqual(resSync.blockCount, 5);
@@ -368,18 +382,31 @@ async function runAllTests() {
         // 初期状態では「配置例を確認する」ボタンは非表示
         assert.strictEqual(elMap.get('btn-builder-view-solutions').style.display, 'none', 'View solutions button must be hidden initially');
 
-        // 1. 「クリア可否をテスト」実行 -> 最小解を自動計算して盤面に配置し、maxBlocks/targetBlocks も 5 に引き上げられること
+        // 1-A. maxBlocks=4（最小解は5個）のまま「クリア可否をテスト」を実行すると、maxBlocks を無視せずクリア不可能と判定し maxBlocks=4 を勝手に書き換えないこと
+        const failRes = api.autoSolveBuilderStageSync();
+        assert.strictEqual(failRes.found, false, 'Must fail when minimum solution (5) exceeds maxBlocks (4)');
+        assert.strictEqual(elMap.get('builder-solver-status').getAttribute('data-state'), 'error');
+        assert.strictEqual(api.getBuilderState().maxBlocks, 4, 'maxBlocks must NOT be overwritten when unsolvable within maxBlocks');
+        assert.strictEqual(elMap.get('btn-builder-view-solutions').style.display, 'none');
+
+        // 1-B. maxBlocks を 6 に変更して「クリア可否をテスト」を実行 -> 6個以内の最小解(5個)を配置し、maxBlocks=6 は維持、targetBlocks=5 がセットされること
+        const maxInputEl = elMap.get('builder-input-maxblocks');
+        maxInputEl.value = '6';
+        ((listeners.get(maxInputEl) || {}).input || []).forEach(fn => fn());
+        assert.ok(elMap.get('builder-board-stats').textContent.includes('最大ブロック (maxBlocks): 6個'), 'Stats display must update immediately on maxBlocks input');
+
         const solveRes = api.autoSolveBuilderStageSync();
         assert.strictEqual(solveRes.found, true);
         assert.strictEqual(solveRes.blockCount, 5);
         assert.ok(Array.isArray(solveRes.solutions) && solveRes.solutions.length >= 1, 'All min solutions must be collected');
-        assert.strictEqual(elMap.get('builder-solver-status').getAttribute('data-state'), 'warn');
+        assert.strictEqual(elMap.get('builder-solver-status').getAttribute('data-state'), 'ok');
 
         const bState = api.getBuilderState();
-        assert.strictEqual(bState.maxBlocks, 5, 'maxBlocks should be updated to 5');
-        assert.strictEqual(bState.targetBlocks, 5, 'targetBlocks should be updated to 5');
+        assert.strictEqual(bState.maxBlocks, 6, 'maxBlocks should remain 6 as configured by user');
+        assert.strictEqual(bState.targetBlocks, 5, 'targetBlocks should be updated to minimum blockCount 5');
         const previewCode = elMap.get('builder-code-preview').textContent;
-        assert.ok(previewCode.includes('maxBlocks: 5'), 'Generated code preview must include updated maxBlocks: 5');
+        assert.ok(previewCode.includes('maxBlocks: 6'), 'Generated code preview must preserve maxBlocks: 6');
+        assert.ok(previewCode.includes('targetBlocks: 5'), 'Generated code preview must include targetBlocks: 5');
 
         // 正答存在時は右横に「配置例を確認する」ボタンが表示されること
         assert.strictEqual(elMap.get('btn-builder-view-solutions').style.display, 'inline-flex', 'View solutions button must be visible when solutions exist');
@@ -398,12 +425,13 @@ async function runAllTests() {
             elMap.get('btn-builder-undo').click();
         }
 
-        // 3. Undo ボタンで元の未配置＆maxBlocks=4 に戻せること
+        // 3. Undo ボタンで元の未配置に戻せること & maxBlocks 変更でキャッシュが失効してボタンが再び隠れること
         elMap.get('btn-builder-undo').click();
-        assert.strictEqual(api.getBuilderState().maxBlocks, 4, 'Undo must restore original maxBlocks=4');
         const afterUndoCount = api.buildStageObjectFromBuilder(false).solution.length;
         assert.strictEqual(afterUndoCount, 0, 'Undo must restore empty solution');
-        assert.strictEqual(elMap.get('btn-builder-view-solutions').style.display, 'none', 'View solutions button must hide again when board maxBlocks changes via undo');
+        maxInputEl.value = '4';
+        ((listeners.get(maxInputEl) || {}).input || []).forEach(fn => fn());
+        assert.strictEqual(elMap.get('btn-builder-view-solutions').style.display, 'none', 'View solutions button must hide again when board maxBlocks changes');
         console.log(' -> OK: 盤面エディタの統一クリア可否テスト・全正答配置例モーダル・クリック適用・Undo復元を確認しました。');
     }
 

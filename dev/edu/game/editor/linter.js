@@ -1081,15 +1081,15 @@
             "forbidden", "gimmicks", "lasers", "solution", "legends",
             "col", "row", "type", "dir", "dirs", "steps", "switchCount", "moveType", "side", "purpleBorder", "icon", "text"
         ]);
+        const strippedLines = stripJsCommentsAndLiterals(code).split("\n");
         for (let i = 0; i < lines.length; i++) {
             const rawLine = lines[i];
-            const clean = stripLineComment(rawLine);
+            const clean = strippedLines[i] || "";
             if (!clean.trim()) continue;
-            // オブジェクトのキー名らしきパターン（文字列リテラル内を除外）
-            const noStr = clean.replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g, "''");
+            // オブジェクトのキー名らしきパターン（コメント・文字列リテラル内を除外済み）
             const keyRe = /(?:^|[{,\s])\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*:/g;
             let km;
-            while ((km = keyRe.exec(noStr)) !== null) {
+            while ((km = keyRe.exec(clean)) !== null) {
                 const kName = km[1];
                 if (!VALID_STAGE_KEYS.has(kName)) {
                     const closestKey = findClosestInCollection(kName, VALID_STAGE_KEYS, 3);
@@ -1188,9 +1188,16 @@
                 }
             });
 
-            if (typeof stage.maxBlocks === "number" && (stage.maxBlocks <= 0 || stage.maxBlocks > 25)) {
+            if (typeof stage.maxBlocks === "number" && (stage.maxBlocks < 0 || stage.maxBlocks > 25 || !Number.isInteger(stage.maxBlocks))) {
                 const pLine = findPropLineFrom(stLine, "maxBlocks");
-                issues.push(createIssue(pLine, 1, "ステージ " + (stage.id || stageNum) + " の maxBlocks (" + stage.maxBlocks + ") が範囲外です", "配置可能ブロック数は 1〜25 の整数を指定してください。", stage.maxBlocks <= 0 ? "error" : "warning", lines[pLine - 1] || "", true));
+                issues.push(createIssue(pLine, 1, "ステージ " + (stage.id || stageNum) + " の maxBlocks (" + stage.maxBlocks + ") が範囲外です", "配置可能ブロック数は 0〜25 の整数を指定してください。", (stage.maxBlocks < 0 || !Number.isInteger(stage.maxBlocks)) ? "error" : "warning", lines[pLine - 1] || "", true));
+            }
+
+            if (stage.targetBlocks !== undefined) {
+                const tLine = findPropLineFrom(stLine, "targetBlocks");
+                if (typeof stage.targetBlocks !== "number" || stage.targetBlocks < 0 || stage.targetBlocks > 25 || !Number.isInteger(stage.targetBlocks)) {
+                    issues.push(createIssue(tLine, 1, "ステージ " + (stage.id || stageNum) + " の targetBlocks (" + stage.targetBlocks + ") が不正です", "目標ブロック数は 0〜25 の整数を指定してください。", "error", lines[tLine - 1] || "", true));
+                }
             }
 
             if (Array.isArray(stage.forbidden)) {
@@ -1211,7 +1218,13 @@
                     if (g && g.type && !VALID_GIMMICK_TYPES.includes(g.type)) {
                         issues.push(createIssue(gLine, 1, "ステージ " + (stage.id || stageNum) + " の ギミック種別「" + g.type + "」は無効です", "指定できる type は 'dash'（水色矢印）、'step'（緑矢印）、'switch'（スイッチブロック）です。", "error", lines[gLine - 1] || "", true));
                     }
+                    if (g && (g.type === "dash" || g.type === "step") && !g.dir) {
+                        issues.push(createIssue(gLine, 1, "ステージ " + (stage.id || stageNum) + " の " + g.type + " ギミックに向き dir がありません", "向き dir に 'up', 'down', 'left', 'right' のいずれかを指定してください。", "error", lines[gLine - 1] || "", true));
+                    }
                     if (g && g.type === "switch") {
+                        if (g.dirs === undefined && !g.dir) {
+                            issues.push(createIssue(gLine, 1, "ステージ " + (stage.id || stageNum) + " の スイッチブロックに dirs または dir がありません", "dirs 配列または初期の向き dir を指定してください。", "error", lines[gLine - 1] || "", true));
+                        }
                         if (g.dirs !== undefined) {
                             if (!Array.isArray(g.dirs) || g.dirs.length < 2 || g.dirs.length > 4 || g.dirs.some(d => !VALID_GIMMICK_DIRS.includes(d))) {
                                 issues.push(createIssue(gLine, 1, "ステージ " + (stage.id || stageNum) + " の スイッチブロック dirs 設定が不正です", "dirs は 'up', 'down', 'left', 'right' から 2〜4 個の配列で指定してください。", "error", lines[gLine - 1] || "", true));
@@ -1223,6 +1236,9 @@
                         if (g.moveType !== undefined && g.moveType !== "step" && g.moveType !== "dash") {
                             issues.push(createIssue(gLine, 1, "ステージ " + (stage.id || stageNum) + " の スイッチブロック moveType「" + g.moveType + "」は無効です", "moveType は 'step' または 'dash' を指定してください。", "error", lines[gLine - 1] || "", true));
                         }
+                    }
+                    if (g && g.steps !== undefined && (typeof g.steps !== "number" || !Number.isInteger(g.steps) || g.steps < 1 || g.steps > 15)) {
+                        issues.push(createIssue(gLine, 1, "ステージ " + (stage.id || stageNum) + " の ギミック steps (" + g.steps + ") が範囲外です", "steps は 1〜15 の整数を指定してください。", "error", lines[gLine - 1] || "", true));
                     }
                     if (g && g.dir && !VALID_GIMMICK_DIRS.includes(g.dir)) {
                         issues.push(createIssue(gLine, 1, "ステージ " + (stage.id || stageNum) + " の ギミック向き「" + g.dir + "」は無効です", "向き dir は 'up', 'down', 'left', 'right' のいずれかを指定してください。", "error", lines[gLine - 1] || "", true));

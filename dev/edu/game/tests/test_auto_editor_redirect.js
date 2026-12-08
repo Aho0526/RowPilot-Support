@@ -152,9 +152,10 @@ function createGameSandbox(stagesOverride, opts = {}) {
 }
 
 // ==========================================================
-// Test 1: 本番画面でブラックホール2体以上出現時、暗転完了後にDROPせずエディタ遷移すること
+// Test 1: 自作モード(?mode=custom)でブラックホール2体以上出現時、暗転完了後にDROPせずエディタ遷移すること
+// 同時に公式モード・共有モードでは2体BHでも遷移しないことを確認
 // ==========================================================
-console.log('Test 1: ブラックホール2体以上（12体・2体）の暗転直結エディタ遷移検証');
+console.log('Test 1: ?mode=custom 時のブラックホール2体以上遷移＆公式/共有モード非遷移検証');
 {
     const photoGimmicks = [
         ...[0, 1, 2, 3, 4].map(c => ({ col: c, row: 0, type: 'dash', dir: 'down' })),
@@ -167,7 +168,26 @@ console.log('Test 1: ブラックホール2体以上（12体・2体）の暗転�
         ...[0, 1, 2, 3, 4].map(c => ({ col: c, row: 4, type: 'dash', dir: 'up' }))
     ];
     const st101 = { id: 101, title: 'ステージ 101', startRow: 2, goalRow: 2, maxBlocks: 20, forbidden: [], gimmicks: photoGimmicks, solution: [] };
-    const sb = createGameSandbox([st101]);
+
+    // 1-A: 公式モード (customMode=false) では2体BHでもエディタへ自動遷移しない
+    const sbOfficial = createGameSandbox([st101]);
+    [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [3, 2], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3]].forEach(([c, r]) => sbOfficial.sandbox.placeBlock(c, r));
+    const simOff = sbOfficial.sandbox.simulateGimmickBlockMoves();
+    assert.strictEqual(simOff.blackHoleLoops.length, 12);
+    sbOfficial.setNow(1000);
+    sbOfficial.sandbox.startBlackHole(simOff.blackHoleLoops);
+    const tlOff = vm.runInContext('blackHoleState.timeline', sbOfficial.context);
+    sbOfficial.sandbox.animateBlackHole(1000 + tlOff.BH_COLLAPSE_END + 260);
+    assert.strictEqual(sbOfficial.getRedirectedPayload(), null, 'Official mode must NOT redirect to editor on multi-BH');
+
+    // 1-B: 共有モード (sharedMode=true) でもエディタへ自動遷移しない
+    vm.runInContext('customMode = true; sharedMode = true;', sbOfficial.context);
+    sbOfficial.sandbox.animateBlackHole(1000 + tlOff.BH_COLLAPSE_END + 260);
+    assert.strictEqual(sbOfficial.getRedirectedPayload(), null, 'Shared mode must NOT redirect to editor on multi-BH');
+
+    // 1-C: 自作ステージモード (customMode=true, sharedMode=false) では暗転直結遷移する
+    const sb = createGameSandbox([st101], { search: '?mode=custom' });
+    sb.sandbox.window.__game.setCustomMode(true);
 
     // 12個BHループとなる12ブロック配置
     [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [3, 2], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3]].forEach(([c, r]) => sb.sandbox.placeBlock(c, r));
@@ -185,14 +205,14 @@ console.log('Test 1: ブラックホール2体以上（12体・2体）の暗転�
     // BH_COLLAPSE_END + 250ms 時点で暗転カーテンが張られ、DROPへ進まず即リダイレクト発動
     sb.sandbox.animateBlackHole(1000 + tl.BH_COLLAPSE_END + 260);
     const payload = sb.getRedirectedPayload();
-    assert.ok(payload, 'Must redirect to editor after multi-BH blackout');
+    assert.ok(payload, 'Must redirect to editor after multi-BH blackout in custom mode');
     assert.strictEqual(payload.stageId, 101);
     assert.strictEqual(payload.message, 'ゴールできるステージを作れ^^');
     assert.strictEqual(payload.reason, 'multi_blackhole');
     assert.strictEqual(sb.curtainEl.style.opacity, '1', 'Redirect curtain must stay opaque dark (#060814)');
     assert.strictEqual(sb.curtainEl.style.display, 'block');
 
-    // DualEvent（爆発 + 2体BH）でも同じ遷移が発動すること
+    // DualEvent（爆発 + 2体BH）でも customMode なら同じ遷移が発動すること
     const dualGimmicks = [
         { col: 0, row: 0, type: 'step', dir: 'right', steps: 1 },
         { col: 1, row: 0, type: 'dash', dir: 'left' },
@@ -202,7 +222,8 @@ console.log('Test 1: ブラックホール2体以上（12体・2体）の暗転�
         { col: 3, row: 2, type: 'step', dir: 'left', steps: 1 }
     ];
     const stDual = { id: 102, title: 'Dual 2BH', startRow: 2, goalRow: 2, maxBlocks: 10, forbidden: [], gimmicks: dualGimmicks, solution: [] };
-    const sbDual = createGameSandbox([stDual]);
+    const sbDual = createGameSandbox([stDual], { search: '?mode=custom' });
+    sbDual.sandbox.window.__game.setCustomMode(true);
     [[0, 0], [0, 4], [1, 2], [3, 2]].forEach(([c, r]) => sbDual.sandbox.placeBlock(c, r));
     const simDual = sbDual.sandbox.simulateGimmickBlockMoves();
     assert.strictEqual(simDual.blackHoleLoops.length, 2);
@@ -213,8 +234,8 @@ console.log('Test 1: ブラックホール2体以上（12体・2体）の暗転�
     const dtl = vm.runInContext('dualEventState.timeline', sbDual.context);
     sbDual.sandbox.animateDualEvent(2000 + dtl.BH_COLLAPSE_END + 260);
     const dualPayload = sbDual.getRedirectedPayload();
-    assert.ok(dualPayload && dualPayload.stageId === 102, 'Dual event with >=2 BHs must also redirect');
-    console.log(' -> OK: BH 2体以上の全吸収暗転直後にDROPせず滑らかにエディタ遷移することを確認しました。');
+    assert.ok(dualPayload && dualPayload.stageId === 102, 'Dual event with >=2 BHs must also redirect in custom mode');
+    console.log(' -> OK: ?mode=custom のみBH 2体以上で遷移し、公式・共有モードでは遷移しないことを確認しました。');
 }
 
 // ==========================================================

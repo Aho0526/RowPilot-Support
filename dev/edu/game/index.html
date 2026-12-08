@@ -122,7 +122,7 @@
             <div class="select-header">
                 <button class="nav-back-btn" id="selectBackToHomeBtn">◀ ホームへ</button>
                 <h2 class="select-title">ステージ選択</h2>
-                <div class="select-progress-badge" id="selectProgressBadge">クリア: 0 / 19</div>
+                <div class="select-progress-badge" id="selectProgressBadge">クリア: 0 / 26</div>
             </div>
             <!-- 自作ステージ適用中バナー -->
             <div class="custom-stages-banner" id="customStagesBanner" style="display: none;">
@@ -136,7 +136,7 @@
                 </div>
             </div>
             <div class="select-grid-wrap" id="selectScreenGrid">
-                <!-- 1〜19のステージカードがJSで生成される -->
+                <!-- 1〜26のステージカードがJSで生成される -->
             </div>
         </div>
     </div>
@@ -198,7 +198,7 @@
                     <button class="btn btn-start btn-large" id="startBtn" title="ゲーム開始 (Spaceキー / Enterキー)">
                         <span class="btn-main-label">スタート</span>
                     </button>
-                    <button class="btn btn-reset btn-large" id="resetBtn" title="配置を全クリア (Mキー / Shiftキー)">
+                    <button class="btn btn-reset btn-large" id="resetBtn" title="配置を全クリア (Mキー)">
                         <span class="btn-main-label">リセット</span>
                     </button>
                 </div>
@@ -265,14 +265,14 @@
                 <div class="help-rule-box">
                     <b>目的:</b> スタート土管から出るキャラクターを、ブロックを置いて右の<b>GOAL</b>まで導こう！<br>
                     <b>移動:</b> 直進歩行。1段のブロックはジャンプ。2段の壁や右の壁に衝突するとスタックしてアウト！<br>
-                    <b>ギミック:</b> 水色矢印＝端まで移動（途中の緑矢印で向きを変え1マス移動）、緑色矢印＝1マス移動、紫枠＝必須設置。<br>
+                    <b>ギミック:</b> 水色矢印＝端まで移動（途中の緑矢印で向きを変え1マス移動）、緑色矢印＝1マス移動、黄枠＝通過で順に向き変更・最終方向で固定、レーザー＝起動時に発射しブロックで遮断可能、紫枠＝必須設置。<br>
                     <b>連結:</b> 複数ブロックを置くときは、ブロック同士を縦横斜めで必ずくっつけて配置しよう！
                 </div>
                 <div class="help-section-title">主な操作方法</div>
                 <ul class="help-key-list">
                     <li><span class="modal-kbd">クリック</span> または <span class="modal-kbd">Q〜N</span>: ブロック配置 / 削除</li>
                     <li><span class="modal-kbd">Space</span> / <span class="modal-kbd">Enter</span>: スタート</li>
-                    <li><span class="modal-kbd">M</span> / <span class="modal-kbd">Shift</span>: 全リセット</li>
+                    <li><span class="modal-kbd">M</span>: 全リセット / キャンセル</li>
                     <li><span class="modal-kbd">💡ボタン</span> または <span class="modal-kbd">. (ピリオド)</span>: 答え合わせガイド表示
                     </li>
                     <li><span class="modal-kbd">Backspace</span>: 1手戻す</li>

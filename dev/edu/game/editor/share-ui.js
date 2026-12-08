@@ -45,7 +45,7 @@
 
         function isCustomStage(st) {
             const idNum = Number(st && st.id);
-            return !isNaN(idNum) && idNum >= 21;
+            return (!isNaN(idNum) && idNum > 26) || Boolean(st && st.isCustom);
         }
 
         function createStageRow(st, idx) {
@@ -104,7 +104,7 @@
                 }
             });
 
-            // 1. 作成したステージ（ID 21 / 99以降）を最優先で描画
+            // 1. 作成したステージ（ID 27 / 99以降等）を最優先で描画
             customItems.forEach(item => {
                 listEl.appendChild(createStageRow(item.stage, item.index));
             });

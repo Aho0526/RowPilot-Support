@@ -283,7 +283,7 @@
                                         </svg></span>
                                     <span class="tree-label">辞書: stages.js</span>
                                 </button>
-                                <button type="button" class="tree-item-row doc-jump-item" data-tab-target="intro">
+                                <button type="button" class="tree-item-row doc-jump-item" data-tab-target="beginner">
                                     <span class="tree-indent-guide"></span><span class="tree-indent-guide"></span>
                                     <span class="tree-chevron-spacer"></span>
                                     <span class="tree-icon doc-svg-icon"><svg viewBox="0 0 16 16" width="13" height="13"
@@ -856,8 +856,17 @@
                             </div>
                         </div>
                         <div class="builder-tool-options" id="builder-laser-options" style="display: none;">
-                            <span class="builder-opt-guide">マスをクリックするたびに設置辺が <strong>上辺(↓) → 右辺(←) → 下辺(↑) → 左辺(→) →
-                                    解除</strong> の順に切り替わります。</span>
+                            <div class="builder-opt-row">
+                                <span class="builder-opt-label">設置する辺:</span>
+                                <div class="builder-seg-group" id="builder-laser-side-btns">
+                                    <button type="button" class="builder-seg-btn active" data-side="cycle">順切替</button>
+                                    <button type="button" class="builder-seg-btn" data-side="top">上辺(↓)</button>
+                                    <button type="button" class="builder-seg-btn" data-side="right">右辺(←)</button>
+                                    <button type="button" class="builder-seg-btn" data-side="bottom">下辺(↑)</button>
+                                    <button type="button" class="builder-seg-btn" data-side="left">左辺(→)</button>
+                                </div>
+                            </div>
+                            <span class="builder-opt-guide">順切替は単一辺を順に切替、上/右/下/左辺を選ぶと同じマスに複数辺トグル配置できます。</span>
                         </div>
                     </div>
 
@@ -906,11 +915,11 @@
                         </div>
                         <div class="builder-field">
                             <label for="builder-input-maxblocks">最大 (maxBlocks)</label>
-                            <input type="number" id="builder-input-maxblocks" min="1" max="25" value="6">
+                            <input type="number" id="builder-input-maxblocks" min="0" max="25" value="6">
                         </div>
                         <div class="builder-field">
                             <label for="builder-input-targetblocks">目標 (targetBlocks)</label>
-                            <input type="number" id="builder-input-targetblocks" min="1" max="25" value="4">
+                            <input type="number" id="builder-input-targetblocks" min="0" max="25" value="4">
                         </div>
                         <div class="builder-field">
                             <label for="builder-input-title">タイトル (title)</label>
