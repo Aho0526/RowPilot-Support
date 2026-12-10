@@ -42,13 +42,13 @@ async function request(method, path, body = null) {
 export const getEssay = (essayId) =>
   request('GET', `/essays/${essayId}`);
 
-/** 自動保存（下書き content を上書き） */
-export const saveEssay = (essayId, content) =>
-  request('PATCH', `/essays/${essayId}`, { content });
+/** 自動保存（提出済み・閲覧専用のため無効化） */
+export const saveEssay = () =>
+  Promise.reject(new Error('提出済みのため編集できません'));
 
-/** レビュー依頼（バージョン作成） */
-export const requestReview = (essayId) =>
-  request('POST', `/essays/${essayId}/versions`, {});
+/** レビュー依頼（提出済み・閲覧専用のため無効化） */
+export const requestReview = () =>
+  Promise.reject(new Error('提出済みのため編集できません'));
 
 // ── Reviews ──────────────────────────────────────────────────────
 
@@ -62,16 +62,14 @@ export const getReview = (versionId, deviceId = '') => {
   return request('GET', `/reviews?${q}`);
 };
 
-/**
- * レビュー新規作成（端末識別付き）
- */
-export const createReview = (versionId, teacherName = '', deviceId = '') =>
-  request('POST', '/reviews', { version_id: versionId, teacher_name: teacherName, device_id: deviceId });
+/** レビュー新規作成（提出済み・閲覧専用のため無効化） */
+export const createReview = () =>
+  Promise.reject(new Error('提出済みのため編集できません'));
 
-/** レビュー更新（添削者名 + コメント） */
-export const updateReview = (reviewId, { teacher_name, markdown_comment }) =>
-  request('PATCH', `/reviews/${reviewId}`, { teacher_name, markdown_comment });
+/** レビュー更新（提出済み・閲覧専用のため無効化） */
+export const updateReview = () =>
+  Promise.reject(new Error('提出済みのため編集できません'));
 
-/** レビュー提出確定 */
-export const submitReview = (reviewId) =>
-  request('POST', `/reviews/${reviewId}/submit`, {});
+/** レビュー提出確定（提出済み・閲覧専用のため無効化） */
+export const submitReview = () =>
+  Promise.reject(new Error('提出済みのため編集できません'));

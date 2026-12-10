@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Update v1.0.2 Hinweise — RowPilot</title>
     <meta name="description"
-        content="RowPilot v1.0.2 Hinweise: optionale anonyme Messprotokoll-Freigabe zur Verbesserung der Pace-Genauigkeit, direkte BLE-Herzfrequenzsensor-Kopplung, Kontolöschung sowie PM5-, Team-, Sicherheits- und Anzeige-Verbesserungen.">
+        content="RowPilot v1.0.2 ist verfügbar: RowMode Live-Standort- und Statusfreigabe mit Team-Karte im MAX-Plan, optionale anonyme Messprotokoll-Freigabe zur Verbesserung der Pace-Genauigkeit, direkte BLE-Herzfrequenzsensor-Kopplung, Kontolöschung sowie PM5-, Team-, Sicherheits- und Anzeige-Verbesserungen.">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
     <style>
@@ -57,6 +57,10 @@
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 1.25rem;
             margin: 1.25rem 0 0.25rem;
+        }
+
+        .feat-highlight-grid-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
         .feat-highlight-item {
@@ -135,7 +139,8 @@
                 display: inline-block;
             }
 
-            .feat-highlight-grid {
+            .feat-highlight-grid,
+            .feat-highlight-grid-2 {
                 grid-template-columns: 1fr;
                 gap: 0.65rem;
                 margin-top: 1rem;
@@ -347,13 +352,13 @@
             <div class="policy-badge">Version 1.0.2 / Versionshinweise</div>
             <h1>Hinweise zu Update v1.0.2</h1>
             <p class="policy-lead">
-                Hier finden Sie die Neuerungen und Verbesserungen von RowPilot v1.0.2 sowie eine Bitte um optionale Mithilfe zur Verbesserung der Pace-Genauigkeit auf dem Wasser.
+                RowPilot v1.0.2 ist ab sofort im App Store verfügbar. Hier finden Sie alle Neuerungen – einschließlich der RowMode Live-Standortfreigabe für MAX-Teams – sowie Verbesserungen und eine Bitte um optionale Mithilfe zur Pace-Genauigkeit.
             </p>
-            <p class="policy-updated">Veröffentlicht: 21. November 2026<br>Aktualisiert: 5. Dezember 2026</p>
+            <p class="policy-updated">Veröffentlicht: 21. November 2026<br>Aktualisiert: 10. Dezember 2026</p>
         </div>
 
         <div class="policy-content">
-            <p>Vielen Dank, dass Sie RowPilot nutzen. Nachfolgend informieren wir über die optionale Datenspende zur Messgenauigkeit sowie alle neuen Funktionen und Verbesserungen in Version v1.0.2.</p>
+            <p>Vielen Dank, dass Sie RowPilot nutzen. Version v1.0.2 ist jetzt im App Store verfügbar. Nachfolgend informieren wir über die optionale Datenspende zur Messgenauigkeit sowie alle neuen Funktionen und Verbesserungen.</p>
 
             <div class="flow-card flow-card-highlight" id="filter-telemetry">
                 <h2><span>Bitte um Mithilfe zur Verbesserung der Messgenauigkeit</span></h2>
@@ -382,9 +387,16 @@
             <div class="flow-card">
                 <h2><span>1. Neu hinzugefügte Funktionen</span><button type="button" class="toggle-all-btn" data-expand="Alle öffnen"
                         data-collapse="Alle schließen">Alle öffnen</button></h2>
-                <p>Direkte BLE-Herzfrequenzsensor-Verbindung, Speicherung und Diagramme für Herzfrequenz und Kalorien sowie Kontolöschung direkt in der App.</p>
+                <p>RowMode Live-Standort- und Statusfreigabe für den MAX-Plan, direkte BLE-Herzfrequenzsensor-Verbindung, Speicherung und Diagramme für Herzfrequenz und Kalorien sowie Kontolöschung direkt in der App.</p>
 
-                <div class="feat-highlight-grid">
+                <div class="feat-highlight-grid feat-highlight-grid-2">
+                    <div class="feat-highlight-item">
+                        <h3>RowMode Live-Standort- &amp; Statusfreigabe mit Team-Karte (MAX-Plan)</h3>
+                        <p>
+                            Teams im MAX-Plan können während RowMode-Einheiten auf dem Wasser Position, Pace, SPM, Distanz, Herzfrequenz und Fahrstatus in Echtzeit teilen. Die Freigabe ist standardmäßig deaktiviert (Opt-in) und unterstützt Intervalle von 5 oder 10 Sekunden (automatisch 15 Sekunden bei Pause oder Stillstand). Im Hoch- und Querformat erscheint ein LIVE-Indikator zum sofortigen Beenden; beim Sitzungsende werden die Serverdaten sofort gelöscht. Standardmäßig sehen nur Eigentümer, Admins und Manager die Karte (in den Team-Einstellungen für alle freigebbar) – sowohl in der App als auch in Team Web mit Standard- und Satellitenansicht.
+                        </p>
+                    </div>
+
                     <div class="feat-highlight-item">
                         <h3>Direkte BLE-Herzfrequenzsensor-Kopplung in allen Modi</h3>
                         <p>

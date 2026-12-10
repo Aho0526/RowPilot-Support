@@ -25,10 +25,8 @@ class GameManager {
         this.isWaitingOpponent = false;
         this.lastResolvedTurn = 1;
 
-        // 初期3秒ピープ制御
-        this.peekBannerTimer = null;
-        this.localPeekStarted = false;
-        this.localPeekActive = false;
+        // 第1ターン初期位置表示制御
+        this.isInitialPeekActive = false;
         this.cachedPeekOpponentNode = null;
         this.lastServerInitialPeek = false;
 
@@ -440,6 +438,10 @@ class GameManager {
         if (peekTextEl && this.role) {
             peekTextEl.textContent = this.role === 'victim' ? lm.t('peekVictim') : lm.t('peekCriminal');
         }
+        const peekBadgeEl = document.querySelector('#initialPeekBanner .peek-countdown');
+        if (peekBadgeEl) {
+            peekBadgeEl.textContent = lm.t('peekBadgeLabel');
+        }
 
         this.refreshWaitingSubText();
 
@@ -542,76 +544,47 @@ class GameManager {
         }
     }
 
-    stopPeekBanner(rerenderMap = false) {
-        if (this.peekBannerTimer) {
-            clearInterval(this.peekBannerTimer);
-            this.peekBannerTimer = null;
-        }
-        const wasActive = this.localPeekActive;
-        this.localPeekActive = false;
+    hidePeekBanner() {
+        this.isInitialPeekActive = false;
         this.cachedPeekOpponentNode = null;
-
         const peekBanner = document.getElementById('initialPeekBanner');
         if (peekBanner) peekBanner.classList.add('hidden');
-
-        if (rerenderMap && wasActive && !this.isGameOver && window.playerManager.currentNode) {
-            const validMoves = window.mapManager.getValidMoves(window.playerManager.currentNode);
-            window.mapManager.updateDisplay({
-                myNodeId: window.playerManager.currentNode,
-                myRole: this.role,
-                selectedNextNodeId: window.playerManager.selectedNextNode,
-                opponentNodeId: null,
-                goalNodeId: this.goalNodeId,
-                validMoveNodeIds: this.isWaitingOpponent ? [] : validMoves,
-                myTrail: window.playerManager.trail,
-                isInitialPeek: false
-            });
-        }
     }
 
-    startPeekBannerCountdown() {
-        this.localPeekStarted = true;
-        this.localPeekActive = true;
-
+    updateInitialPeekBanner(active) {
         const peekBanner = document.getElementById('initialPeekBanner');
-        const peekTextEl = document.getElementById('peekBannerText');
-        const lm = window.languageManager;
         if (!peekBanner) return;
+        if (!active) {
+            peekBanner.classList.add('hidden');
+            return;
+        }
+
+        const peekTextEl = document.getElementById('peekBannerText');
+        const badgeEl = peekBanner.querySelector('.peek-countdown');
+        const lm = window.languageManager;
 
         peekBanner.classList.remove('hidden');
         if (this.role === 'victim') {
             peekBanner.classList.remove('peek-criminal');
             if (peekTextEl) {
-                peekTextEl.textContent = lm ? lm.t('peekVictim') : '双方の初期位置はこの通りです。犯罪者から逃れ、目的地へ向かいましょう。';
+                peekTextEl.textContent = lm ? lm.t('peekVictim') : '双方の初期位置を確認できます。第1ターンの移動先を双方が確定すると相手の姿は消えます。';
             }
         } else {
             peekBanner.classList.add('peek-criminal');
             if (peekTextEl) {
-                peekTextEl.textContent = lm ? lm.t('peekCriminal') : '双方の初期位置はこの通りです。チャット等を駆使して相手を襲いましょう。';
+                peekTextEl.textContent = lm ? lm.t('peekCriminal') : '双方の初期位置を確認できます。第1ターンの移動先を双方が確定すると相手の姿は消えます。';
             }
         }
-
-        let peekSec = 3;
-        const countEl = peekBanner.querySelector('.peek-countdown');
-        if (countEl) countEl.textContent = peekSec;
-
-        if (this.peekBannerTimer) clearInterval(this.peekBannerTimer);
-        this.peekBannerTimer = setInterval(() => {
-            peekSec--;
-            if (peekSec > 0) {
-                if (countEl) countEl.textContent = peekSec;
-            } else {
-                this.stopPeekBanner(true);
-            }
-        }, 1000);
+        if (badgeEl) {
+            badgeEl.textContent = lm ? lm.t('peekBadgeLabel') : '第1ターン限定';
+        }
     }
 
     resetAllGameUI() {
         this.stopPolling();
         this.stopCountdownTimer();
         this.stopDisconnectCountdown();
-        this.stopPeekBanner(false);
-        this.localPeekStarted = false;
+        this.hidePeekBanner();
         this.lastServerInitialPeek = false;
         this.isOpponentDisconnected = false;
         this.isChatBlocked = false;
@@ -668,7 +641,7 @@ class GameManager {
         this.stopPolling();
         this.stopCountdownTimer();
         this.stopDisconnectCountdown();
-        this.stopPeekBanner(false);
+        this.hidePeekBanner();
 
         if (!wasAlreadyFinished && !wasAi && targetRoomId && targetPlayerId) {
             try {
@@ -697,6 +670,7 @@ class GameManager {
         this.currentTurn = 1;
         this.lastResolvedTurn = 1;
         this.remainingTime = 900;
+        this.goalNodeId = null;
         this.syncInFlight = false;
 
         if (window.playerManager.myId !== playerId) {
@@ -881,21 +855,15 @@ class GameManager {
                 if (window.soundManager) window.soundManager.playMoveSound();
             }
 
-            // 初期位置3秒ピープ制御
-            if (room.status === 'playing' && room.isInitialPeek && turnNumber === 1) {
-                if (opponent && opponent.currentNode) {
-                    this.cachedPeekOpponentNode = opponent.currentNode;
-                }
-                if (!this.localPeekStarted && this.cachedPeekOpponentNode) {
-                    this.startPeekBannerCountdown();
-                }
-            } else if (this.localPeekActive && (turnNumber > 1 || room.status === 'finished' || !room.isInitialPeek)) {
-                this.stopPeekBanner(false);
-            }
+            // 第1ターン解決まで（双方が1手目を確定するまで）初期位置を表示
+            const shouldPeek = room.status === 'playing' && !!room.isInitialPeek && turnNumber === 1;
+            this.isInitialPeekActive = shouldPeek;
+            this.cachedPeekOpponentNode = (shouldPeek && opponent && opponent.currentNode) ? opponent.currentNode : null;
+            this.updateInitialPeekBanner(shouldPeek);
 
             const visibleOpponentNode = room.status === 'finished'
                 ? (opponent ? opponent.currentNode : null)
-                : (this.localPeekActive ? (opponent?.currentNode || this.cachedPeekOpponentNode) : null);
+                : (shouldPeek ? this.cachedPeekOpponentNode : null);
 
             const validMoves = window.mapManager.getValidMoves(window.playerManager.currentNode);
 
@@ -907,7 +875,7 @@ class GameManager {
                 goalNodeId: this.goalNodeId,
                 validMoveNodeIds: (this.isWaitingOpponent || room.status === 'finished') ? [] : validMoves,
                 myTrail: window.playerManager.trail,
-                isInitialPeek: this.localPeekActive && room.status === 'playing'
+                isInitialPeek: shouldPeek
             });
 
             const locNameEl = document.getElementById('currentLocationName');
@@ -939,7 +907,7 @@ class GameManager {
         this.stopPolling();
         this.stopCountdownTimer();
         this.stopDisconnectCountdown();
-        this.stopPeekBanner(false);
+        this.hidePeekBanner();
         if (this.isAiMode && window.aiCriminal) window.aiCriminal.stop();
 
         const statusBadge = document.getElementById('gameTurnStatusBadge');
@@ -977,16 +945,16 @@ class GameManager {
             selectedNameEl.style.color = '#0284c7';
         }
 
-        // ピープ期間中は相手初期位置マーカーを維持したまま再描画
+        // 第1ターン表示期間中は相手初期位置マーカーを維持したまま再描画
         window.mapManager.updateDisplay({
             myNodeId: current,
             myRole: this.role,
             selectedNextNodeId: targetNodeId,
-            opponentNodeId: this.localPeekActive ? this.cachedPeekOpponentNode : null,
+            opponentNodeId: this.isInitialPeekActive ? this.cachedPeekOpponentNode : null,
             goalNodeId: this.goalNodeId,
             validMoveNodeIds: validMoves,
             myTrail: window.playerManager.trail,
-            isInitialPeek: this.localPeekActive
+            isInitialPeek: this.isInitialPeekActive
         });
 
         if (window.soundManager) window.soundManager.playMoveSound();

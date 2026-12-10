@@ -3,24 +3,16 @@
  * チェックリストなし・2パネル構成（志願理由書 / 先生コメント）
  */
 
-import { Editor }   from './editor.js?v=1.7_indent_fix';
-import { Comments } from './comments.js?v=1.7_indent_fix';
-import { PaperManager } from './paper.js?v=1.7_indent_fix';
+import { Editor }   from './editor.js?v=1.8_readonly';
+import { Comments } from './comments.js?v=1.8_readonly';
+import { PaperManager } from './paper.js?v=1.8_readonly';
 import {
   getEssay,
   getReview,
-  createReview,
-  requestReview,
-  updateReview,
-  submitReview,
-} from './api.js';
+} from './api.js?v=1.8_readonly';
 import {
   getDeviceId,
-  saveDraftLocally,
-  loadDraftLocally,
-  clearDraftLocally,
-  cleanupOldDrafts,
-} from './device.js';
+} from './device.js?v=1.8_readonly';
 
 // ================================================================
 // 定数
@@ -87,18 +79,18 @@ function applyMode(mode, { initial = false } = {}) {
   badge.textContent = isTeacher ? '先生モード' : '生徒モード';
   badge.className = `role-badge role-badge--${mode}`;
 
-  // エディタ（文字のみ）
+  // エディタ（文字のみ・提出済みのため常に readOnly、生徒モードは元の見た目を維持）
   if (window._editor) {
     const displayContent = isTeacher
       ? (state.currentVersion?.content ?? state.essay?.current_content ?? '')
       : (state.essay?.current_content ?? '');
     window._editor.setContent(displayContent);
-    window._editor.setReadOnly(isTeacher);
+    window._editor.setReadOnly(true, { muteBackground: isTeacher });
   }
 
-  // 清書用紙マネージャー
+  // 清書用紙マネージャー（提出済みのため常に readOnly）
   if (window._paper) {
-    window._paper.setReadOnly(isTeacher);
+    window._paper.setReadOnly(true);
     window._paper.syncMasterToPaper();
     window._paper.updateTotalCharCount();
   }
@@ -234,24 +226,10 @@ async function syncLatestData() {
       }
     }
 
-    const prevVersionId = state.currentVersion?.id;
     state.currentVersion = serverLatestVersion;
-
-    if (versionIdChanged && prevVersionId && state.mode === 'teacher') {
-      const nameInput = document.querySelector('.cm-teacher-name-input');
-      const ta = document.querySelector('.cm-textarea');
-      const draftName = nameInput ? nameInput.value : (state.currentReview?.teacher_name || '');
-      const draftComment = ta ? ta.value : (state.currentReview?.markdown_comment || '');
-      if (draftName || draftComment) {
-        saveDraftLocally(prevVersionId, { teacherName: draftName, comment: draftComment });
-      }
-    }
 
     if (serverLatestVersion) {
       const serverReviews = await getReview(serverLatestVersion.id, DEVICE_ID);
-
-      const commentTextarea = document.querySelector('.cm-textarea');
-      const isEditingComment = document.activeElement === commentTextarea;
 
       const reviewsChanged =
         versionIdChanged ||
@@ -262,16 +240,7 @@ async function syncLatestData() {
         state.reviews = serverReviews || [];
 
         if (state.mode === 'teacher') {
-          const myReview = serverReviews.find(r => r.is_mine) || null;
-          state.currentReview = myReview;
-
-          if (versionIdChanged && prevVersionId) {
-            const oldDraft = loadDraftLocally(prevVersionId);
-            if (oldDraft && window._comments && !myReview?.submitted_at) {
-              window._comments.setPendingDraft(oldDraft);
-            }
-            cleanupOldDrafts(prevVersionId);
-          }
+          state.currentReview = serverReviews.find(r => r.is_mine) || null;
         } else {
           state.currentReview = null;
         }
@@ -306,13 +275,10 @@ function initModules() {
     { essayId: ESSAY_ID }
   );
 
-  // 清書用紙マネージャー
+  // 清書用紙マネージャー（閲覧専用）
   window._paper = new PaperManager({
     masterTextarea: $('#sop-textarea'),
-    onContentChange: () => {
-      // 用紙側で入力があったら自動保存タイマーをトリガー
-      window._editor?._scheduleAutoSave();
-    },
+    onContentChange: () => {},
     onCountUpdate: (count) => {
       const countEl = $('#char-count');
       if (countEl) {
@@ -322,7 +288,7 @@ function initModules() {
     }
   });
 
-  // コメント
+  // コメント（閲覧専用）
   window._comments = new Comments($('#comments-container'), {
     onReviewSelect: (reviewId) => {
       const rev = state.reviews.find(r => r.id === reviewId);
@@ -332,42 +298,9 @@ function initModules() {
         updateToolbarVisibility(state.mode === 'teacher');
       }
     },
-    onAddReview: async () => {
-      if (!state.currentVersion?.id) return;
-      try {
-        showLoading(true);
-        const newRev = await createReview(state.currentVersion.id, '', DEVICE_ID);
-        const revWithMine = { ...newRev, is_mine: true };
-        if (!state.reviews.find(r => r.id === revWithMine.id)) {
-          state.reviews.push(revWithMine);
-        } else {
-          const idx = state.reviews.findIndex(r => r.id === revWithMine.id);
-          if (idx !== -1) state.reviews[idx] = revWithMine;
-        }
-        state.currentReview = revWithMine;
-        refreshComments();
-        updateToolbarVisibility(state.mode === 'teacher');
-        showLoading(false);
-      } catch (e) {
-        console.error('Failed to create new review:', e);
-        showLoading(false);
-      }
-    },
-    onSaveReview: (reviewId, name, comment) => {
-      const rev = state.reviews.find(r => r.id === reviewId);
-      if (rev) {
-        rev.teacher_name = name;
-        rev.markdown_comment = comment;
-      }
-      if (state.currentReview && state.currentReview.id === reviewId) {
-        state.currentReview.teacher_name = name;
-        state.currentReview.markdown_comment = comment;
-      }
-    },
-    onDraftRestore: (draft) => {
-      const prevVersionId = state.currentVersion ? state.currentVersion.id - 1 : null;
-      if (prevVersionId) clearDraftLocally(prevVersionId);
-    }
+    onAddReview: () => {},
+    onSaveReview: () => {},
+    onDraftRestore: () => {},
   });
 }
 
@@ -471,133 +404,30 @@ function showConfirmModal(message, onConfirm, { okLabel = 'OK', cancelLabel = '�
 }
 
 function setupToolbar() {
-  $('#btn-request-review')?.addEventListener('click', handleRequestReview);
-  $('#btn-submit-review')?.addEventListener('click', handleSubmitReview);
+  // 提出済み・閲覧専用のためボタン操作は無効化
+  updateToolbarVisibility(state.mode === 'teacher');
 }
 
 function updateToolbarVisibility(isTeacher) {
   const btnRequest = $('#btn-request-review');
   const btnSubmit  = $('#btn-submit-review');
 
-  if (btnRequest) btnRequest.style.display = isTeacher ? 'none' : '';
-  if (btnSubmit)  btnSubmit.style.display  = isTeacher ? '' : 'none';
-
+  if (btnRequest) {
+    btnRequest.style.display = isTeacher ? 'none' : '';
+    btnRequest.disabled = true;
+  }
   if (btnSubmit) {
-    const myRev = state.reviews.find(r => r.is_mine) || state.currentReview;
-    if (myRev?.submitted_at) {
-      btnSubmit.disabled = true;
-      btnSubmit.textContent = '提出済み';
-    } else if (!myRev?.id) {
-      btnSubmit.disabled = true;
-      btnSubmit.textContent = '添削未開始';
-    } else {
-      btnSubmit.disabled = false;
-      btnSubmit.textContent = 'レビュー提出';
-    }
+    btnSubmit.style.display = isTeacher ? '' : 'none';
+    btnSubmit.disabled = true;
   }
 }
 
 // ================================================================
-// レビュー依頼
+// レビュー依頼 / 提出（閲覧専用のため無効）
 // ================================================================
-async function handleRequestReview() {
-  const btn = $('#btn-request-review');
-  if (!btn) return;
+async function handleRequestReview() {}
 
-  await window._editor?.forceSave();
-
-  const content = window._editor?.getContent() ?? '';
-  if (!content.trim()) {
-    showToast('志願理由書を入力してからレビューを依頼してください。', 'warning', 4000);
-    return;
-  }
-
-  const latestContent = state.currentVersion?.content ?? '';
-  if (content.trim() === latestContent.trim()) {
-    showToast('前回提出した内容から変更がありません。1文字以上変更してから依頼してください。', 'warning', 4000);
-    return;
-  }
-
-  showConfirmModal(
-    '現在の内容でレビューを依頼しますか？\nこの操作で新しいバージョンが作成されます。',
-    async () => {
-      btn.disabled = true;
-      btn.textContent = '依頼中...';
-
-      try {
-        const result = await requestReview(ESSAY_ID);
-        const nowIso = new Date().toISOString();
-
-        state.reviews = [];
-        state.currentReview = null;
-        state.currentVersion = {
-          id: result.versionId,
-          content: content,
-          created_at: nowIso
-        };
-
-        refreshComments();
-        applyMode(state.mode);
-        updateLastRequestTime();
-        showToast('レビューを依頼しました！先生の添削をお待ちください。', 'success', 4000);
-      } catch (e) {
-        console.error('Review request failed:', e);
-        showToast(`レビュー依頼に失敗しました: ${e.message}`, 'error', 5000);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'レビュー依頼';
-      }
-    },
-    { okLabel: 'レビューを依頼する' }
-  );
-}
-
-// ================================================================
-// レビュー提出
-// ================================================================
-async function handleSubmitReview() {
-  const btn = $('#btn-submit-review');
-  const myRev = state.reviews.find(r => r.is_mine) || state.currentReview;
-  if (!btn || !myRev?.id) return;
-
-  if (myRev.submitted_at) {
-    showToast('このレビューは既に提出済みです。', 'warning', 3000);
-    return;
-  }
-
-  state.currentReview = myRev;
-
-  showConfirmModal(
-    'レビューを提出しますか？\n提出後は編集できなくなります。',
-    async () => {
-      btn.disabled = true;
-      btn.textContent = '提出中...';
-
-      try {
-        await window._comments?.forceSave();
-        await submitReview(state.currentReview.id);
-        state.currentReview.submitted_at = new Date().toISOString();
-
-        if (state.currentVersion?.id) {
-          clearDraftLocally(state.currentVersion.id);
-        }
-
-        refreshComments();
-        applyMode(state.mode);
-
-        btn.disabled = true;
-        btn.textContent = '提出済み';
-        showToast('レビューを提出しました！', 'success', 4000);
-      } catch (e) {
-        console.error('Submit failed:', e);
-        showToast(`提出に失敗しました: ${e.message}`, 'error', 5000);
-        btn.disabled = false;
-        btn.textContent = 'レビュー提出';
-      }
-    },
-    { okLabel: '提出する', danger: true }
-  );
-}
+async function handleSubmitReview() {}
 
 // ================================================================
 // パネルリサイズ（2パネル）

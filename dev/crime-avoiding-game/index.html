@@ -12,7 +12,7 @@
         href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Outfit:wght@600;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
         rel="stylesheet">
     <link rel="icon" type="image/png" href="pic/joho-ranger.png">
-    <link rel="stylesheet" href="style.css?v=2.3.0">
+    <link rel="stylesheet" href="style.css?v=2.4.0">
 </head>
 
 <body>
@@ -30,7 +30,7 @@
                 <button id="btnToggleSound" class="btn btn-outline btn-sm">音: ON</button>
                 <button id="btnOpenSettings" class="btn btn-outline btn-sm" data-i18n="btnSettings">設定</button>
                 <button id="btnHowToPlay" class="btn btn-outline btn-sm" data-i18n="btnHowToPlay">ルール説明</button>
-                <span class="app-version-badge" title="バージョン">v2.3</span>
+                <span class="app-version-badge" title="バージョン">v2.4</span>
             </div>
         </div>
     </header>
@@ -305,11 +305,11 @@
                 </div>
             </div>
 
-            <!-- 初期3秒ピープバナー -->
+            <!-- 第1ターン初期位置表示バナー -->
             <div id="initialPeekBanner" class="peek-banner hidden">
-                <span id="peekBannerText">双方の初期位置はこの通りです。犯罪者から逃れ、目的地へ向かいましょう。</span>
-                <span class="peek-countdown"
-                    style="font-size: 1.15rem; font-family: var(--font-mono); background: #ffffff; padding: 2px 12px; border-radius: var(--radius-full); border: 1px solid #cbd5e1; font-weight: 800;">3</span>
+                <span id="peekBannerText">双方の初期位置を確認できます。第1ターンの移動先を双方が確定すると相手の姿は消えます。</span>
+                <span class="peek-countdown" data-i18n="peekBadgeLabel"
+                    style="font-size: 0.85rem; background: #ffffff; padding: 3px 12px; border-radius: var(--radius-full); border: 1px solid #cbd5e1; font-weight: 800; white-space: nowrap;">第1ターン限定</span>
             </div>
 
             <!-- ゲームエリア (2カラム) -->
@@ -884,8 +884,8 @@
                 </div>
                 <div
                     style="background: #fbf9f5; border: 2px solid #efe8df; border-radius: var(--radius-md); padding: 14px;">
-                    <strong style="color: #d97706; font-size: 1rem;" data-i18n="rulesSec3Title">3. 相手の姿は見えない！</strong>
-                    <p data-i18n="rulesSec3Text">最初の3秒間だけ相手の位置が見えますが、その後は完全に姿が消えます。チャットでの会話や嘘を頼りに相手の位置を推理しよう。</p>
+                    <strong style="color: #d97706; font-size: 1rem;" data-i18n="rulesSec3Title">3. 第2ターンから相手の姿は消える！</strong>
+                    <p data-i18n="rulesSec3Text">第1ターンで双方が最初の移動先を確定するまで相手の位置が見えますが、第2ターンからは完全に姿が消えます。チャットでの会話や嘘を頼りに相手の位置を推理しよう。</p>
                 </div>
                 <div
                     style="background: #ecfdf5; border: 2px solid #a7f3d0; border-radius: var(--radius-md); padding: 14px;">
@@ -936,16 +936,16 @@
     </div>
 
     <!-- スクリプト群 -->
-    <script src="lang.js?v=2.3.0"></script>
-    <script src="audio.js?v=2.2.0"></script>
-    <script src="map.js?v=2.2.0"></script>
-    <script src="player.js?v=2.2.0"></script>
-    <script src="chat.js?v=2.2.0"></script>
-    <script src="api.js?v=2.2.0"></script>
-    <script src="result.js?v=2.2.0"></script>
-    <script src="ai.js?v=2.3.0"></script>
-    <script src="room.js?v=2.2.0"></script>
-    <script src="game.js?v=2.3.0"></script>
+    <script src="lang.js?v=2.4.0"></script>
+    <script src="audio.js?v=2.4.0"></script>
+    <script src="map.js?v=2.4.0"></script>
+    <script src="player.js?v=2.4.0"></script>
+    <script src="chat.js?v=2.4.0"></script>
+    <script src="api.js?v=2.4.0"></script>
+    <script src="result.js?v=2.4.0"></script>
+    <script src="ai.js?v=2.4.0"></script>
+    <script src="room.js?v=2.4.0"></script>
+    <script src="game.js?v=2.4.0"></script>
 </body>
 
 </html>

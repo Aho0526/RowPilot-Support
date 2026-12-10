@@ -17,7 +17,7 @@ export class PaperManager {
     this.onCountUpdate = onCountUpdate || (() => {});
 
     this.currentMode = 'paper'; // 'paper' | 'text'
-    this.isReadOnly = false;
+    this.isReadOnly = true;
     this._isSyncing = false;
 
     // 各セクションのコメント（// ...）を保持
@@ -38,6 +38,7 @@ export class PaperManager {
 
     this._cacheDom();
     this._bindEvents();
+    this.setReadOnly(true);
   }
 
   _cacheDom() {
@@ -82,85 +83,14 @@ export class PaperManager {
     this.btnPrint?.addEventListener('click', () => {
       window.print();
     });
-
-    // 清書ビュー入力時：その場で即座に文字のみエディタへ同期 ＆ ガイド表示制御
-    const onPaperInput = () => {
-      if (this._isSyncing) return;
-      this.syncPaperToMaster();
-      this.updateTotalCharCount();
-    };
-
-    Object.values(this.inputs).forEach((el) => {
-      if (!el) return;
-      el.addEventListener('input', onPaperInput);
-      el.addEventListener('change', onPaperInput);
-    });
-
-    // 設問入力欄：行頭でスペースキーが押されたら自動で全角スペース（一字開け）を挿入
-    // また blur 時に行頭の半角スペースを全角スペースに正規化
-    ['sec1', 'sec2', 'sec3', 'sec4'].forEach((key) => {
-      const inputEl = this.inputs[key];
-      const guideEl = this.guides[key];
-      if (!inputEl) return;
-
-      inputEl.addEventListener('keydown', (e) => {
-        if (e.key === ' ' || e.code === 'Space') {
-          const pos = inputEl.selectionStart;
-          const val = inputEl.value;
-          // 行の先頭、または直前が改行なら行頭
-          const isLineStart = pos === 0 || val.charAt(pos - 1) === '\n';
-          if (isLineStart) {
-            e.preventDefault();
-            const success = document.execCommand?.('insertText', false, '　');
-            if (!success) {
-              const before = val.slice(0, pos);
-              const after = val.slice(inputEl.selectionEnd);
-              inputEl.value = before + '　' + after;
-              inputEl.selectionStart = inputEl.selectionEnd = pos + 1;
-              inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-          }
-        }
-      });
-
-      const onBlur = () => {
-        const val = inputEl.value;
-        const normalized = normalizeLeadingIndents(val);
-        if (val !== normalized) {
-          inputEl.value = normalized;
-          this.syncPaperToMaster();
-          this.updateTotalCharCount();
-        }
-      };
-      inputEl.addEventListener('blur', onBlur);
-
-      const updateGuide = () => {
-        const hasText = inputEl.value.trim().length > 0;
-        guideEl?.classList.toggle('is-hidden', hasText);
-      };
-
-      inputEl.addEventListener('input', updateGuide);
-      inputEl.addEventListener('focus', updateGuide);
-      inputEl.addEventListener('blur', updateGuide);
-    });
-
-    // 文字のみエディタ入力時：その場で即座に清書ビューへ同期
-    this.masterTextarea?.addEventListener('input', () => {
-      if (this._isSyncing) return;
-      this.syncMasterToPaper();
-      this.updateTotalCharCount();
-    });
   }
 
   /** 表示ビューの切り替え */
   switchView(mode) {
     if (this.currentMode === mode) return;
 
-    // ビュー切り替え時にも最新データを確実にその場で相互反映
     if (mode === 'paper') {
       this.syncMasterToPaper();
-    } else {
-      this.syncPaperToMaster();
     }
 
     this.currentMode = mode;
@@ -178,12 +108,12 @@ export class PaperManager {
     this.updateTotalCharCount();
   }
 
-  /** 読み取り専用（先生モード）の切り替え */
-  setReadOnly(isReadOnly) {
-    this.isReadOnly = isReadOnly;
+  /** 読み取り専用（提出済み・閲覧専用のため常に編集不可） */
+  setReadOnly(_isReadOnly) {
+    this.isReadOnly = true;
     Object.values(this.inputs).forEach((el) => {
       if (!el) return;
-      el.readOnly = isReadOnly;
+      el.readOnly = true;
     });
   }
 
@@ -230,40 +160,8 @@ export class PaperManager {
     }
   }
 
-  /** 用紙の各入力欄をマスターテキストに変換して即座に反映 */
-  syncPaperToMaster() {
-    this._isSyncing = true;
-    try {
-      const data = {
-        receipt: this.inputs.receipt?.value || '',
-        furigana: this.inputs.furigana?.value || '',
-        name: this.inputs.name?.value || '',
-        school: this.inputs.school?.value || '',
-        highschoolDept: this.inputs.highschoolDept?.value || '',
-        examType: this.inputs.examType?.value || '',
-        faculty: this.inputs.faculty?.value || '',
-        dept: this.inputs.dept?.value || '',
-        course: this.inputs.course?.value || '',
-        sec1: normalizeLeadingIndents(this.inputs.sec1?.value || ''),
-        sec2: normalizeLeadingIndents(this.inputs.sec2?.value || ''),
-        sec3: normalizeLeadingIndents(this.inputs.sec3?.value || ''),
-        sec4: normalizeLeadingIndents(this.inputs.sec4?.value || ''),
-      };
-
-      const formatted = this.formatDataToText(data);
-      if (this.masterTextarea && this.masterTextarea.value !== formatted) {
-        this.masterTextarea.value = formatted;
-        // 文字のみエディタのシンタックスハイライトも即座に更新
-        if (window._editor && typeof window._editor._renderHighlight === 'function') {
-          window._editor._renderHighlight();
-        }
-        // バックグラウンド自動保存キューへ
-        this.onContentChange(formatted);
-      }
-    } finally {
-      this._isSyncing = false;
-    }
-  }
+  /** 用紙の各入力欄をマスターテキストに変換（閲覧専用のため無効） */
+  syncPaperToMaster() {}
 
   /**
    * テキストをデータオブジェクトにパース

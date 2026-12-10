@@ -11,6 +11,7 @@ class MapManager {
     constructor() {
         this.currentMapType = '3x3';
         this.currentMapTheme = 'residential';
+        this.currentGoalNodeId = null;
         this.nodes = {};
         this.edges = [];
         this.blockedEdges = new Set();
@@ -23,6 +24,7 @@ class MapManager {
     initMapData(mapType = '3x3', mapTheme = 'residential') {
         this.currentMapType = (mapType === '5x5' || mapType === '4x4') ? mapType : '3x3';
         this.currentMapTheme = (mapTheme === 'night_town' || mapTheme === 'night') ? 'night_town' : 'residential';
+        this.currentGoalNodeId = null;
         this.nodes = {};
         this.edges = [];
         this.blockedEdges = new Set();
@@ -38,7 +40,7 @@ class MapManager {
 
     buildGridNodeName(c, r, size) {
         const last = size - 1;
-        if (c === last && r === last) return '南東角・避難所';
+        if (c === last && r === last) return '南東角';
         if (c === 0 && r === 0) return '北西角';
         if (c === last && r === 0) return '北東角';
         if (c === 0 && r === last) return '南西角';
@@ -70,7 +72,7 @@ class MapManager {
             '0_3': '南西・学校角',
             '1_3': '南通り・学校南東',
             '2_3': '南通り・芝生広場南',
-            '3_3': '南東・黒屋根角（避難所）'
+            '3_3': '南東・黒屋根角'
         };
 
         const useResidentialLandmarks = this.currentMapTheme === 'residential';
@@ -183,13 +185,14 @@ class MapManager {
         return 'pic/map_3x3(residential area).jpg';
     }
 
-    getNodeDisplayName(nodeId) {
+    getNodeDisplayName(nodeId, goalNodeId = null) {
         const node = this.nodes[nodeId];
         const fallback = node ? node.name : nodeId;
+        const activeGoal = goalNodeId || this.currentGoalNodeId;
         if (window.languageManager) {
-            return window.languageManager.getNodeName(nodeId, fallback, this.currentMapType, this.currentMapTheme);
+            return window.languageManager.getNodeName(nodeId, fallback, this.currentMapType, this.currentMapTheme, activeGoal);
         }
-        return fallback;
+        return activeGoal && nodeId === activeGoal ? `${fallback}（避難所）` : fallback;
     }
 
     getEdgeKey(u, v) {
@@ -370,6 +373,11 @@ class MapManager {
         isInitialPeek = false
     }) {
         if (!this.container) return;
+
+        if (goalNodeId && this.currentGoalNodeId !== goalNodeId) {
+            this.currentGoalNodeId = goalNodeId;
+            this.refreshTexts();
+        }
 
         for (const id in this.nodes) {
             const el = document.getElementById(`ui_${id}`);

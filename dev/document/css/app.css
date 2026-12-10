@@ -881,6 +881,7 @@ a:hover { text-decoration: underline; }
 .essay-textarea.editor--readonly {
   background: transparent !important;
   cursor: default;
+  caret-color: transparent;
 }
 
 .editor-wrapper.editor-wrapper--readonly {
@@ -1216,6 +1217,14 @@ a:hover { text-decoration: underline; }
   cursor: default;
   background: var(--color-surface);
   color: var(--color-text-secondary);
+  caret-color: transparent;
+}
+
+.cm-teacher-name-input[readonly] {
+  cursor: default;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  caret-color: transparent;
 }
 
 .cm-textarea::placeholder {

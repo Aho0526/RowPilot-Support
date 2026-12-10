@@ -3,8 +3,6 @@
  * 自動保存（デバウンス）・文字数カウント・読み取り専用切替に対応
  */
 
-import { saveEssay } from './api.js';
-
 const AUTOSAVE_DELAY_MS = 2500;  // 入力停止後 2.5秒でセーブ
 
 // ================================================================
@@ -25,10 +23,11 @@ export class Editor {
     this.essayId = essayId ?? 1;
     this._timer = null;
     this._lastSavedContent = '';
-    this._readOnly = false;
+    this._readOnly = true;
 
     this._setupHighlighter();
     this._bindEvents();
+    this.setReadOnly(true, { muteBackground: false });
   }
 
   // ── 公開API ─────────────────────────────────────────────────
@@ -46,13 +45,13 @@ export class Editor {
     this._renderHighlight();
   }
 
-  /** 読み取り専用モード切替 */
-  setReadOnly(enabled) {
-    this._readOnly = enabled;
-    this.textarea.readOnly = enabled;
-    this.textarea.classList.toggle('editor--readonly', enabled);
+  /** 読み取り専用モード切替（アーカイブ化済みのため常に編集不可） */
+  setReadOnly(_enabled, { muteBackground = true } = {}) {
+    this._readOnly = true;
+    this.textarea.readOnly = true;
+    this.textarea.classList.add('editor--readonly');
     if (this.textarea.parentNode) {
-      this.textarea.parentNode.classList.toggle('editor-wrapper--readonly', enabled);
+      this.textarea.parentNode.classList.toggle('editor-wrapper--readonly', muteBackground);
     }
   }
 
@@ -61,10 +60,9 @@ export class Editor {
     return this.textarea.value;
   }
 
-  /** 手動保存（await 可能） */
+  /** 手動保存（閲覧専用のため無効） */
   async forceSave() {
     clearTimeout(this._timer);
-    await this._save();
   }
 
   // ── プライベート ────────────────────────────────────────────
@@ -90,11 +88,6 @@ export class Editor {
     };
 
     this.textarea.addEventListener('scroll', syncScroll);
-    this.textarea.addEventListener('input', () => {
-      this._renderHighlight();
-      syncScroll();
-    });
-
     this._renderHighlight();
   }
 
@@ -108,44 +101,18 @@ export class Editor {
   }
 
   _bindEvents() {
-    this.textarea.addEventListener('input', () => {
-      this._updateCount();
-      this._scheduleAutoSave();
-    });
-
-    // Ctrl+S / Cmd+S で即時保存
-    this.textarea.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
-        e.preventDefault();
-        this.forceSave();
-      }
+    // 閲覧専用のため入力・保存イベントは無効化
+    this.textarea.addEventListener('beforeinput', (e) => {
+      e.preventDefault();
     });
   }
 
   _scheduleAutoSave() {
-    if (this._readOnly) return;
-    this._setStatus('editing');
-    clearTimeout(this._timer);
-    this._timer = setTimeout(() => this._save(), AUTOSAVE_DELAY_MS);
+    // 閲覧専用のため無効
   }
 
   async _save() {
-    if (this._readOnly) return;
-    const content = this.textarea.value;
-    if (content === this._lastSavedContent) {
-      this._setStatus('saved');
-      return;
-    }
-
-    this._setStatus('saving');
-    try {
-      await saveEssay(this.essayId, content);
-      this._lastSavedContent = content;
-      this._setStatus('saved');
-    } catch (e) {
-      console.error('Auto-save failed:', e);
-      this._setStatus('error');
-    }
+    // 閲覧専用のため無効
   }
 
   _updateCount() {
@@ -166,17 +133,10 @@ export class Editor {
     this.countEl.classList.remove('count--over');
   }
 
-  _setStatus(state) {
+  _setStatus() {
     if (!this.statusEl) return;
-    const labels = {
-      editing: { text: '編集中...', cls: 'status--editing' },
-      saving:  { text: '保存中...', cls: 'status--saving' },
-      saved:   { text: '保存済み',  cls: 'status--saved' },
-      error:   { text: '保存失敗',  cls: 'status--error' },
-    };
-    const { text, cls } = labels[state] ?? labels.saved;
-    this.statusEl.textContent = text;
-    this.statusEl.className = `save-status ${cls}`;
+    this.statusEl.textContent = '提出済み';
+    this.statusEl.className = 'save-status status--saved';
   }
 }
 

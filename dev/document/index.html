@@ -19,7 +19,7 @@
   <!-- Marked.js (Markdown パーサー) -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
-  <link rel="stylesheet" href="css/app.css?v=2.4_1004">
+  <link rel="stylesheet" href="css/app.css?v=2.5_readonly">
 </head>
 
 <body>
@@ -105,7 +105,7 @@
           </div>
           <div class="panel-meta" id="essay-meta-info">
             <span id="char-count" class="char-count">0 字</span>
-            <span id="save-status" class="save-status status--saved">保存済み</span>
+            <span id="save-status" class="save-status status--saved">提出済み</span>
             <span id="last-request-time" class="last-request-time"
               style="font-size: 11px; color: var(--color-text-muted);"></span>
           </div>
@@ -128,8 +128,8 @@
           <!-- 差分レンダリング用コンテナ -->
           <div id="essay-diff" class="essay-diff" style="display: none;"></div>
 
-          <textarea id="essay-textarea" class="essay-textarea" placeholder="ここにエッセイを入力してください..."
-            spellcheck="false"></textarea>
+          <textarea id="essay-textarea" class="essay-textarea editor--readonly" placeholder="ここにエッセイを入力してください..."
+            spellcheck="false" readonly></textarea>
         </div>
       </div>
     </section>
@@ -228,26 +228,25 @@
   ================================================================ -->
   <footer class="app-toolbar">
     <div class="toolbar-left">
-      <span class="hint-text text-muted">編集内容は自動的に保存されます</span>
+      <span class="hint-text text-muted">提出済みのため編集できません（閲覧専用）</span>
     </div>
     <div class="toolbar-right">
-      <!-- 生徒: レビュー依頼 -->
-      <button id="btn-request-review" class="toolbar-btn toolbar-btn--primary">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="22" y1="2" x2="11" y2="13" />
-          <polygon points="22 2 15 22 11 13 2 9 22 2" />
-        </svg>
-        レビュー依頼
-      </button>
-
-      <!-- 先生: レビュー提出 -->
-      <button id="btn-submit-review" class="toolbar-btn toolbar-btn--primary" style="display:none">
+      <!-- 生徒: 提出済み（編集不可） -->
+      <button id="btn-request-review" class="toolbar-btn toolbar-btn--primary" disabled title="提出済みのため操作できません">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="20 6 9 17 4 12" />
         </svg>
-        レビュー提出
+        提出済み
+      </button>
+
+      <!-- 先生: 提出済み（編集不可） -->
+      <button id="btn-submit-review" class="toolbar-btn toolbar-btn--primary" style="display:none" disabled title="提出済みのため操作できません">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        提出済み
       </button>
 
       <span id="app-build-tag" class="app-build-tag"
@@ -259,7 +258,7 @@
   <!-- ================================================================
        スクリプト
   ================================================================ -->
-  <script type="module" src="js/app.js?v=2.4_1004"></script>
+  <script type="module" src="js/app.js?v=2.5_readonly"></script>
 </body>
 
 </html>

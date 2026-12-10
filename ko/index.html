@@ -141,7 +141,7 @@
             </svg>
           </div>
           <h3>RowMode</h3>
-          <p>스마트폰 내장 가속도 센서를 통한 고정밀 스트로크 레이트(SPM) 자동 산출 및 GPS 트래킹을 제공합니다. 기기의 화면 방향에 맞춰 UI가 자동으로 최적화됩니다.</p>
+          <p>스마트폰 내장 가속도 센서를 통한 고정밀 스트로크 레이트(SPM) 자동 산출 및 GPS 트래킹을 제공합니다. 기기의 화면 방향에 맞춰 UI가 자동으로 최적화됩니다. MAX 요금제에서는 측정 중 위치와 상태를 팀에 실시간으로 공유할 수 있습니다.</p>
         </div>
 
         <div class="feat-card" id="feat-practice">
@@ -361,7 +361,7 @@
             <li class="feat-yes">최대 30명까지 팀 관리</li>
             <li class="feat-yes">클라우드 동기화 (Cloudflare D1)</li>
             <li class="feat-no">관리자 권한 부여</li>
-            <li class="feat-no">레이스 뷰</li>
+            <li class="feat-no">레이스 뷰・실시간 위치 공유</li>
           </ul>
           <button class="plan-btn" data-plan="team">이 요금제 상세 보기</button>
         </div>
@@ -377,6 +377,7 @@
             <li class="feat-yes">매니저 권한 3명 부여 가능</li>
             <li class="feat-yes">관리자 권한 3명 부여 가능</li>
             <li class="feat-yes">최대 100명까지 팀 관리</li>
+            <li class="feat-yes">RowMode 실시간 위치・상태 공유 (앱・Team Web)</li>
             <li class="feat-yes">레이스 뷰 잠금 해제</li>
           </ul>
           <button class="plan-btn" data-plan="max">이 요금제 상세 보기</button>
@@ -517,12 +518,13 @@
       },
       max: {
         name: 'RowPilot MAX', price: '¥3,000 / 월',
-        desc: '조정부·중규모 단체를 위한 요금제입니다. 레이스 뷰를 통해 훈련에 실전 같은 경쟁 요소를 더할 수 있습니다.',
+        desc: '조정부·중규모 단체를 위한 요금제입니다. RowMode 실시간 위치·상태 공유와 레이스 뷰를 통해 수상 및 에르고 훈련을 함께 관리할 수 있습니다.',
         feats: [
           'Team의 모든 기능',
           '매니저 권한 3명 부여 가능',
           '관리자 권한 3명 부여 가능',
           '최대 100명까지 팀 관리',
+          'RowMode 실시간 위치·상태 공유 및 팀 모니터링 지도 (앱·Team Web)',
           '레이스 뷰 잠금 해제'
         ]
       }

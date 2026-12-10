@@ -19,7 +19,7 @@
   <!-- Marked.js (Markdown パーサー) -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
-  <link rel="stylesheet" href="css/app.css?v=1.7_indent_fix">
+  <link rel="stylesheet" href="css/app.css?v=1.8_readonly">
 </head>
 
 <body>
@@ -96,7 +96,7 @@
 
         <div class="panel-meta" id="sop-meta-info" style="margin-left: auto;">
           <span id="char-count" class="char-count">0 字</span>
-          <span id="save-status" class="save-status status--saved">保存済み</span>
+          <span id="save-status" class="save-status status--saved">提出済み</span>
           <span id="last-request-time" class="last-request-time"
             style="font-size: 11px; color: var(--color-text-muted);"></span>
           <button id="btn-print-sop" class="btn-print" title="A4印刷・PDFとして保存" aria-label="印刷">
@@ -108,58 +108,58 @@
         <!-- 1. 清書ビュー（公式PDF用紙スタイル） -->
         <div id="view-paper-container" class="sop-paper-scroll-wrap">
           <div class="sop-paper-sheet" id="sop-paper-sheet">
-            <!-- 公式PDFの上に重ねる入力フィールド群 -->
+            <!-- 公式PDFの上に重ねる入力フィールド群（閲覧専用・ブラウザ自動入力抑止） -->
             <input type="text" id="sop-input-receipt" class="sop-overlay-input sop-field-receipt" maxlength="12"
-              aria-label="受付番号">
+              aria-label="受付番号" autocomplete="off" readonly>
 
             <input type="text" id="sop-input-furigana" class="sop-overlay-input sop-field-furigana" placeholder="ふりがな"
-              aria-label="フリガナ">
+              aria-label="フリガナ" autocomplete="off" readonly>
             <input type="text" id="sop-input-name" class="sop-overlay-input sop-field-name" placeholder="氏名"
-              aria-label="氏名">
+              aria-label="氏名" autocomplete="off" readonly>
 
             <input type="text" id="sop-input-school" class="sop-overlay-input sop-field-school" placeholder="出身高校名"
-              aria-label="学校名">
+              aria-label="学校名" autocomplete="off" readonly>
             <input type="text" id="sop-input-highschool-dept" class="sop-overlay-input sop-field-highschool-dept"
-              placeholder="普通科など" aria-label="高校学科名">
+              placeholder="普通科など" aria-label="高校学科名" autocomplete="off" readonly>
 
             <input type="text" id="sop-input-exam-type" class="sop-overlay-input sop-field-exam-type"
-              placeholder="選抜名（例: 学校推薦型選抜（指定校制）〔一般入学〕）" aria-label="入学者選抜名">
+              placeholder="選抜名（例: 学校推薦型選抜（指定校制）〔一般入学〕）" aria-label="入学者選抜名" autocomplete="off" readonly>
 
             <input type="text" id="sop-input-faculty" class="sop-overlay-input sop-field-faculty" placeholder="工"
-              aria-label="志望学部">
+              aria-label="志望学部" autocomplete="off" readonly>
             <input type="text" id="sop-input-dept" class="sop-overlay-input sop-field-dept" placeholder="情報システム"
-              aria-label="志望学科">
+              aria-label="志望学科" autocomplete="off" readonly>
             <input type="text" id="sop-input-course" class="sop-overlay-input sop-field-course" placeholder="コース名"
-              aria-label="コース名">
+              aria-label="コース名" autocomplete="off" readonly>
 
             <!-- 4つの設問入力欄（PDFの点線5行に揃える） -->
             <div class="sop-section-overlay sop-section-overlay-1">
               <div id="sop-guide-1" class="sop-comment-guide" aria-hidden="true"></div>
-              <textarea id="sop-section-1" class="sop-overlay-textarea" rows="5" aria-label="志望理由"></textarea>
+              <textarea id="sop-section-1" class="sop-overlay-textarea" rows="5" aria-label="志望理由" readonly></textarea>
             </div>
 
             <div class="sop-section-overlay sop-section-overlay-2">
               <div id="sop-guide-2" class="sop-comment-guide" aria-hidden="true"></div>
-              <textarea id="sop-section-2" class="sop-overlay-textarea" rows="5" aria-label="勉学や活動の内容"></textarea>
+              <textarea id="sop-section-2" class="sop-overlay-textarea" rows="5" aria-label="勉学や活動の内容" readonly></textarea>
             </div>
 
             <div class="sop-section-overlay sop-section-overlay-3">
               <div id="sop-guide-3" class="sop-comment-guide" aria-hidden="true"></div>
               <textarea id="sop-section-3" class="sop-overlay-textarea" rows="5"
-                aria-label="本学に入学して取り組みたいこと"></textarea>
+                aria-label="本学に入学して取り組みたいこと" readonly></textarea>
             </div>
 
             <div class="sop-section-overlay sop-section-overlay-4">
               <div id="sop-guide-4" class="sop-comment-guide" aria-hidden="true"></div>
-              <textarea id="sop-section-4" class="sop-overlay-textarea" rows="5" aria-label="大学卒業後を見据えた目標"></textarea>
+              <textarea id="sop-section-4" class="sop-overlay-textarea" rows="5" aria-label="大学卒業後を見据えた目標" readonly></textarea>
             </div>
           </div>
         </div>
 
         <!-- 2. 文字のみビュー（シンプルエディタ） -->
         <div id="view-text-container" class="sop-text-wrapper" style="display: none;">
-          <textarea id="sop-textarea" class="essay-textarea" placeholder="ここに志願理由書を入力してください..."
-            spellcheck="false"></textarea>
+          <textarea id="sop-textarea" class="essay-textarea editor--readonly" placeholder="ここに志願理由書を入力してください..."
+            spellcheck="false" readonly></textarea>
         </div>
       </div>
     </section>
@@ -181,24 +181,23 @@
   <!-- ボトムツールバー -->
   <footer class="app-toolbar">
     <div class="toolbar-left">
-      <span class="hint-text text-muted">編集内容は自動的に保存されます</span>
+      <span class="hint-text text-muted">提出済みのため編集できません（閲覧専用）</span>
     </div>
     <div class="toolbar-right">
-      <button id="btn-request-review" class="toolbar-btn toolbar-btn--primary">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="22" y1="2" x2="11" y2="13" />
-          <polygon points="22 2 15 22 11 13 2 9 22 2" />
-        </svg>
-        レビュー依頼
-      </button>
-
-      <button id="btn-submit-review" class="toolbar-btn toolbar-btn--primary" style="display:none">
+      <button id="btn-request-review" class="toolbar-btn toolbar-btn--primary" disabled title="提出済みのため操作できません">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="20 6 9 17 4 12" />
         </svg>
-        レビュー提出
+        提出済み
+      </button>
+
+      <button id="btn-submit-review" class="toolbar-btn toolbar-btn--primary" style="display:none" disabled title="提出済みのため操作できません">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        提出済み
       </button>
 
       <span id="app-build-tag" class="app-build-tag"
@@ -207,7 +206,7 @@
     </div>
   </footer>
 
-  <script type="module" src="js/app.js?v=1.7_indent_fix"></script>
+  <script type="module" src="js/app.js?v=1.8_readonly"></script>
 </body>
 
 </html>

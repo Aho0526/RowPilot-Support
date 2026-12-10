@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mise à jour v1.0.2 — RowPilot</title>
     <meta name="description"
-        content="Notes de version RowPilot v1.0.2 : partage anonyme facultatif pour améliorer l'allure, connexion directe aux capteurs cardiaques BLE, suppression de compte, et améliorations PM5, équipe, sécurité et affichage.">
+        content="RowPilot v1.0.2 est disponible : partage de position et statut RowMode en direct avec carte d'équipe (offre MAX), partage anonyme facultatif pour améliorer l'allure, connexion directe aux capteurs cardiaques BLE, suppression de compte, et améliorations PM5, équipe, sécurité et affichage.">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
     <style>
@@ -57,6 +57,10 @@
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 1.25rem;
             margin: 1.25rem 0 0.25rem;
+        }
+
+        .feat-highlight-grid-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
         .feat-highlight-item {
@@ -135,7 +139,8 @@
                 display: inline-block;
             }
 
-            .feat-highlight-grid {
+            .feat-highlight-grid,
+            .feat-highlight-grid-2 {
                 grid-template-columns: 1fr;
                 gap: 0.65rem;
                 margin-top: 1rem;
@@ -377,13 +382,13 @@
             <div class="policy-badge">Version 1.0.2 / Notes de version</div>
             <h1>Annonce de mise à jour v1.0.2</h1>
             <p class="policy-lead">
-                Découvrez les nouveautés et améliorations de RowPilot v1.0.2, ainsi qu'une invitation facultative à contribuer à l'amélioration de la précision de l'allure sur l'eau.
+                RowPilot v1.0.2 est désormais disponible sur l'App Store. Découvrez les nouveautés, dont le partage de position et de statut RowMode en direct pour l'offre MAX, les améliorations ainsi qu'une invitation facultative à améliorer la précision de l'allure sur l'eau.
             </p>
-            <p class="policy-updated">Publié le : 21 novembre 2026<br>Mis à jour le : 5 décembre 2026</p>
+            <p class="policy-updated">Publié le : 21 novembre 2026<br>Mis à jour le : 10 décembre 2026</p>
         </div>
 
         <div class="policy-content">
-            <p>Merci d'utiliser RowPilot. Vous trouverez ci-dessous notre demande de contribution anonyme facultative ainsi que les nouveautés et améliorations de la version v1.0.2.</p>
+            <p>Merci d'utiliser RowPilot. La version v1.0.2 est maintenant disponible sur l'App Store. Vous trouverez ci-dessous notre demande de contribution anonyme facultative ainsi que les nouveautés et améliorations de cette mise à jour.</p>
 
             <div class="flow-card flow-card-highlight" id="filter-telemetry">
                 <h2><span>Aidez-nous à améliorer la précision des mesures</span></h2>
@@ -412,9 +417,16 @@
             <div class="flow-card">
                 <h2><span>1. Nouvelles fonctionnalités ajoutées</span><button type="button" class="toggle-all-btn" data-expand="Tout ouvrir"
                         data-collapse="Tout fermer">Tout ouvrir</button></h2>
-                <p>Connexion directe aux capteurs cardiaques BLE, suivi de la fréquence cardiaque et des calories avec graphiques, et suppression du compte serveur dans l'application.</p>
+                <p>Partage en direct RowMode pour l'offre MAX, connexion directe aux capteurs cardiaques BLE, suivi de la fréquence cardiaque et des calories avec graphiques, et suppression du compte serveur dans l'application.</p>
 
-                <div class="feat-highlight-grid">
+                <div class="feat-highlight-grid feat-highlight-grid-2">
+                    <div class="feat-highlight-item">
+                        <h3>Partage en direct RowMode et carte d'équipe (offre MAX)</h3>
+                        <p>
+                            Pour les équipes disposant de l'offre MAX, il est désormais possible de partager en temps réel la position, l'allure, la cadence (SPM), la distance, la fréquence cardiaque et l'état du bateau en RowMode. Le partage est facultatif et désactivé par défaut, avec un intervalle de 5 ou 10 secondes (15 secondes automatiquement en pause ou à l'arrêt). Un indicateur LIVE s'affiche en portrait comme en paysage pour arrêter la diffusion instantanément, et les données actives sur le serveur sont supprimées dès la fin de la séance. Par défaut, l'accès est réservé aux propriétaires, administrateurs et managers (modifiable pour toute l'équipe dans les réglages), sur la carte intégrée et sur Team Web en vue standard ou satellite.
+                        </p>
+                    </div>
+
                     <div class="feat-highlight-item">
                         <h3>Connexion directe des capteurs cardiaques BLE dans tous les modes</h3>
                         <p>

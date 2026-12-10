@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Actualización v1.0.2 — RowPilot</title>
     <meta name="description"
-        content="Notas de RowPilot v1.0.2: envío anónimo opcional para mejorar la precisión del ritmo, conexión directa de sensores cardíacos BLE, eliminación de cuenta y mejoras en PM5, equipos, seguridad y visualización.">
+        content="RowPilot v1.0.2 ya disponible: ubicación y estado en vivo en RowMode con mapa del equipo (plan MAX), envío anónimo opcional para mejorar la precisión del ritmo, conexión directa de sensores cardíacos BLE, eliminación de cuenta y mejoras en PM5, equipos, seguridad y visualización.">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
     <style>
@@ -57,6 +57,10 @@
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 1.25rem;
             margin: 1.25rem 0 0.25rem;
+        }
+
+        .feat-highlight-grid-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
         .feat-highlight-item {
@@ -135,7 +139,8 @@
                 display: inline-block;
             }
 
-            .feat-highlight-grid {
+            .feat-highlight-grid,
+            .feat-highlight-grid-2 {
                 grid-template-columns: 1fr;
                 gap: 0.65rem;
                 margin-top: 1rem;
@@ -377,13 +382,13 @@
             <div class="policy-badge">Versión 1.0.2 / Notas de la versión</div>
             <h1>Actualización v1.0.2</h1>
             <p class="policy-lead">
-                Presentamos las novedades y mejoras de RowPilot v1.0.2, junto con una invitación voluntaria para ayudar a mejorar la precisión del ritmo en el agua.
+                RowPilot v1.0.2 ya está disponible en la App Store. Presentamos las novedades, incluida la ubicación y estado en vivo en RowMode para el plan MAX, las mejoras y una invitación voluntaria para ayudar a mejorar la precisión del ritmo en el agua.
             </p>
-            <p class="policy-updated">Publicado: 21 de noviembre de 2026<br>Actualizado: 5 de diciembre de 2026</p>
+            <p class="policy-updated">Publicado: 21 de noviembre de 2026<br>Actualizado: 10 de diciembre de 2026</p>
         </div>
 
         <div class="policy-content">
-            <p>Gracias por utilizar RowPilot. A continuación te mostramos nuestra solicitud de colaboración anónima opcional y las nuevas funciones y mejoras de la versión v1.0.2.</p>
+            <p>Gracias por utilizar RowPilot. La versión v1.0.2 ya se encuentra disponible en la App Store. A continuación te mostramos nuestra solicitud de colaboración anónima opcional y las nuevas funciones y mejoras de esta versión.</p>
 
             <div class="flow-card flow-card-highlight" id="filter-telemetry">
                 <h2><span>Ayúdanos a mejorar la precisión de medición</span></h2>
@@ -412,9 +417,16 @@
             <div class="flow-card">
                 <h2><span>1. Nuevas funciones añadidas</span><button type="button" class="toggle-all-btn" data-expand="Abrir todo"
                         data-collapse="Cerrar todo">Abrir todo</button></h2>
-                <p>Conexión directa con sensores cardíacos BLE, registro y gráficos de frecuencia cardíaca y calorías, y eliminación de cuenta del servidor.</p>
+                <p>Ubicación y estado en vivo en RowMode para el plan MAX, conexión directa con sensores cardíacos BLE, registro y gráficos de frecuencia cardíaca y calorías, y eliminación de cuenta del servidor.</p>
 
-                <div class="feat-highlight-grid">
+                <div class="feat-highlight-grid feat-highlight-grid-2">
+                    <div class="feat-highlight-item">
+                        <h3>Ubicación y estado en vivo en RowMode con mapa del equipo (plan MAX)</h3>
+                        <p>
+                            Para equipos con plan MAX, ahora se puede compartir en tiempo real la ubicación, el ritmo, los SPM, la distancia, la frecuencia cardíaca y el estado de cada embarcación durante RowMode. La función es opcional (desactivada por defecto) con intervalos de 5 o 10 segundos, pasando automáticamente a 15 segundos en pausa o sin movimiento. En orientación vertical y horizontal aparece un indicador LIVE para detenerla al instante, y el registro del servidor se elimina inmediatamente al terminar la sesión. Por defecto solo pueden verlo propietarios, administradores y managers (configurable para todo el equipo en los ajustes), desde el mapa de la app y Team Web con vista estándar o satélite.
+                        </p>
+                    </div>
+
                     <div class="feat-highlight-item">
                         <h3>Conexión directa a sensores cardíacos BLE en todos los modos</h3>
                         <p>

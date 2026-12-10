@@ -573,6 +573,7 @@ a:hover { text-decoration: underline; }
 .essay-textarea.editor--readonly {
   background: transparent !important;
   cursor: default;
+  caret-color: transparent;
 }
 
 .editor-wrapper.editor-wrapper--readonly {
@@ -908,6 +909,14 @@ a:hover { text-decoration: underline; }
   cursor: default;
   background: var(--color-surface);
   color: var(--color-text-secondary);
+  caret-color: transparent;
+}
+
+.cm-teacher-name-input[readonly] {
+  cursor: default;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  caret-color: transparent;
 }
 
 .cm-textarea::placeholder {
@@ -1594,6 +1603,18 @@ details[open] .req-summary::before {
   cursor: default;
   background: transparent !important;
   border-color: transparent !important;
+  box-shadow: none !important;
+  caret-color: transparent;
+}
+
+.sop-overlay-input:-webkit-autofill,
+.sop-overlay-input:-webkit-autofill:hover,
+.sop-overlay-input:-webkit-autofill:focus,
+.sop-overlay-input:autofill {
+  -webkit-text-fill-color: #111827 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  transition: background-color 999999s ease-in-out 0s !important;
 }
 
 /* 受付番号 */
@@ -1609,22 +1630,22 @@ details[open] .req-summary::before {
   padding: 0 4px;
 }
 
-/* フリガナ */
+/* フリガナ（PDF枠線に被らないよう上下左右に微小マージンを確保） */
 .sop-field-furigana {
-  top: 13.80%;
-  left: 14.52%;
-  width: 31.02%;
-  height: 3.10%;
+  top: 13.95%;
+  left: 14.65%;
+  width: 30.75%;
+  height: 2.80%;
   font-size: 13px;
   padding: 0 8px;
 }
 
-/* 氏名 */
+/* 氏名（PDF枠線に被らないよう上下左右に微小マージンを確保） */
 .sop-field-name {
-  top: 16.90%;
-  left: 14.52%;
-  width: 31.02%;
-  height: 4.50%;
+  top: 17.05%;
+  left: 14.65%;
+  width: 30.75%;
+  height: 4.20%;
   font-size: 17px;
   font-weight: 600;
   padding: 0 8px;
@@ -1802,6 +1823,8 @@ details[open] .req-summary::before {
   cursor: default;
   background: transparent !important;
   border-color: transparent !important;
+  box-shadow: none !important;
+  caret-color: transparent;
 }
 
 /* 印刷ボタン */

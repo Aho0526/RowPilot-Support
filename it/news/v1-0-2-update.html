@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Aggiornamento v1.0.2 — RowPilot</title>
     <meta name="description"
-        content="Note di rilascio RowPilot v1.0.2: condivisione anonima facoltativa per migliorare l'accuratezza del passo, sensori cardio BLE diretti, eliminazione account e miglioramenti PM5, team, sicurezza e interfaccia.">
+        content="RowPilot v1.0.2 è disponibile: condivisione live di posizione e stato RowMode con mappa del team (piano MAX), condivisione anonima facoltativa per migliorare l'accuratezza del passo, sensori cardio BLE diretti, eliminazione account e miglioramenti PM5, team, sicurezza e interfaccia.">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
     <style>
@@ -57,6 +57,10 @@
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 1.25rem;
             margin: 1.25rem 0 0.25rem;
+        }
+
+        .feat-highlight-grid-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
         .feat-highlight-item {
@@ -135,7 +139,8 @@
                 display: inline-block;
             }
 
-            .feat-highlight-grid {
+            .feat-highlight-grid,
+            .feat-highlight-grid-2 {
                 grid-template-columns: 1fr;
                 gap: 0.65rem;
                 margin-top: 1rem;
@@ -347,13 +352,13 @@
             <div class="policy-badge">Versione 1.0.2 / Note di rilascio</div>
             <h1>Aggiornamento v1.0.2</h1>
             <p class="policy-lead">
-                Ecco le novità e i miglioramenti di RowPilot v1.0.2, insieme a un invito facoltativo a collaborare per rendere più preciso il passo in acqua.
+                RowPilot v1.0.2 è ora disponibile su App Store. Ecco le novità, tra cui la condivisione live di posizione e stato RowMode per il piano MAX, i miglioramenti e un invito facoltativo a collaborare per rendere più preciso il passo in acqua.
             </p>
-            <p class="policy-updated">Pubblicato: 21 novembre 2026<br>Aggiornato: 5 dicembre 2026</p>
+            <p class="policy-updated">Pubblicato: 21 novembre 2026<br>Aggiornato: 10 dicembre 2026</p>
         </div>
 
         <div class="policy-content">
-            <p>Grazie per aver scelto RowPilot. Di seguito trovi la richiesta di collaborazione anonima facoltativa e le novità e migliorie introdotte nella versione v1.0.2.</p>
+            <p>Grazie per aver scelto RowPilot. La versione v1.0.2 è ora disponibile su App Store. Di seguito trovi la richiesta di collaborazione anonima facoltativa e le novità e migliorie introdotte in questo aggiornamento.</p>
 
             <div class="flow-card flow-card-highlight" id="filter-telemetry">
                 <h2><span>Aiutaci a migliorare la precisione della misurazione</span></h2>
@@ -382,9 +387,16 @@
             <div class="flow-card">
                 <h2><span>1. Nuove funzionalità aggiunte</span><button type="button" class="toggle-all-btn" data-expand="Espandi tutto"
                         data-collapse="Comprimi tutto">Espandi tutto</button></h2>
-                <p>Connessione diretta a sensori cardio BLE, salvataggio e grafici per frequenza cardiaca e calorie, ed eliminazione account server in-app.</p>
+                <p>Condivisione live RowMode per il piano MAX, connessione diretta a sensori cardio BLE, salvataggio e grafici per frequenza cardiaca e calorie, ed eliminazione account server in-app.</p>
 
-                <div class="feat-highlight-grid">
+                <div class="feat-highlight-grid feat-highlight-grid-2">
+                    <div class="feat-highlight-item">
+                        <h3>Condivisione live posizione e stato RowMode con mappa team (piano MAX)</h3>
+                        <p>
+                            Per i team con piano MAX è ora possibile condividere in tempo reale posizione, passo, SPM, distanza, frequenza cardiaca e stato delle imbarcazioni durante le sessioni in RowMode. La funzione è opt-in (disattivata per impostazione predefinita) con intervalli di 5 o 10 secondi e passaggio automatico a 15 secondi in pausa o da fermi. Un indicatore LIVE compare sia in verticale sia in orizzontale per interrompere subito la condivisione, e i dati sul server vengono eliminati immediatamente al termine della sessione. La visualizzazione è riservata per default a proprietari, amministratori e manager (estendibile a tutto il team nelle impostazioni), sia nell'app sia su Team Web con vista standard o satellitare.
+                        </p>
+                    </div>
+
                     <div class="feat-highlight-item">
                         <h3>Connessione diretta sensori cardio BLE in tutte le modalità</h3>
                         <p>

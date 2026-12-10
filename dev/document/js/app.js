@@ -3,32 +3,24 @@
  * モード管理・画面初期化・各モジュールの協調処理
  */
 
-import { Editor }    from './editor.js';
-import { Checklist } from './checklist.js?v=2.3';
-import { Comments }  from './comments.js?v=2.3';
+import { Editor }    from './editor.js?v=2.5_readonly';
+import { Checklist } from './checklist.js?v=2.5_readonly';
+import { Comments }  from './comments.js?v=2.5_readonly';
 import {
   getEssay,
   getVersions,
   getVersion,
   getReview,
-  createReview,
-  requestReview,
-  updateReview,
-  submitReview,
-} from './api.js';
+} from './api.js?v=2.5_readonly';
 import {
   diffLines,
   alignDiffLines,
   renderUnifiedHtml,
   renderSplitHtml,
-} from './diff.js';
+} from './diff.js?v=2.5_readonly';
 import {
   getDeviceId,
-  saveDraftLocally,
-  loadDraftLocally,
-  clearDraftLocally,
-  cleanupOldDrafts,
-} from './device.js';
+} from './device.js?v=2.5_readonly';
 
 // ================================================================
 // 定数
@@ -158,13 +150,13 @@ function applyMode(mode, { initial = false } = {}) {
     window._historyMode = false;
   }
 
-  // エディタ（先生モードでは readOnly・提出バージョンを表示、生徒は最新下書き）
+  // エディタ（提出済み・閲覧専用のため常に readOnly。生徒モードは元の見た目を維持）
   if (window._editor && !window._historyMode) {
     const displayContent = isTeacher
       ? (state.currentVersion?.content ?? state.essay?.current_content ?? '')
       : (state.essay?.current_content ?? '');
     window._editor.setContent(displayContent);
-    window._editor.setReadOnly(isTeacher);
+    window._editor.setReadOnly(true, { muteBackground: isTeacher });
     // editorWrapper が非表示になっていたら flex に戻す（先生モード切替直後の表示保証）
     if (!window._historyMode) {
       const ew = getEditorWrapper();
@@ -172,16 +164,12 @@ function applyMode(mode, { initial = false } = {}) {
     }
   }
 
-  // 先生モードの場合は自端末のレビュー(is_mine)を基準にする
-  const myReview = isTeacher ? (state.reviews.find(r => r.is_mine) || state.currentReview) : state.currentReview;
-  const submitted = myReview?.submitted_at;
-  const hasReview = !!myReview?.id;
   // レビュー依頼がある（他先生でもいい）
   const hasAnyRequest = state.reviews.length > 0 || (state.currentVersion?.id != null);
 
-  // チェックリスト
+  // チェックリスト（閲覧専用）
   if (window._checklist) {
-    window._checklist.setInteractive(isTeacher && hasReview && !submitted);
+    window._checklist.setInteractive(false);
   }
 
   // チェックリストのヒント表示
@@ -190,12 +178,8 @@ function applyMode(mode, { initial = false } = {}) {
     if (isTeacher) {
       if (!hasAnyRequest) {
         hintEl.innerHTML = '<span class="hint-text text-warning" style="color:var(--color-warning);font-weight:600">⚠️ レビュー依頼がありません</span>';
-      } else if (!hasReview) {
-        hintEl.innerHTML = '<span class="hint-text text-warning" style="color:var(--color-warning);font-weight:600">✏️ 添削を始めるにはコメント欄から「添削を始める」をクリック</span>';
-      } else if (submitted) {
-        hintEl.innerHTML = '<span class="hint-text">提出済み（閲覧のみ）</span>';
       } else {
-        hintEl.innerHTML = '<span class="hint-text text-success" style="color:var(--color-success);font-weight:600">添削可能</span>';
+        hintEl.innerHTML = '<span class="hint-text">提出済み（閲覧のみ）</span>';
       }
     } else {
       hintEl.innerHTML = '<span class="hint-text">閲覧のみ</span>';
@@ -247,13 +231,10 @@ function refreshChecklistAndComments() {
  */
 function updateChecklistHint() {
   const isTeacher = state.mode === 'teacher';
-  const myReview = isTeacher ? (state.reviews.find(r => r.is_mine) || state.currentReview) : state.currentReview;
-  const submitted = myReview?.submitted_at;
-  const hasReview = !!myReview?.id;
   const hasAnyRequest = state.reviews.length > 0 || (state.currentVersion?.id != null);
 
   if (window._checklist) {
-    window._checklist.setInteractive(isTeacher && hasReview && !submitted);
+    window._checklist.setInteractive(false);
   }
 
   const hintEl = $('#checklist-mode-hint');
@@ -261,12 +242,8 @@ function updateChecklistHint() {
     if (isTeacher) {
       if (!hasAnyRequest) {
         hintEl.innerHTML = '<span class="hint-text text-warning" style="color:var(--color-warning);font-weight:600">⚠️ レビュー依頼がありません</span>';
-      } else if (!hasReview) {
-        hintEl.innerHTML = '<span class="hint-text text-warning" style="color:var(--color-warning);font-weight:600">✏️ 添削を始めるにはコメント欄から「添削を始める」をクリック</span>';
-      } else if (submitted) {
-        hintEl.innerHTML = '<span class="hint-text">提出済み（閲覧のみ）</span>';
       } else {
-        hintEl.innerHTML = '<span class="hint-text text-success" style="color:var(--color-success);font-weight:600">添削可能</span>';
+        hintEl.innerHTML = '<span class="hint-text">提出済み（閲覧のみ）</span>';
       }
     } else {
       hintEl.innerHTML = '<span class="hint-text">閲覧のみ</span>';
@@ -385,28 +362,11 @@ async function syncLatestData() {
     }
 
     // 2. バージョン＆複数レビュー状態の同期
-    const prevVersionId = state.currentVersion?.id;
     state.currentVersion = serverLatestVersion;
-
-    // バージョンが新しくなった場合（生徒が次のレビュー依頼を送った）
-    if (versionIdChanged && prevVersionId && state.mode === 'teacher') {
-      // 旧バージョンで入力中だったコメントをローカルに退避
-      const nameInput = document.querySelector('.cm-teacher-name-input');
-      const textarea = document.querySelector('.cm-textarea');
-      const draftName = nameInput ? nameInput.value : (state.currentReview?.teacher_name || '');
-      const draftComment = textarea ? textarea.value : (state.currentReview?.markdown_comment || '');
-
-      if (draftName || draftComment) {
-        saveDraftLocally(prevVersionId, { teacherName: draftName, comment: draftComment });
-      }
-    }
 
     if (serverLatestVersion) {
       // サーバーからそのバージョンの全レビューを取得（device_id 付き）
       const serverReviews = await getReview(serverLatestVersion.id, DEVICE_ID);
-
-      const commentTextarea = document.querySelector('.cm-textarea');
-      const isEditingComment = document.activeElement === commentTextarea;
 
       // 編集中のレビュー内容が変わったか、あるいは全体のレビュー数が変わったかを検知
       const reviewsChanged =
@@ -420,18 +380,7 @@ async function syncLatestData() {
         // 状態を同期
         if (state.mode === 'teacher') {
           // 自端末のレビューを is_mine フラグで特定
-          const myReview = serverReviews.find(r => r.is_mine) || null;
-          state.currentReview = myReview;
-
-          // バージョンが変わった場合は旧バージョンのドラフトを引き継ぎ確認
-          if (versionIdChanged && prevVersionId) {
-            const oldDraft = loadDraftLocally(prevVersionId);
-            if (oldDraft && window._comments && !myReview?.submitted_at) {
-              window._comments.setPendingDraft(oldDraft);
-            }
-            // 1世代前以外の古いドラフトをクリーンアップ
-            cleanupOldDrafts(prevVersionId);
-          }
+          state.currentReview = serverReviews.find(r => r.is_mine) || null;
         } else {
           // 生徒モード：選択されていた先生IDがあれば保持、無ければ null (Overview)
           const prevSelectedId = state.selectedReviewIdForStudent;
@@ -470,22 +419,9 @@ function initModules() {
     { essayId: ESSAY_ID }
   );
 
-  // チェックリスト
+  // チェックリスト（閲覧専用）
   window._checklist = new Checklist($('#checklist-container'), {
-    onToggle: async (key, checked) => {
-      if (!state.currentReview?.id) return;
-      try {
-        await updateReview(state.currentReview.id, {
-          items: [{ key, checked }],
-        });
-        // ローカルステートも同期
-        if (state.currentReview.itemMap) {
-          state.currentReview.itemMap[key] = checked;
-        }
-      } catch (e) {
-        console.error('Checklist update failed:', e);
-      }
-    },
+    onToggle: () => {},
     onReviewSelect: (reviewId) => {
       // 生徒モードでの個別レビュー選択（またはOverview=null選択）
       state.selectedReviewIdForStudent = reviewId;
@@ -493,60 +429,20 @@ function initModules() {
     }
   });
 
-  // コメント
+  // コメント（閲覧専用）
   window._comments = new Comments($('#comments-container'), {
     onReviewSelect: (reviewId) => {
-      // 先生モードでの編集対象レビューの切り替え
+      // 先生モードでの表示対象レビューの切り替え
       const rev = state.reviews.find(r => r.id === reviewId);
       if (rev) {
         state.currentReview = rev;
         refreshChecklistAndComments();
-        // ツールバーのボタン表示状態も再評価
         updateToolbarVisibility(state.mode === 'teacher');
       }
     },
-    onAddReview: async () => {
-      // 自端末のレビューを作成（device_id で紐づけ）
-      if (!state.currentVersion?.id) return;
-      try {
-        showLoading(true);
-        const newRev = await createReview(state.currentVersion.id, '', DEVICE_ID);
-        // is_mine を付与して登録
-        const revWithMine = { ...newRev, is_mine: true };
-        // 既存の同IDがなければ追加
-        if (!state.reviews.find(r => r.id === revWithMine.id)) {
-          state.reviews.push(revWithMine);
-        } else {
-          // 既存エントリを更新
-          const idx = state.reviews.findIndex(r => r.id === revWithMine.id);
-          if (idx !== -1) state.reviews[idx] = revWithMine;
-        }
-        state.currentReview = revWithMine;
-        refreshChecklistAndComments();
-        updateToolbarVisibility(state.mode === 'teacher');
-        showLoading(false);
-      } catch (e) {
-        console.error('Failed to create new review:', e);
-        showLoading(false);
-      }
-    },
-    onSaveReview: (reviewId, name, comment) => {
-      // 自動保存されたテキストを state に即時同期
-      const rev = state.reviews.find(r => r.id === reviewId);
-      if (rev) {
-        rev.teacher_name = name;
-        rev.markdown_comment = comment;
-      }
-      if (state.currentReview && state.currentReview.id === reviewId) {
-        state.currentReview.teacher_name = name;
-        state.currentReview.markdown_comment = comment;
-      }
-    },
-    onDraftRestore: (draft) => {
-      // 旧バージョンのドラフトを引き継いだ後にローカルキャッシュをクリア
-      const prevVersionId = state.currentVersion ? state.currentVersion.id - 1 : null;
-      if (prevVersionId) clearDraftLocally(prevVersionId);
-    }
+    onAddReview: () => {},
+    onSaveReview: () => {},
+    onDraftRestore: () => {},
   });
 }
 
@@ -657,147 +553,30 @@ function showConfirmModal(message, onConfirm, { okLabel = 'OK', cancelLabel = '�
 }
 
 function setupToolbar() {
-  // レビュー依頼ボタン（生徒）
-  $('#btn-request-review')?.addEventListener('click', handleRequestReview);
-
-  // レビュー提出ボタン（先生）
-  $('#btn-submit-review')?.addEventListener('click', handleSubmitReview);
+  // 提出済み・閲覧専用のためボタン操作は無効化
+  updateToolbarVisibility(state.mode === 'teacher');
 }
 
 function updateToolbarVisibility(isTeacher) {
   const btnRequest = $('#btn-request-review');
   const btnSubmit  = $('#btn-submit-review');
 
-  if (btnRequest) btnRequest.style.display = isTeacher ? 'none' : '';
-  if (btnSubmit)  btnSubmit.style.display  = isTeacher ? '' : 'none';
-
+  if (btnRequest) {
+    btnRequest.style.display = isTeacher ? 'none' : '';
+    btnRequest.disabled = true;
+  }
   if (btnSubmit) {
-    // 先生モードの提出ボタンは自端末のレビューがある場合のみ有効
-    const myRev = state.reviews.find(r => r.is_mine) || state.currentReview;
-    if (myRev?.submitted_at) {
-      btnSubmit.disabled = true;
-      btnSubmit.textContent = '提出済み';
-    } else if (!myRev?.id) {
-      btnSubmit.disabled = true;
-      btnSubmit.textContent = '添削未開始';
-    } else {
-      btnSubmit.disabled = false;
-      btnSubmit.textContent = 'レビュー提出';
-    }
+    btnSubmit.style.display = isTeacher ? '' : 'none';
+    btnSubmit.disabled = true;
   }
 }
 
 // ================================================================
-// レビュー依頼
+// レビュー依頼 / 提出（閲覧専用のため無効）
 // ================================================================
-async function handleRequestReview() {
-  const btn = $('#btn-request-review');
-  if (!btn) return;
+async function handleRequestReview() {}
 
-  // 保存を先に実行
-  await window._editor?.forceSave();
-
-  const content = window._editor?.getContent() ?? '';
-  if (!content.trim()) {
-    showToast('エッセイを入力してからレビューを依頼してください。', 'warning', 4000);
-    return;
-  }
-
-  // 前回提出時のバージョン内容と比較し、変更があるかチェック
-  const latestContent = state.currentVersion?.content ?? '';
-  if (content.trim() === latestContent.trim()) {
-    showToast('前回提出した内容から変更がありません。1文字以上変更してから依頼してください。', 'warning', 4000);
-    return;
-  }
-
-  showConfirmModal(
-    '現在の内容でレビューを依頼しますか？\nこの操作で新しいバージョンが作成されます。',
-    async () => {
-      btn.disabled = true;
-      btn.textContent = '依頼中...';
-
-      try {
-        const result = await requestReview(ESSAY_ID);
-        const nowIso = new Date().toISOString();
-
-        // バージョン作成のみ（レビューは先生が端末ごとに POST /reviews で作成）
-        state.reviews = [];
-        state.currentReview = null;
-        state.selectedReviewIdForStudent = null;
-
-        state.currentVersion = {
-          id: result.versionId,
-          content: content,
-          created_at: nowIso
-        };
-
-        refreshChecklistAndComments();
-        applyMode(state.mode);
-        updateLastRequestTime();
-        showToast('レビューを依頼しました！先生の添削をお待ちください。', 'success', 4000);
-      } catch (e) {
-        console.error('Review request failed:', e);
-        showToast(`レビュー依頼に失敗しました: ${e.message}`, 'error', 5000);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'レビュー依頼';
-      }
-    },
-    { okLabel: 'レビューを依頼する' }
-  );
-}
-
-// ================================================================
-// レビュー提出
-// ================================================================
-async function handleSubmitReview() {
-  const btn = $('#btn-submit-review');
-  // is_mine のレビューを優先して参照
-  const myRev = state.reviews.find(r => r.is_mine) || state.currentReview;
-  if (!btn || !myRev?.id) return;
-
-  if (myRev.submitted_at) {
-    showToast('このレビューは既に提出済みです。', 'warning', 3000);
-    return;
-  }
-
-  // state.currentReview を確実に myRev に同期させる
-  state.currentReview = myRev;
-
-  showConfirmModal(
-    'レビューを提出しますか？\n提出後は編集できなくなります。',
-    async () => {
-      btn.disabled = true;
-      btn.textContent = '提出中...';
-
-      try {
-        // コメントを先に保存
-        await window._comments?.forceSave();
-
-        await submitReview(state.currentReview.id);
-        state.currentReview.submitted_at = new Date().toISOString();
-
-        // 提出完了後はこのバージョンのローカルドラフトをクリア
-        if (state.currentVersion?.id) {
-          clearDraftLocally(state.currentVersion.id);
-        }
-
-        refreshChecklistAndComments();
-        applyMode(state.mode);
-
-        btn.disabled = true;
-        btn.textContent = '提出済み';
-        showToast('レビューを提出しました！', 'success', 4000);
-      } catch (e) {
-        console.error('Submit failed:', e);
-        showToast(`提出に失敗しました: ${e.message}`, 'error', 5000);
-        btn.disabled = false;
-        btn.textContent = 'レビュー提出';
-      }
-    },
-    { okLabel: '提出する', danger: true }
-  );
-}
+async function handleSubmitReview() {}
 
 
 
@@ -830,7 +609,7 @@ function initLeftPanelTabs() {
       ? (state.currentVersion?.content ?? state.essay?.current_content ?? '')
       : (state.essay?.current_content ?? '');
     window._editor.setContent(displayContent);
-    window._editor.setReadOnly(state.mode === 'teacher');
+    window._editor.setReadOnly(true, { muteBackground: state.mode === 'teacher' });
 
     // 直近のチェックリスト・コメント状態に戻す
     if (state.mode === 'teacher') {
@@ -841,7 +620,7 @@ function initLeftPanelTabs() {
       state.currentReview = null;
     }
 
-    window._checklist.setInteractive(state.mode === 'teacher' && state.currentReview && !state.currentReview.submitted_at);
+    window._checklist.setInteractive(false);
     window._comments.setEditable(state.mode === 'teacher');
     
     refreshChecklistAndComments();
@@ -859,7 +638,7 @@ function initLeftPanelTabs() {
     if (metaInfo) metaInfo.style.display = 'none';
 
     window._historyMode = true;
-    window._editor.setReadOnly(true);
+    window._editor.setReadOnly(true, { muteBackground: true });
     // viewMode を 'diff' に必ず初期化（初回クリック時に原文が見えてしまう問題を防ぐ）
     window._viewMode = 'diff';
 

@@ -70,8 +70,6 @@ function jsonResponse(data, headers, status = 200) {
 
 // 制限時間: 15分
 const TIME_LIMIT_SEC = 900;
-// 初期位置確認ウィンドウ: ゲストのロビー遷移遅延を考慮して5秒
-const INITIAL_PEEK_MS = 5000;
 // 古いルームの保持期限: 24時間
 const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_NAME_LEN = 24;
@@ -82,6 +80,10 @@ const MAP_CONFIGS = {
     '3x3': {
         size: 4,
         minDist: 3,
+        victimGoalMin: 3,
+        victimGoalMax: 5,
+        criminalGoalMin: 2,
+        vcMin: 3,
         maxTurns: 12,
         goalNode: 'node_3_3',
         blocked: [
@@ -92,6 +94,10 @@ const MAP_CONFIGS = {
     '4x4': {
         size: 5,
         minDist: 4,
+        victimGoalMin: 4,
+        victimGoalMax: 6,
+        criminalGoalMin: 3,
+        vcMin: 4,
         maxTurns: 16,
         goalNode: 'node_4_4',
         blocked: [
@@ -102,6 +108,10 @@ const MAP_CONFIGS = {
     '5x5': {
         size: 6,
         minDist: 5,
+        victimGoalMin: 5,
+        victimGoalMax: 8,
+        criminalGoalMin: 3,
+        vcMin: 5,
         maxTurns: 20,
         goalNode: 'node_5_5',
         blocked: [
@@ -207,58 +217,100 @@ function randPick(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
 }
 
-// 通行止めを考慮した実道路距離で開始位置ペアを公平に抽選
-function pickStartNodes(mapType, goalNode) {
+// ゴール・被害者・犯罪者の3点を実道路距離バランス条件で同時抽選
+// 全交差点から均等にゴールを選び、ゴール前湧き・距離偏り・最短線上通せんぼを排除する
+function pickBalancedSetup(mapType) {
     const normType = normalizeMapType(mapType);
-    const { size, minDist } = MAP_CONFIGS[normType];
-    const nodes = allNodes(size).filter(n => n !== goalNode);
+    const cfg = MAP_CONFIGS[normType];
+    const nodes = allNodes(cfg.size);
     const distCache = {};
     for (const n of nodes) {
         distCache[n] = bfsDistances(normType, n);
     }
-    const goalDist = bfsDistances(normType, goalNode);
 
-    for (let d = minDist; d >= 1; d--) {
-        const pairs = [];
-        for (const victim of nodes) {
-            const vd = goalDist[victim];
-            if (vd === undefined || vd < d) continue;
-            for (const criminal of nodes) {
-                if (criminal === victim) continue;
-                const pd = distCache[victim][criminal];
-                if (pd !== undefined && pd >= d) {
-                    pairs.push({ victim, criminal });
+    const collectByGoal = (filterFn) => {
+        const byGoal = new Map();
+        for (const goal of nodes) {
+            const pairs = [];
+            for (const victim of nodes) {
+                if (victim === goal) continue;
+                const dVG = distCache[victim][goal];
+                if (dVG === undefined) continue;
+                for (const criminal of nodes) {
+                    if (criminal === goal || criminal === victim) continue;
+                    const dCG = distCache[criminal][goal];
+                    const dVC = distCache[victim][criminal];
+                    if (dCG === undefined || dVC === undefined) continue;
+                    if (filterFn(dVG, dCG, dVC)) {
+                        pairs.push({ victim, criminal });
+                    }
                 }
             }
+            if (pairs.length > 0) {
+                byGoal.set(goal, pairs);
+            }
         }
-        if (pairs.length > 0) {
-            return randPick(pairs);
-        }
+        return byGoal;
+    };
+
+    // Tier 1: 厳格な均衡条件
+    let byGoal = collectByGoal((dVG, dCG, dVC) => (
+        dVG >= cfg.victimGoalMin &&
+        dVG <= cfg.victimGoalMax &&
+        dCG >= cfg.criminalGoalMin &&
+        Math.abs(dVG - dCG) <= 1 &&
+        dVC >= cfg.vcMin &&
+        dVC + dCG > dVG
+    ));
+
+    // Tier 2: 段階緩和フォールバック
+    if (byGoal.size === 0) {
+        byGoal = collectByGoal((dVG, dCG, dVC) => (
+            dVG >= Math.max(2, cfg.victimGoalMin - 1) &&
+            dCG >= Math.max(2, cfg.criminalGoalMin - 1) &&
+            Math.abs(dVG - dCG) <= 1 &&
+            dVC >= Math.max(2, cfg.vcMin - 1)
+        ));
     }
 
-    const victim = randPick(nodes);
-    const criminal = randPick(nodes.filter(n => n !== victim));
-    return { victim, criminal };
+    if (byGoal.size > 0) {
+        const goalKeys = Array.from(byGoal.keys());
+        const goal = randPick(goalKeys);
+        const pair = randPick(byGoal.get(goal));
+        return { goal, victim: pair.victim, criminal: pair.criminal };
+    }
+
+    const goal = randPick(nodes);
+    const rem1 = nodes.filter(n => n !== goal);
+    const victim = randPick(rem1);
+    const criminal = randPick(rem1.filter(n => n !== victim));
+    return { goal, victim, criminal };
 }
 
-// ホストの位置を踏まえた参加者側の開始位置を実道路距離で抽選
+// 待機ロビー用: 既存ホスト位置に対して暫定のパートナー位置を選出
 function pickPartnerStart(mapType, goalNode, hostRole, hostNode) {
     const normType = normalizeMapType(mapType);
-    const { size, minDist } = MAP_CONFIGS[normType];
-    const nodes = allNodes(size).filter(n => n !== goalNode && n !== hostNode);
+    const cfg = MAP_CONFIGS[normType];
+    const nodes = allNodes(cfg.size).filter(n => n !== goalNode && n !== hostNode);
     const fromHost = bfsDistances(normType, hostNode);
     const fromGoal = bfsDistances(normType, goalNode);
+    const hostGoalDist = fromGoal[hostNode] ?? cfg.victimGoalMin;
 
-    for (let d = minDist; d >= 1; d--) {
-        const cands = nodes.filter(n => {
-            const hd = fromHost[n];
-            if (hd === undefined || hd < d) return false;
-            if (hostRole === 'criminal') {
-                const gd = fromGoal[n];
-                if (gd === undefined || gd < d) return false;
-            }
-            return true;
-        });
+    const strict = nodes.filter(n => {
+        const dVC = fromHost[n];
+        const dG = fromGoal[n];
+        if (dVC === undefined || dG === undefined) return false;
+        if (dVC < cfg.vcMin) return false;
+        if (Math.abs(dG - hostGoalDist) > 1) return false;
+        if (hostRole === 'criminal') {
+            return dG >= cfg.victimGoalMin && dG <= cfg.victimGoalMax && dVC + hostGoalDist > dG;
+        }
+        return dG >= cfg.criminalGoalMin && dVC + dG > hostGoalDist;
+    });
+    if (strict.length > 0) return randPick(strict);
+
+    for (let d = cfg.minDist; d >= 1; d--) {
+        const cands = nodes.filter(n => (fromHost[n] ?? 0) >= d && (fromGoal[n] ?? 0) >= 2);
         if (cands.length > 0) return randPick(cands);
     }
     return randPick(nodes);
@@ -311,10 +363,10 @@ async function handleCreateRoom(request, env, headers) {
     const guestRole = hostRole === 'criminal' ? 'victim' : 'criminal';
 
     const cfg = MAP_CONFIGS[mapType];
-    const victimGoal = cfg.goalNode;
     const maxTurns = cfg.maxTurns;
-    const startNodes = pickStartNodes(mapType, victimGoal);
-    const hostStartNode = hostRole === 'victim' ? startNodes.victim : startNodes.criminal;
+    const setup = pickBalancedSetup(mapType);
+    const victimGoal = setup.goal;
+    const hostStartNode = hostRole === 'victim' ? setup.victim : setup.criminal;
 
     const db = env.DB;
     const now = Date.now();
@@ -358,7 +410,7 @@ async function handleCreateRoom(request, env, headers) {
     if (isAiMode) {
         const aiId = `ai_${roomId}`;
         const aiRole = guestRole;
-        const aiStartNode = aiRole === 'victim' ? startNodes.victim : startNodes.criminal;
+        const aiStartNode = aiRole === 'victim' ? setup.victim : setup.criminal;
         stmts.push(
             db.prepare(`
                 INSERT INTO players (id, room_id, role, name, current_node, last_seen_at, joined_at)
@@ -383,6 +435,7 @@ async function handleCreateRoom(request, env, headers) {
         playerId,
         role: hostRole,
         startNode: hostStartNode,
+        goalNode: victimGoal,
         mapType,
         mapTheme,
         isAiMode,
@@ -519,31 +572,36 @@ async function handleStartGame(request, env, headers) {
     }
 
     const now = Date.now();
-    // 条件付きUPDATEで二重開始と初期ログ二重記録を防止
+    // 2人揃って開始する瞬間にゴール・被害者・犯罪者の3点均衡配置を確定
+    const setup = pickBalancedSetup(room.map_type);
     const updateRes = await db.prepare(`
-        UPDATE rooms SET status = 'playing', started_at = ?, current_turn = 1
+        UPDATE rooms SET status = 'playing', started_at = ?, current_turn = 1, victim_goal_node = ?
         WHERE id = ? AND status = 'waiting'
-    `).bind(now, roomId).run();
+    `).bind(now, setup.goal, roomId).run();
 
     if (!updateRes.meta || updateRes.meta.changes === 0) {
         const latest = await db.prepare('SELECT started_at FROM rooms WHERE id = ?').bind(roomId).first();
         return jsonResponse({ success: true, alreadyStarted: true, startedAt: latest?.started_at || now }, headers);
     }
 
-    const stmts = [
-        db.prepare('UPDATE players SET last_seen_at = ?, is_turn_ready = 0, pending_move_node = NULL, pending_chat_text = NULL WHERE room_id = ?').bind(now, roomId),
-    ];
+    const stmts = [];
     for (const p of list) {
+        const assignedNode = p.role === 'victim' ? setup.victim : setup.criminal;
         stmts.push(
+            db.prepare(`
+                UPDATE players
+                SET current_node = ?, last_seen_at = ?, is_turn_ready = 0, pending_move_node = NULL, pending_chat_text = NULL
+                WHERE id = ? AND room_id = ?
+            `).bind(assignedNode, now, p.id, roomId),
             db.prepare(`
                 INSERT INTO moves (room_id, player_id, role, turn, from_node, to_node, timestamp, elapsed_seconds)
                 VALUES (?, ?, ?, 0, ?, ?, ?, 0)
-            `).bind(roomId, p.id, p.role, p.current_node, p.current_node, now)
+            `).bind(roomId, p.id, p.role, assignedNode, assignedNode, now)
         );
     }
     await db.batch(stmts);
 
-    return jsonResponse({ success: true, startedAt: now }, headers);
+    return jsonResponse({ success: true, startedAt: now, goalNode: setup.goal }, headers);
 }
 
 // 双方の未確定行動が揃っている場合にアトミックにターン解決を行う
@@ -691,7 +749,6 @@ async function handleGetGameState(request, env, headers, url) {
     }
 
     let isInitialPeek = false;
-    let peekRemainingMs = 0;
     let remainingTime = room.time_limit || TIME_LIMIT_SEC;
 
     if (room.status === 'playing' && room.started_at) {
@@ -699,9 +756,9 @@ async function handleGetGameState(request, env, headers, url) {
         const elapsedSec = Math.floor(elapsedMs / 1000);
         remainingTime = Math.max(0, (room.time_limit || TIME_LIMIT_SEC) - elapsedSec);
 
-        if (elapsedMs <= INITIAL_PEEK_MS && (room.current_turn === 1 || !room.current_turn)) {
+        // 第1ターン解決まで（双方が1手目を確定するまで）初期位置を開示
+        if ((room.current_turn || 1) === 1) {
             isInitialPeek = true;
-            peekRemainingMs = Math.max(0, INITIAL_PEEK_MS - elapsedMs);
         }
 
         if (remainingTime <= 0) {
@@ -714,6 +771,7 @@ async function handleGetGameState(request, env, headers, url) {
                 room.status = 'finished';
                 room.winner = 'victim';
                 room.finish_reason = timeoutReason;
+                isInitialPeek = false;
             } else {
                 room = await db.prepare('SELECT * FROM rooms WHERE id = ?').bind(roomId).first();
             }
@@ -773,7 +831,6 @@ async function handleGetGameState(request, env, headers, url) {
             winner: room.winner,
             finishReason: room.finish_reason,
             isInitialPeek,
-            peekRemainingMs,
             isChatBlocked,
             isAiMode: !!room.is_ai_mode,
         },

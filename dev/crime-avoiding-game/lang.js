@@ -126,8 +126,9 @@ class LanguageManager {
                 advResetBtn: "初期値に戻す",
 
                 // 初期ピープバナー
-                peekVictim: "双方の初期位置はこの通りです。犯罪者から逃れ、目的地へ向かいましょう。",
-                peekCriminal: "双方の初期位置はこの通りです。チャット等を駆使して相手を襲いましょう。",
+                peekVictim: "双方の初期位置を確認できます。第1ターンの移動先を双方が確定すると相手の姿は消えます。",
+                peekCriminal: "双方の初期位置を確認できます。第1ターンの移動先を双方が確定すると相手の姿は消えます。",
+                peekBadgeLabel: "第1ターン限定",
 
                 // Instagram風チャット
                 chatPlaceholder: "メッセージを入力...",
@@ -204,8 +205,8 @@ class LanguageManager {
                 rulesSec1Text: "犯罪者に捕まらずに、街のどこかにある「目的地（安全地帯）」にたどり着くか、制限時間（15分間）逃げ切れば勝ち！ただし目的地でも、犯罪者に接触された時点で負けです。開始位置は毎回ランダム。",
                 rulesSec2Title: "2. 犯罪者の目的（追う側）",
                 rulesSec2Text: "チャットで相手を騙したり誘導しながら、被害者と同じ交差点に接触（確保）できれば勝ち！",
-                rulesSec3Title: "3. 相手の姿は見えない！",
-                rulesSec3Text: "最初の3秒間だけ相手の位置が見えますが、その後は完全に姿が消えます。チャットでの会話や嘘を頼りに相手の位置を推理しよう。",
+                rulesSec3Title: "3. 第2ターンから相手の姿は消える！",
+                rulesSec3Text: "第1ターンで双方が最初の移動先を確定するまで相手の位置が見えますが、第2ターンからは完全に姿が消えます。チャットでの会話や嘘を頼りに相手の位置を推理しよう。",
                 rulesSec4Title: "4. 不審者は「ブロック」！",
                 rulesSec4Text: "被害者はチャット詳細画面のオプションから相手をブロックできます。1人プレイではAIがあなたの位置を見失って追跡できなくなり、以降のチャット送受信も停止されます。",
                 rulesBtnClose: "とじる",
@@ -350,8 +351,9 @@ class LanguageManager {
                 advResetBtn: "もとに もどす",
 
                 // 初期ピープバナー
-                peekVictim: "おたがいの スタートばしょは ここだよ。あやしいひとから にげて、ゴールを めざそう！",
-                peekCriminal: "おたがいの スタートばしょは ここだよ。チャットで だまして、あいてを つかまえよう！",
+                peekVictim: "おたがいの スタートばしょが みえているよ。おたがい 1かいめを うごかすと あいての すがたが きえるよ！",
+                peekCriminal: "おたがいの スタートばしょが みえているよ。おたがい 1かいめを うごかすと あいての すがたが きえるよ！",
+                peekBadgeLabel: "1ターンめ だけ",
 
                 // Instagram風チャット
                 chatPlaceholder: "メッセージを いれてね...",
@@ -428,8 +430,8 @@ class LanguageManager {
                 rulesSec1Text: "おうひとに つかまらずに、まちの どこかにある「ゴール（あんぜんな ばしょ）」に いくか、さいごまで にげきったら かち！",
                 rulesSec2Title: "2. おうがわの もくてき",
                 rulesSec2Text: "メッセージで あいてを だましたりしながら、にげるひとと おなじ ばしょに いって つかまえたら かち！",
-                rulesSec3Title: "3. あいての すがたは みえない！",
-                rulesSec3Text: "さいしょの 3びょうかんだけ あいての ばしょが みえるけど、そのあとは きえちゃうよ。メッセージの ウソを みやぶって あいてを さがそう！",
+                rulesSec3Title: "3. 2ターンめから あいては みえない！",
+                rulesSec3Text: "1ターンめで おたがい さいしょの うごきを きめるまで あいての ばしょが みえるよ。そのあとは すがたが きえるから、メッセージの ウソを みやぶって さがそう！",
                 rulesSec4Title: "4. あやしいひとは「ブロック」！",
                 rulesSec4Text: "にげるがわは チャットの しょうさいから あいてを ブロックできるよ。ひとりで あそぶときは AIが あなたの ばしょを みうしない、そのあとの メッセージも とめられるよ！",
                 rulesBtnClose: "とじる",
@@ -483,7 +485,7 @@ class LanguageManager {
             'node_0_3': { default: '南西・学校角', kids: 'なんせい・がっこうの かど' },
             'node_1_3': { default: '南通り・学校南東', kids: 'みなみどおり・がっこうの ひがし' },
             'node_2_3': { default: '南通り・芝生広場南', kids: 'みなみどおり・しばふひろば' },
-            'node_3_3': { default: '南東・黒屋根角（避難所）', kids: 'なんとう・ゴール（ひなんじょ）' }
+            'node_3_3': { default: '南東・黒屋根角', kids: 'なんとう・くろいやねの かど' }
         };
     }
 
@@ -525,44 +527,54 @@ class LanguageManager {
         return this.dictionary['default'][key] || key;
     }
 
-    getNodeName(nodeId, defaultName = '', mapType = null, mapTheme = null) {
+    getNodeName(nodeId, defaultName = '', mapType = null, mapTheme = null, goalNodeId = null) {
         const activeType = mapType || (window.mapManager ? window.mapManager.currentMapType : '3x3');
         const activeTheme = mapTheme || (window.mapManager ? window.mapManager.currentMapTheme : 'residential');
+        const activeGoal = goalNodeId || (window.mapManager ? window.mapManager.currentGoalNodeId : null) || (window.gameManager ? window.gameManager.goalNodeId : null);
 
+        let baseName = '';
         if (activeType === '3x3' && activeTheme === 'residential') {
             const entry = this.nodeNames[nodeId];
-            if (entry) return this.isKidsMode ? entry.kids : entry.default;
+            if (entry) baseName = this.isKidsMode ? entry.kids : entry.default;
         }
 
-        const m = typeof nodeId === 'string' ? /^node_(\d+)_(\d+)$/.exec(nodeId) : null;
-        if (m) {
-            const c = Number(m[1]);
-            const r = Number(m[2]);
-            const size = activeType === '5x5' ? 6 : (activeType === '4x4' ? 5 : 4);
-            const last = size - 1;
-            if (this.isKidsMode) {
-                if (c === last && r === last) return 'なんとう・ゴール ひなんじょ';
-                if (c === 0 && r === 0) return 'ほくせいのかど';
-                if (c === last && r === 0) return 'ほくとうのかど';
-                if (c === 0 && r === last) return 'なんせいのかど';
-                if (r === 0) return `きたどおり ${c + 1}ばん`;
-                if (r === last) return `みなみどおり ${c + 1}ばん`;
-                if (c === 0) return `にしどおり ${r + 1}ばん`;
-                if (c === last) return `ひがしどおり ${r + 1}ばん`;
-                return `まんなか ${c + 1}-${r + 1}`;
+        if (!baseName) {
+            const m = typeof nodeId === 'string' ? /^node_(\d+)_(\d+)$/.exec(nodeId) : null;
+            if (m) {
+                const c = Number(m[1]);
+                const r = Number(m[2]);
+                const size = activeType === '5x5' ? 6 : (activeType === '4x4' ? 5 : 4);
+                const last = size - 1;
+                if (this.isKidsMode) {
+                    if (c === last && r === last) baseName = 'なんとうのかど';
+                    else if (c === 0 && r === 0) baseName = 'ほくせいのかど';
+                    else if (c === last && r === 0) baseName = 'ほくとうのかど';
+                    else if (c === 0 && r === last) baseName = 'なんせいのかど';
+                    else if (r === 0) baseName = `きたどおり ${c + 1}ばん`;
+                    else if (r === last) baseName = `みなみどおり ${c + 1}ばん`;
+                    else if (c === 0) baseName = `にしどおり ${r + 1}ばん`;
+                    else if (c === last) baseName = `ひがしどおり ${r + 1}ばん`;
+                    else baseName = `まんなか ${c + 1}-${r + 1}`;
+                } else {
+                    if (c === last && r === last) baseName = '南東角';
+                    else if (c === 0 && r === 0) baseName = '北西角';
+                    else if (c === last && r === 0) baseName = '北東角';
+                    else if (c === 0 && r === last) baseName = '南西角';
+                    else if (r === 0) baseName = `北通り ${c + 1}番`;
+                    else if (r === last) baseName = `南通り ${c + 1}番`;
+                    else if (c === 0) baseName = `西通り ${r + 1}番`;
+                    else if (c === last) baseName = `東通り ${r + 1}番`;
+                    else baseName = `中央 ${c + 1}-${r + 1}`;
+                }
+            } else {
+                baseName = defaultName || nodeId;
             }
-            if (c === last && r === last) return '南東角・避難所';
-            if (c === 0 && r === 0) return '北西角';
-            if (c === last && r === 0) return '北東角';
-            if (c === 0 && r === last) return '南西角';
-            if (r === 0) return `北通り ${c + 1}番`;
-            if (r === last) return `南通り ${c + 1}番`;
-            if (c === 0) return `西通り ${r + 1}番`;
-            if (c === last) return `東通り ${r + 1}番`;
-            return `中央 ${c + 1}-${r + 1}`;
         }
 
-        return defaultName || nodeId;
+        if (activeGoal && nodeId === activeGoal) {
+            return this.isKidsMode ? `${baseName}（ゴール）` : `${baseName}（避難所）`;
+        }
+        return baseName;
     }
 
     applyLanguage() {

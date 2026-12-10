@@ -502,7 +502,7 @@ class ResultManager {
 
         const locNameEl = document.getElementById('currentLocationName');
         if (locNameEl && myViewNode) {
-            locNameEl.textContent = window.mapManager.getNodeDisplayName(myViewNode);
+            locNameEl.textContent = window.mapManager.getNodeDisplayName(myViewNode, goalNode);
         }
 
         const dist = window.mapManager.getDistance(victimNode, criminalNode);
@@ -628,6 +628,7 @@ class ResultManager {
 
         const mapType = this.reviewData?.room?.map_type || '3x3';
         const mapTheme = this.reviewData?.room?.map_theme || 'residential';
+        const goalNode = this.reviewData?.room?.victim_goal_node || this.getDefaultNodes(mapType).goal;
 
         messages.forEach(msg => {
             const isSystem = msg.role === 'system' || msg.player_id === 'system';
@@ -654,7 +655,7 @@ class ResultManager {
                     : (isKids ? 'にげるがわ' : '被害者');
                 const actualNode = msg.sender_node_at_time
                     ? (window.languageManager
-                        ? window.languageManager.getNodeName(msg.sender_node_at_time, msg.sender_node_at_time, mapType, mapTheme)
+                        ? window.languageManager.getNodeName(msg.sender_node_at_time, msg.sender_node_at_time, mapType, mapTheme, goalNode)
                         : (window.mapManager.nodes[msg.sender_node_at_time]?.name || msg.sender_node_at_time))
                     : (isKids ? 'ふめい' : '不明');
                 const safeNode = this.escapeHtml(actualNode);

@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>v1.0.2 Update Notice — RowPilot</title>
     <meta name="description"
-        content="RowPilot v1.0.2 release notes: optional anonymous measurement log sharing to improve pace accuracy, direct BLE heart rate sensor pairing, in-app account deletion, PM5/team/security improvements, and subscription label fixes.">
+        content="RowPilot v1.0.2 is now available: RowMode live location and status sharing with a team monitoring map for MAX plans, optional anonymous measurement log sharing to improve pace accuracy, direct BLE heart rate sensor pairing, in-app account deletion, PM5/team/security improvements, and subscription label fixes.">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
     <style>
@@ -57,6 +57,10 @@
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 1.25rem;
             margin: 1.25rem 0 0.25rem;
+        }
+
+        .feat-highlight-grid-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
         .feat-highlight-item {
@@ -135,7 +139,8 @@
                 display: inline-block;
             }
 
-            .feat-highlight-grid {
+            .feat-highlight-grid,
+            .feat-highlight-grid-2 {
                 grid-template-columns: 1fr;
                 gap: 0.65rem;
                 margin-top: 1rem;
@@ -347,13 +352,13 @@
             <div class="policy-badge">Version 1.0.2 / Release Notes</div>
             <h1>v1.0.2 Update Notice</h1>
             <p class="policy-lead">
-                Here are the new features and improvements in RowPilot v1.0.2, along with an invitation to optionally help improve on-water pace accuracy.
+                RowPilot v1.0.2 is now available on the App Store. Here are the new features—including RowMode live location and status sharing for MAX plans—and improvements, along with an invitation to optionally help improve on-water pace accuracy.
             </p>
-            <p class="policy-updated">Published: November 21, 2026<br>Updated: December 5, 2026</p>
+            <p class="policy-updated">Published: November 21, 2026<br>Updated: December 10, 2026</p>
         </div>
 
         <div class="policy-content">
-            <p>Thank you for using RowPilot. Below you will find an overview of the optional pace accuracy contribution, new features, and improvements in v1.0.2.</p>
+            <p>Thank you for using RowPilot. Version 1.0.2 is now live on the App Store. Below you will find an overview of the optional pace accuracy contribution, new features, and improvements in this release.</p>
 
             <div class="flow-card flow-card-highlight" id="filter-telemetry">
                 <h2><span>Help Improve Pace Accuracy (Optional)</span></h2>
@@ -382,9 +387,16 @@
             <div class="flow-card">
                 <h2><span>1. New Features Added</span><button type="button" class="toggle-all-btn" data-expand="Expand all"
                         data-collapse="Collapse all">Expand all</button></h2>
-                <p>Added direct BLE heart rate sensor pairing, heart rate and calorie tracking with charts, and in-app server account deletion.</p>
+                <p>Added RowMode live location and status sharing for MAX plans, direct BLE heart rate sensor pairing, heart rate and calorie tracking with charts, and in-app server account deletion.</p>
 
-                <div class="feat-highlight-grid">
+                <div class="feat-highlight-grid feat-highlight-grid-2">
+                    <div class="feat-highlight-item">
+                        <h3>RowMode Live Location &amp; Status Sharing with Team Map (MAX Plan)</h3>
+                        <p>
+                            For MAX plan teams, boats can now share their live location and metrics—pace, SPM, distance, heart rate, and status—during on-water RowMode sessions. Sharing is opt-in (off by default) with selectable 5s or 10s intervals, automatically slowing to 15s when paused or stationary. A LIVE indicator appears in both portrait and landscape layouts for instant stop, and active server records are removed immediately when a session ends. Viewing defaults to owners, admins, and managers (configurable to all members in team settings) on both the in-app map and Team Web, with standard and satellite views.
+                        </p>
+                    </div>
+
                     <div class="feat-highlight-item">
                         <h3>Direct BLE Heart Rate Sensor Pairing Across All Modes</h3>
                         <p>

@@ -119,6 +119,19 @@ const parsePositiveId = (raw) => {
   return Number.isNaN(n) || n <= 0 ? null : n;
 };
 
+// ── 課題論文 (/document/api/essays, /document/api/reviews) 読み取り専用ロック ──
+const readOnlyDocumentGuard = async (c, next) => {
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) {
+    return err(c, 403, 'Document is archived and read-only');
+  }
+  await next();
+};
+
+app.use('/document/api/essays/*', readOnlyDocumentGuard);
+app.use('/document/api/reviews', readOnlyDocumentGuard);
+app.use('/document/api/reviews/*', readOnlyDocumentGuard);
+app.use('/sop/api/*', readOnlyDocumentGuard);
+
 // ================================================================
 // エッセイ
 // ================================================================

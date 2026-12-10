@@ -1,10 +1,10 @@
 /**
- * AI犯罪者ロジック (ai.js) - 強化学習 GRU-PPO 推論エンジン搭載版
+ * AI犯罪者ロジック (ai.js) - 強化学習 GRU-PPO + ランダムゴール対応ベイズ信念推論 + 状況認識型チャットエンジン
  *
- * - Colab で学習した不完全情報 Recurrent Actor (192ユニット GRU) をブラウザ上で直接推論します。
- * - 開始時に公開される初期位置と自身の移動履歴・非接触事実からのベイズ信念分布 (belief) のみを用い、
- *   ゲーム開始後は被害者の実座標を一切参照せずに先回り・待ち伏せを行います。
- * - こどもモード時はソフトマックス温度とランダム行動率を引き上げて難易度を緩和します。
+ * - 右下角ゴールの場合は Colab で学習した不完全情報 Recurrent Actor (192ユニット GRU) を推論します。
+ * - ランダムゴールが右下以外の位置に配置された場合も、実際のゴール位置に対するベイズ信念分布 (belief) を
+ *   構築して不完全情報のまま先回り・迎撃推論を行います。
+ * - チャットは発言重複履歴・信念分布に基づく盤面情勢分析・プレイヤー発言の読解と嘘見破りに対応します。
  * - ブロック実行後は追跡が遮断されて見失い、チャット送信も停止します。
  */
 
@@ -120,6 +120,53 @@ function sanitizeAiSettings(raw) {
     };
 }
 
+function sampleFromLogits(logits, validMask, temperature = 1.0, blunderProb = 0.0) {
+    const validActions = [];
+    for (let a = 0; a < 4; a++) {
+        if (validMask[a] >= 0.5) validActions.push(a);
+    }
+    if (validActions.length === 0) return 0;
+
+    if (blunderProb > 0 && Math.random() < blunderProb) {
+        return validActions[Math.floor(Math.random() * validActions.length)];
+    }
+
+    if (temperature <= 0) {
+        let bestA = validActions[0];
+        let bestV = logits[bestA];
+        for (const a of validActions) {
+            if (logits[a] > bestV) {
+                bestV = logits[a];
+                bestA = a;
+            }
+        }
+        return bestA;
+    }
+
+    let maxScaled = -Infinity;
+    const scaled = new Float64Array(4);
+    for (const a of validActions) {
+        const v = logits[a] / temperature;
+        scaled[a] = v;
+        if (v > maxScaled) maxScaled = v;
+    }
+
+    let sumExp = 0.0;
+    const probs = new Float64Array(4);
+    for (const a of validActions) {
+        const e = Math.exp(scaled[a] - maxScaled);
+        probs[a] = e;
+        sumExp += e;
+    }
+
+    let r = Math.random() * sumExp;
+    for (const a of validActions) {
+        r -= probs[a];
+        if (r <= 0) return a;
+    }
+    return validActions[validActions.length - 1];
+}
+
 function decodeFloat16Base64(b64) {
     let bytes;
     if (typeof atob === 'function') {
@@ -156,14 +203,19 @@ function decodeFloat16Base64(b64) {
 }
 
 class RlGridGraph {
-    constructor(mapType) {
+    constructor(mapType, goalNodeId = null) {
         const normType = RL_MAP_SPECS[mapType] ? mapType : '3x3';
         const cfg = RL_MAP_SPECS[normType];
         this.mapType = normType;
         this.size = cfg.size;
         this.nNodes = this.size * this.size;
         this.maxTurns = cfg.trainMaxTurns;
-        this.goalIdx = this.xyToIdx(cfg.goal[0], cfg.goal[1]);
+
+        const defaultGoalIdx = this.xyToIdx(cfg.goal[0], cfg.goal[1]);
+        const customGoalIdx = goalNodeId ? this.nodeIdToIdx(goalNodeId) : -1;
+        this.goalIdx = customGoalIdx >= 0 ? customGoalIdx : defaultGoalIdx;
+        this.goalNodeId = this.idxToNodeId(this.goalIdx);
+        this.isDefaultCornerGoal = this.goalIdx === defaultGoalIdx;
 
         const blockedSet = new Set();
         for (const [u, v] of cfg.blocked) {
@@ -221,7 +273,7 @@ class RlGridGraph {
             this.goalDist[i] = this.dist[i][this.goalIdx];
         }
 
-        // T_vic = 0.5 * T_rand + 0.5 * T_goal (colab_train_all.py Cell 2 と完全一致)
+        // T_vic = 0.5 * T_rand + 0.5 * T_goal (現在のゴール座標に対して構築)
         const N = this.nNodes;
         this.tVic = new Float32Array(N * N);
         for (let u = 0; u < N; u++) {
@@ -348,7 +400,6 @@ class RecurrentActorRuntime {
         const D = this.obsDim;
         const H = this.hiddenDim;
 
-        // 1. x = ReLU(fc_w @ obs + fc_b)
         const x = new Float32Array(H);
         for (let i = 0; i < H; i++) {
             let s = this.fcB[i];
@@ -359,7 +410,6 @@ class RecurrentActorRuntime {
             x[i] = s > 0.0 ? s : 0.0;
         }
 
-        // 2. PyTorch GRUCell: gates [reset(r), update(z), new(n)]
         const gi = new Float32Array(3 * H);
         const gh = new Float32Array(3 * H);
         for (let i = 0; i < 3 * H; i++) {
@@ -382,7 +432,6 @@ class RecurrentActorRuntime {
             hNext[i] = (1.0 - z) * n + z * h[i];
         }
 
-        // 3. logits = pi_w @ hNext + pi_b (masked)
         const logits = new Float32Array(4);
         for (let a = 0; a < 4; a++) {
             if (validMask[a] < 0.5) {
@@ -400,52 +449,65 @@ class RecurrentActorRuntime {
     }
 
     sampleAction(logits, validMask, temperature = 1.0, blunderProb = 0.0) {
-        const validActions = [];
-        for (let a = 0; a < 4; a++) {
-            if (validMask[a] >= 0.5) validActions.push(a);
-        }
-        if (validActions.length === 0) return 0;
-
-        if (blunderProb > 0 && Math.random() < blunderProb) {
-            return validActions[Math.floor(Math.random() * validActions.length)];
-        }
-
-        if (temperature <= 0) {
-            let bestA = validActions[0];
-            let bestV = logits[bestA];
-            for (const a of validActions) {
-                if (logits[a] > bestV) {
-                    bestV = logits[a];
-                    bestA = a;
-                }
-            }
-            return bestA;
-        }
-
-        let maxScaled = -Infinity;
-        const scaled = new Float64Array(4);
-        for (const a of validActions) {
-            const v = logits[a] / temperature;
-            scaled[a] = v;
-            if (v > maxScaled) maxScaled = v;
-        }
-
-        let sumExp = 0.0;
-        const probs = new Float64Array(4);
-        for (const a of validActions) {
-            const e = Math.exp(scaled[a] - maxScaled);
-            probs[a] = e;
-            sumExp += e;
-        }
-
-        let r = Math.random() * sumExp;
-        for (const a of validActions) {
-            r -= probs[a];
-            if (r <= 0) return a;
-        }
-        return validActions[validActions.length - 1];
+        return sampleFromLogits(logits, validMask, temperature, blunderProb);
     }
 }
+
+// 各マップの実在施設とおおよその座標比率（嘘見破り・ブラフ生成用）
+const AI_LANDMARK_ZONES = {
+    residential: {
+        '3x3': [
+            { name: 'コンビニ', kids: 'コンビニ', rx: 0.5, ry: 0.15, keys: ['コンビニ'] },
+            { name: '北東の公園', kids: 'こうえん', rx: 0.85, ry: 0.15, keys: ['公園', 'こうえん'] },
+            { name: '川の橋', kids: 'かわのはし', rx: 0.15, ry: 0.5, keys: ['橋', 'はし', '川', 'かわ'] },
+            { name: '学校', kids: 'がっこう', rx: 0.15, ry: 0.85, keys: ['学校', 'がっこう'] },
+            { name: '畑', kids: 'はたけ', rx: 0.85, ry: 0.5, keys: ['畑', 'はたけ', '菜園'] },
+            { name: '芝生広場', kids: 'ひろば', rx: 0.5, ry: 0.85, keys: ['広場', 'ひろば'] },
+        ],
+        '4x4': [
+            { name: 'コンビニ', kids: 'コンビニ', rx: 0.35, ry: 0.15, keys: ['コンビニ'] },
+            { name: '公園', kids: 'こうえん', rx: 0.65, ry: 0.15, keys: ['公園', 'こうえん'] },
+            { name: '川の橋', kids: 'かわのはし', rx: 0.15, ry: 0.35, keys: ['橋', 'はし', '川', 'かわ'] },
+            { name: '学校', kids: 'がっこう', rx: 0.65, ry: 0.65, keys: ['学校', 'がっこう'] },
+            { name: 'アヒルの池', kids: 'いけ', rx: 0.65, ry: 0.88, keys: ['池', 'いけ', 'アヒル'] },
+            { name: '畑', kids: 'はたけ', rx: 0.88, ry: 0.35, keys: ['畑', 'はたけ'] },
+        ],
+        '5x5': [
+            { name: 'コンビニ', kids: 'コンビニ', rx: 0.3, ry: 0.15, keys: ['コンビニ'] },
+            { name: '公園', kids: 'こうえん', rx: 0.5, ry: 0.15, keys: ['公園', 'こうえん'] },
+            { name: '学校', kids: 'がっこう', rx: 0.5, ry: 0.35, keys: ['学校', 'がっこう'] },
+            { name: '川の橋', kids: 'かわのはし', rx: 0.3, ry: 0.88, keys: ['橋', 'はし', '川', 'かわ'] },
+            { name: 'カフェ', kids: 'カフェ', rx: 0.12, ry: 0.7, keys: ['カフェ'] },
+            { name: 'アヒルの池', kids: 'いけ', rx: 0.5, ry: 0.7, keys: ['池', 'いけ'] },
+        ],
+    },
+    night_town: {
+        '3x3': [
+            { name: 'コンビニ', kids: 'コンビニ', rx: 0.5, ry: 0.15, keys: ['コンビニ'] },
+            { name: '噴水公園', kids: 'ふんすいこうえん', rx: 0.85, ry: 0.15, keys: ['噴水', 'ふんすい', '公園', 'こうえん'] },
+            { name: '中央のビル', kids: 'おおきいビル', rx: 0.5, ry: 0.5, keys: ['ビル', 'タワー'] },
+            { name: '川の橋', kids: 'かわのはし', rx: 0.15, ry: 0.5, keys: ['橋', 'はし', '川', 'かわ'] },
+            { name: '工事現場', kids: 'こうじげんば', rx: 0.5, ry: 0.85, keys: ['工事', 'こうじ'] },
+            { name: '和風屋敷', kids: 'おおきないえ', rx: 0.15, ry: 0.85, keys: ['屋敷', 'やしき', 'おおきないえ'] },
+        ],
+        '4x4': [
+            { name: 'コンビニ', kids: 'コンビニ', rx: 0.35, ry: 0.15, keys: ['コンビニ'] },
+            { name: '噴水公園', kids: 'ふんすいこうえん', rx: 0.65, ry: 0.15, keys: ['噴水', 'ふんすい', '公園', 'こうえん'] },
+            { name: '川の橋', kids: 'かわのはし', rx: 0.15, ry: 0.35, keys: ['橋', 'はし', '川', 'かわ'] },
+            { name: '工事現場', kids: 'こうじげんば', rx: 0.35, ry: 0.65, keys: ['工事', 'こうじ'] },
+            { name: 'ゲーム街', kids: 'ゲームセンター', rx: 0.15, ry: 0.88, keys: ['ゲーム', '繁華街'] },
+            { name: 'ホテル', kids: 'ホテル', rx: 0.88, ry: 0.88, keys: ['ホテル'] },
+        ],
+        '5x5': [
+            { name: 'コンビニ', kids: 'コンビニ', rx: 0.3, ry: 0.15, keys: ['コンビニ'] },
+            { name: '噴水公園', kids: 'ふんすいこうえん', rx: 0.5, ry: 0.15, keys: ['噴水', 'ふんすい', '公園', 'こうえん'] },
+            { name: '中央タワー', kids: 'タワー', rx: 0.5, ry: 0.5, keys: ['タワー', 'ビル'] },
+            { name: '川の橋', kids: 'かわのはし', rx: 0.15, ry: 0.5, keys: ['橋', 'はし', '川', 'かわ'] },
+            { name: '競技場', kids: 'グラウンド', rx: 0.88, ry: 0.35, keys: ['競技場', 'グラウンド', 'スタジアム'] },
+            { name: 'モール', kids: 'モール', rx: 0.88, ry: 0.5, keys: ['モール', 'ショッピング'] },
+        ],
+    },
+};
 
 class AiCriminal {
     constructor() {
@@ -463,61 +525,26 @@ class AiCriminal {
         this.failedModels = new Set();
         this.hasLoadFailure = false;
         this.nnSession = null;
+        this.chatState = this.createEmptyChatState(null);
         this.settings = this.loadSettings();
+    }
 
-        this.residentialDeceptiveChats = [
-            'いま北の公園のあたりにいるよ。そっちは安全？',
-            '全然別の方向に来ちゃったみたい。どこにいるの？',
-            '怪しい者じゃないから安心して！助けに行くよ。',
-            'コンビニの前で待ってるね。合流しよう！',
-            '川の橋を渡ったところだよ。君はどこ？',
-            '大丈夫？近くに危ない人がいるらしいから気をつけて。',
-            '学校の近くを歩いてるよ。そっちは大丈夫？'
-        ];
+    createEmptyChatState(roomId) {
+        return {
+            roomId,
+            usedChats: new Set(),
+            recentChats: [],
+            prevNearProb2: 0.0,
+            prevDistToVictim: null,
+            lastTurnSpoken: 0,
+        };
+    }
 
-        this.nightDeceptiveChats = [
-            'いま噴水公園のあたりにいるよ。そっちは安全？',
-            '全然別の方向に来ちゃったみたい。どこにいるの？',
-            '怪しい者じゃないから安心して！助けに行くよ。',
-            'コンビニの前で待ってるね。合流しよう！',
-            '川の橋を渡ったところだよ。君はどこ？',
-            '大丈夫？暗い道が多いから気をつけてね。',
-            '工事現場の近くで回り道してるよ。君はどこ？'
-        ];
-
-        this.chasingChats = [
-            '足音が聞こえる気がするな…',
-            'そっちに向かってるよ、すぐ着くからね。',
-            'もう逃げられないよ。',
-            'すぐそばまで来てるはずなんだけどな。'
-        ];
-
-        this.kidsResidentialDeceptiveChats = [
-            'いま きたの こうえんの ちかくに いるよ。そっちは だいじょうぶ？',
-            'ぜんぜん ちがう ほうこうに きちゃった。どこに いるの？',
-            'あやしいひとじゃ ないから あんしんして！たすけに いくよ。',
-            'コンビニの まえで まってるね。いっしょに いこう！',
-            'かわの はしを わたったよ。きみは どこ？',
-            'だいじょうぶ？ちかくに こわいひとが いるらしいから きをつけてね。',
-            'がっこうの ちかくを あるいてるよ。そっちは だいじょうぶ？'
-        ];
-
-        this.kidsNightDeceptiveChats = [
-            'いま ふんすいこうえんの ちかくに いるよ。そっちは だいじょうぶ？',
-            'ぜんぜん ちがう ほうこうに きちゃった。どこに いるの？',
-            'あやしいひとじゃ ないから あんしんして！たすけに いくよ。',
-            'コンビニの まえで まってるね。いっしょに いこう！',
-            'かわの はしを わたったよ。きみは どこ？',
-            'だいじょうぶ？くらい みちが おおいから きをつけてね。',
-            'こうじげんばの ちかくで まわりみち してるよ。きみは どこ？'
-        ];
-
-        this.kidsChasingChats = [
-            'あしおとが きこえる きがするな…',
-            'そっちに むかってるよ。すぐ つくからね。',
-            'もう にげられないよ。',
-            'すぐ ちかくに きてるはずなんだけどな。'
-        ];
+    ensureChatState(roomId) {
+        if (!this.chatState || this.chatState.roomId !== roomId) {
+            this.chatState = this.createEmptyChatState(roomId);
+        }
+        return this.chatState;
     }
 
     normalizeMapType(mapType) {
@@ -619,12 +646,13 @@ class AiCriminal {
         return Object.keys(this.modelCache);
     }
 
-    getGraph(mapType) {
+    getGraph(mapType, goalNodeId = null) {
         const norm = this.normalizeMapType(mapType);
-        if (!this.graphCache[norm]) {
-            this.graphCache[norm] = new RlGridGraph(norm);
+        const cacheKey = `${norm}::${goalNodeId || 'default'}`;
+        if (!this.graphCache[cacheKey]) {
+            this.graphCache[cacheKey] = new RlGridGraph(norm, goalNodeId);
         }
-        return this.graphCache[norm];
+        return this.graphCache[cacheKey];
     }
 
     async ensureModelLoaded(mapType) {
@@ -648,14 +676,10 @@ class AiCriminal {
                 return runtime;
             })
             .catch(err => {
-                console.warn(`RL weight load failed (${norm}), falling back to heuristic:`, err);
+                console.warn(`RL weight load failed (${norm}), falling back to Bayesian/heuristic:`, err);
                 this.failedModels.add(norm);
                 this.hasLoadFailure = true;
-                if (this.settings.engine === 'rl') {
-                    this.updateSettings({ engine: 'heuristic' });
-                } else {
-                    this.notifySettingsChanged();
-                }
+                this.notifySettingsChanged();
                 return null;
             })
             .finally(() => {
@@ -672,8 +696,8 @@ class AiCriminal {
         this.active = true;
         this.isThinking = false;
         this.nnSession = null;
+        this.chatState = this.createEmptyChatState(roomId);
 
-        // ルームのマップ種別に対応する学習済み重みを事前ロード
         if (window.apiService && this.settings.engine === 'rl') {
             const data = window.apiService.getLocalData();
             const room = data.rooms && data.rooms[roomId];
@@ -737,8 +761,16 @@ class AiCriminal {
         };
     }
 
+    // ベイズ信念分布および（学習時と同一ゴールなら）GRU隠れ状態を同期
     syncNeuralSession(data, room, model, graph, victimPlayer, aiPlayer, currentTurn) {
-        if (!this.nnSession || this.nnSession.roomId !== room.id || this.nnSession.mapType !== graph.mapType) {
+        const canUseNeural = Boolean(model && graph.isDefaultCornerGoal);
+
+        if (
+            !this.nnSession ||
+            this.nnSession.roomId !== room.id ||
+            this.nnSession.mapType !== graph.mapType ||
+            this.nnSession.goalIdx !== graph.goalIdx
+        ) {
             const { vStartIdx, cStartIdx } = this.resolveStartIndices(data, room, graph, victimPlayer, aiPlayer);
             const visited = new Float32Array(graph.nNodes);
             visited[cStartIdx] = 1.0;
@@ -748,17 +780,18 @@ class AiCriminal {
             this.nnSession = {
                 roomId: room.id,
                 mapType: graph.mapType,
+                goalIdx: graph.goalIdx,
                 cPos: cStartIdx,
                 vStart: vStartIdx,
                 visited,
                 belief,
                 prevAct: -1,
                 turnIdx: 0,
-                hidden: model.initHidden(),
+                hidden: canUseNeural ? model.initHidden() : null,
                 pendingStep: null,
             };
 
-            // リロード復帰時: data.moves から確定済みの過去ターン (1 .. currentTurn-1) を順番に再生して隠れ状態を復元
+            // リロード復帰時: 過去の確定移動から belief と隠れ状態を復元
             if (currentTurn > 1 && Array.isArray(data.moves)) {
                 const crimMoves = data.moves
                     .filter(m => m.room_id === room.id && m.role === 'criminal' && m.turn >= 1 && m.turn < currentTurn)
@@ -768,16 +801,18 @@ class AiCriminal {
                     const toIdx = graph.nodeIdToIdx(mv.to_node);
                     if (fromIdx < 0 || toIdx < 0) continue;
                     const act = graph.actionBetween(fromIdx, toIdx);
-                    const obs = graph.buildObs(
-                        this.nnSession.cPos,
-                        this.nnSession.vStart,
-                        this.nnSession.visited,
-                        this.nnSession.prevAct,
-                        this.nnSession.belief,
-                        this.nnSession.turnIdx
-                    );
-                    const { hNext } = model.forward(obs, this.nnSession.hidden, graph.validMask[this.nnSession.cPos]);
-                    this.nnSession.hidden = hNext;
+                    if (canUseNeural && this.nnSession.hidden) {
+                        const obs = graph.buildObs(
+                            this.nnSession.cPos,
+                            this.nnSession.vStart,
+                            this.nnSession.visited,
+                            this.nnSession.prevAct,
+                            this.nnSession.belief,
+                            this.nnSession.turnIdx
+                        );
+                        const { hNext } = model.forward(obs, this.nnSession.hidden, graph.validMask[this.nnSession.cPos]);
+                        this.nnSession.hidden = hNext;
+                    }
                     this.nnSession.belief = graph.beliefUpdate(this.nnSession.belief, fromIdx, toIdx);
                     this.nnSession.cPos = toIdx;
                     this.nnSession.visited[toIdx] += 1.0;
@@ -786,7 +821,6 @@ class AiCriminal {
                 }
             }
         } else if (this.nnSession.pendingStep && this.nnSession.pendingStep.turn < currentTurn) {
-            // 直前ターンが接触なしで解決されたので、belief・訪問回数・座標を1ステップ進める
             const step = this.nnSession.pendingStep;
             this.nnSession.belief = graph.beliefUpdate(this.nnSession.belief, step.fromIdx, step.toIdx);
             this.nnSession.cPos = step.toIdx;
@@ -796,13 +830,76 @@ class AiCriminal {
             this.nnSession.pendingStep = null;
         }
 
-        // 万が一実座標とズレた場合の安全同期
         const actualIdx = graph.nodeIdToIdx(aiPlayer.current_node);
         if (actualIdx >= 0 && this.nnSession.cPos !== actualIdx) {
             this.nnSession.cPos = actualIdx;
         }
 
         return this.nnSession;
+    }
+
+    // ランダムゴール向け: 被害者の実座標を見ずに信念分布 belief だけで行動スコアを計算
+    computeBayesianLogits(graph, cPos, belief, visited) {
+        const N = graph.nNodes;
+        const mask = graph.validMask[cPos];
+        const logits = new Float32Array(4).fill(-1e9);
+
+        // 被害者の次ターン予測分布 nextBelief = belief * T_vic
+        const nextBelief = new Float32Array(N);
+        let goalThreat = 0.0;
+        for (let u = 0; u < N; u++) {
+            const bu = belief[u];
+            if (bu <= 1e-8) continue;
+            if (graph.dist[u][graph.goalIdx] <= 2) {
+                goalThreat += bu;
+            }
+            const off = u * N;
+            for (let v = 0; v < N; v++) {
+                const tv = graph.tVic[off + v];
+                if (tv > 0) nextBelief[v] += bu * tv;
+            }
+        }
+
+        const curGoalDist = graph.dist[cPos][graph.goalIdx];
+
+        for (let a = 0; a < 4; a++) {
+            if (mask[a] < 0.5) continue;
+            const toIdx = graph.nextNode[cPos][a];
+            if (toIdx < 0) continue;
+
+            // 1. 直接接触 + すれ違い接触の期待確率
+            const sameNodeProb = nextBelief[toIdx];
+            const swapProb = belief[toIdx] * graph.tVic[toIdx * N + cPos];
+            const captureProb = sameNodeProb + swapProb;
+
+            // 2. 次ターン被害者分布への期待距離（短いほど高スコア）
+            let expDist = 0.0;
+            let adjProb = 0.0;
+            for (let v = 0; v < N; v++) {
+                const pv = nextBelief[v];
+                if (pv <= 1e-8) continue;
+                const d = graph.dist[toIdx][v];
+                expDist += pv * d;
+                if (d === 1) adjProb += pv;
+            }
+
+            // 3. ゴール迫近時の先回りインターセプト評価
+            const nextGoalDist = graph.dist[toIdx][graph.goalIdx];
+            const goalIntercept = (curGoalDist - nextGoalDist) * (0.45 + 1.35 * goalThreat);
+            const goalGuardBonus = (goalThreat >= 0.35 && nextGoalDist <= 1) ? 0.55 : 0.0;
+
+            // 4. 同じマスへの過度な滞留を抑制
+            const revisitPenalty = Math.min(0.6, visited[toIdx] * 0.14);
+
+            logits[a] = (captureProb * 7.5)
+                + (adjProb * 1.4)
+                - (expDist * 0.95)
+                + goalIntercept
+                + goalGuardBonus
+                - revisitPenalty;
+        }
+
+        return logits;
     }
 
     estimateNearbyProb(graph, cPos, belief) {
@@ -813,6 +910,386 @@ class AiCriminal {
             }
         }
         return prob;
+    }
+
+    // 盤面情勢メトリクスを解析（RL時は完全不完全情報、Heuristic時は距離ベース）
+    analyzeSituation(graph, cPos, belief, room, victimPlayer, effective, currentTurn) {
+        const N = graph.nNodes;
+        const aiDistToGoal = graph.dist[cPos][graph.goalIdx];
+        const useBeliefOnly = effective.engine === 'rl' && Boolean(belief);
+
+        if (useBeliefOnly) {
+            let nearProb1 = 0.0;
+            let nearProb2 = 0.0;
+            let goalReachProb = 0.0;
+            let topIdx = 0;
+            let topProb = -1;
+
+            for (let u = 0; u < N; u++) {
+                const p = belief[u];
+                if (p > topProb) {
+                    topProb = p;
+                    topIdx = u;
+                }
+                const dAI = graph.dist[cPos][u];
+                if (dAI <= 1) nearProb1 += p;
+                if (dAI <= 2) nearProb2 += p;
+                if (graph.dist[u][graph.goalIdx] <= 2) goalReachProb += p;
+            }
+
+            const topNeighbors = graph.adj[topIdx] || [];
+            const topDistToAI = graph.dist[cPos][topIdx];
+            const safeEscapes = topNeighbors.filter(nb => graph.dist[cPos][nb] > topDistToAI).length;
+
+            return {
+                mode: 'belief',
+                nearProb1,
+                nearProb2,
+                goalReachProb,
+                aiDistToGoal,
+                topIdx,
+                topProb,
+                safeEscapes,
+                victimDistToGoal: graph.dist[topIdx][graph.goalIdx],
+                distToVictim: topDistToAI,
+                currentTurn,
+            };
+        }
+
+        // Heuristic モード時
+        const vIdx = graph.nodeIdToIdx(victimPlayer.current_node);
+        const distToVictim = vIdx >= 0 ? graph.dist[cPos][vIdx] : 4;
+        const victimDistToGoal = vIdx >= 0 ? graph.dist[vIdx][graph.goalIdx] : 4;
+        const vNeighbors = vIdx >= 0 ? (graph.adj[vIdx] || []) : [];
+        const safeEscapes = vNeighbors.filter(nb => graph.dist[cPos][nb] > distToVictim).length;
+
+        return {
+            mode: 'heuristic',
+            nearProb1: distToVictim <= 1 ? 1.0 : 0.0,
+            nearProb2: distToVictim <= 2 ? 1.0 : 0.0,
+            goalReachProb: victimDistToGoal <= 2 ? 1.0 : 0.0,
+            aiDistToGoal,
+            topIdx: vIdx >= 0 ? vIdx : 0,
+            topProb: 1.0,
+            safeEscapes,
+            victimDistToGoal,
+            distToVictim,
+            currentTurn,
+        };
+    }
+
+    getLandmarkZones(mapType, mapTheme) {
+        const themeKey = (mapTheme === 'night_town' || mapTheme === 'night') ? 'night_town' : 'residential';
+        const sizeKey = RL_MAP_SPECS[mapType] ? mapType : '3x3';
+        return (AI_LANDMARK_ZONES[themeKey] && AI_LANDMARK_ZONES[themeKey][sizeKey]) || AI_LANDMARK_ZONES.residential['3x3'];
+    }
+
+    // AIの現在地から遠い実在施設をブラフ先として選ぶ
+    pickBluffLandmark(graph, cPos, mapType, mapTheme, isKids, seedOffset = 0) {
+        const zones = this.getLandmarkZones(mapType, mapTheme);
+        const maxCoord = Math.max(1, graph.size - 1);
+        const ax = (cPos % graph.size) / maxCoord;
+        const ay = Math.floor(cPos / graph.size) / maxCoord;
+
+        const ranked = zones
+            .map(z => ({
+                z,
+                d: Math.hypot(z.rx - ax, z.ry - ay),
+            }))
+            .sort((a, b) => b.d - a.d);
+
+        const farPool = ranked.slice(0, Math.min(3, ranked.length));
+        const chosen = farPool[seedOffset % farPool.length].z;
+        return isKids ? chosen.kids : chosen.name;
+    }
+
+    // 同一試合内のセリフ重複を避けて1件選出
+    pickUniqueLine(roomId, candidates) {
+        const state = this.ensureChatState(roomId);
+        const list = (candidates || []).filter(Boolean);
+        if (list.length === 0) return '';
+
+        const unused = list.filter(line => !state.usedChats.has(line));
+        let chosen;
+        if (unused.length > 0) {
+            chosen = unused[Math.floor(Math.random() * unused.length)];
+        } else {
+            const notRecent = list.filter(line => !state.recentChats.includes(line));
+            const fallbackPool = notRecent.length > 0 ? notRecent : list;
+            chosen = fallbackPool[Math.floor(Math.random() * fallbackPool.length)];
+        }
+
+        state.usedChats.add(chosen);
+        state.recentChats.push(chosen);
+        if (state.recentChats.length > 5) {
+            state.recentChats.shift();
+        }
+        return chosen;
+    }
+
+    // ターンごとの状況認識チャット生成
+    generateTurnChat(room, graph, cPos, belief, victimPlayer, effective, currentTurn, isKids) {
+        const state = this.ensureChatState(room.id);
+        const sit = this.analyzeSituation(graph, cPos, belief, room, victimPlayer, effective, currentTurn);
+        const prevNear = state.prevNearProb2 || 0.0;
+        const probDelta = sit.nearProb2 - prevNear;
+
+        const mapType = this.normalizeMapType(room.map_type);
+        const mapTheme = room.map_theme || 'residential';
+        const isNight = mapTheme === 'night_town' || mapTheme === 'night';
+        const bluff1 = this.pickBluffLandmark(graph, cPos, mapType, mapTheme, isKids, currentTurn);
+        const bluff2 = this.pickBluffLandmark(graph, cPos, mapType, mapTheme, isKids, currentTurn + 1);
+
+        // 1. 盤面情勢カテゴリの厳格判定
+        let category = 'deceptive';
+
+        const trulyCornered = sit.mode === 'belief'
+            ? ((sit.nearProb1 >= 0.45 || sit.nearProb2 >= 0.72) && (sit.aiDistToGoal <= 2 || sit.goalReachProb < 0.35))
+            : (sit.distToVictim <= 2 && sit.victimDistToGoal >= 2 && (sit.aiDistToGoal <= sit.victimDistToGoal || sit.distToVictim === 1));
+
+        const urgentGoalThreat = sit.mode === 'belief'
+            ? (sit.goalReachProb >= 0.45 && sit.nearProb1 < 0.35)
+            : (sit.victimDistToGoal <= 2 && sit.distToVictim >= 2);
+
+        const closingIn = sit.nearProb2 >= effective.chatNearThreshold && probDelta >= -0.05;
+        const losingTrack = currentTurn >= 3 && (probDelta <= -0.10 || sit.nearProb2 < 0.18);
+
+        if (trulyCornered) {
+            category = 'cornered';
+        } else if (urgentGoalThreat) {
+            category = 'urgent_goal';
+        } else if (closingIn) {
+            category = 'closing_in';
+        } else if (currentTurn <= 2) {
+            category = 'opening';
+        } else if (losingTrack) {
+            category = 'losing_track';
+        } else {
+            category = 'deceptive';
+        }
+
+        // 次ターン比較用に情勢を記憶
+        state.prevNearProb2 = sit.nearProb2;
+        state.prevDistToVictim = sit.distToVictim;
+        state.lastTurnSpoken = currentTurn;
+
+        let pool = [];
+        if (isKids) {
+            if (category === 'cornered') {
+                pool = [
+                    'すぐ そこの かどに いるでしょ？もう にげられないよ',
+                    'まわりみち しても むだよ、すぐ そばに いるからね',
+                    'にげみちは もう ないよ。そのまま まってて',
+                    'やっと おいついたかも…すぐ そこに いるよね？',
+                ];
+            } else if (category === 'urgent_goal') {
+                pool = [
+                    'ちょっと まって！そっちは あぶないから もどって！',
+                    'ゴールの ほうに いくのは やめたほうが いいよ、はなしがあるんだ',
+                    'まって、すぐ おわる はなしだから とまってよ',
+                    'そっちの みちは あぶないひとが いるらしいよ、こっちへ きて',
+                ];
+            } else if (category === 'closing_in') {
+                pool = [
+                    'だんだん ちかくに きてる きがするな…',
+                    'さっき そっちの ほうで あしおとが きこえたよ',
+                    'かどを まがる かげが みえた きがするんだけどな',
+                    'あと すこしで あえそうな きがするよ',
+                ];
+            } else if (category === 'losing_track') {
+                pool = [
+                    'あれ、べつの みちに まがった？いま どのへん？',
+                    `ぼくは ${bluff1}の あたりで まよっちゃったよ。きみは どこ？`,
+                    'みうしなっちゃったな…ちかくに なにが みえる？',
+                    'さっきと ちがう ほうこうに いったでしょ？おしえてよ',
+                ];
+            } else if (category === 'opening') {
+                pool = [
+                    `いま ${bluff1}の ちかくに いるよ。そっちは だいじょうぶ？`,
+                    'あやしいひとじゃ ないから あんしんして！たすけに いくよ',
+                    `${bluff2}の まえで まってるね。いっしょに いこう！`,
+                    isNight
+                        ? 'くらい みちが おおいから ひとりだと あぶないよ、いまどこ？'
+                        : 'ちかくに こわいひとが いるらしいよ。いま どこに いるの？',
+                ];
+            } else {
+                pool = [
+                    `${bluff1}の まえを とおりすぎたよ。きみは どこ？`,
+                    `ぜんぜん ちがう ${bluff2}の ほうに きちゃったみたい`,
+                    'つうこうどめが あって とおまわり してるよ。そっちは どう？',
+                    'なにか めじるしに なるもの みえる？そこまで むかうよ',
+                ];
+            }
+        } else {
+            if (category === 'cornered') {
+                pool = [
+                    'すぐそこの角にいるでしょ？もう逃げられないよ',
+                    '回り道しても無駄だよ、すぐそばまで来てるからね',
+                    '逃げ道はもう塞いだよ。そのまま待ってて',
+                    'ようやく追いついたかも…すぐそこにいるよね？',
+                ];
+            } else if (category === 'urgent_goal') {
+                pool = [
+                    'ちょっと待って！そっちの道は危ないから戻った方がいいよ',
+                    'ゴールの方へ行かなくていいよ、大事な話があるんだ',
+                    '待って、すぐ終わる用事だから少しだけ止まってよ',
+                    'そっちに不審な人がいるって聞いたよ、反対側へ来て',
+                ];
+            } else if (category === 'closing_in') {
+                pool = [
+                    'だんだん近づいている気がするな…',
+                    'さっきそっちの方から足音が聞こえたよ',
+                    '角を曲がる影が見えた気がするんだけどな',
+                    'あと少しで合流できそうな気がするよ',
+                ];
+            } else if (category === 'losing_track') {
+                pool = [
+                    'あれ、別の道に曲がった？今どのへんにいるの？',
+                    `こっちは${bluff1}のあたりで迷ってしまったよ。君はどこ？`,
+                    '見失っちゃったな…周りに何が見えるか教えてよ',
+                    'さっきと違う方向へ進んだでしょ？どこに向かってるの？',
+                ];
+            } else if (category === 'opening') {
+                pool = [
+                    `いま${bluff1}の近くにいるよ。そっちは安全？`,
+                    '怪しい者じゃないから安心して！助けに行くよ',
+                    `${bluff2}の前で待ってるね。そこで合流しよう！`,
+                    isNight
+                        ? '暗い道が多いから一人だと危ないよ。今どこにいるの？'
+                        : '近くに危ない人がいるらしいから気をつけて。今どのへん？',
+                ];
+            } else {
+                pool = [
+                    `${bluff1}の前を通り過ぎたところだよ。君はどこ？`,
+                    `全然ちがう${bluff2}の方に来ちゃったみたい`,
+                    '通行止めがあって遠回りしてるよ。そっちの道は通れる？',
+                    '何か目印になる建物は見える？そこまで迎えに行くよ',
+                ];
+            }
+        }
+
+        return this.pickUniqueLine(room.id, pool);
+    }
+
+    // プレイヤー発言テキストを解析し、施設嘘見破りや文脈応答を生成
+    generateReplyToPlayerChat(room, graph, cPos, belief, playerText, isKids) {
+        const text = (playerText || '').trim();
+        const mapType = this.normalizeMapType(room.map_type);
+        const mapTheme = room.map_theme || 'residential';
+        const zones = this.getLandmarkZones(mapType, mapTheme);
+        const bluff = this.pickBluffLandmark(graph, cPos, mapType, mapTheme, isKids, text.length + 2);
+
+        const maxCoord = Math.max(1, graph.size - 1);
+        const ax = (cPos % graph.size) / maxCoord;
+        const ay = Math.floor(cPos / graph.size) / maxCoord;
+
+        // 1. プレイヤーが実在施設に言及した場合、AI現在地・信念分布と照合して嘘見破り・揺さぶり
+        const mentionedZone = zones.find(z => z.keys.some(k => text.includes(k)));
+        if (mentionedZone) {
+            const label = isKids ? mentionedZone.kids : mentionedZone.name;
+            const aiNearMentioned = Math.hypot(mentionedZone.rx - ax, mentionedZone.ry - ay) <= 0.34;
+
+            // 信念分布におけるその施設周辺の存在確率
+            let zoneBelief = 0.0;
+            if (belief) {
+                for (let u = 0; u < graph.nNodes; u++) {
+                    const ux = (u % graph.size) / maxCoord;
+                    const uy = Math.floor(u / graph.size) / maxCoord;
+                    if (Math.hypot(mentionedZone.rx - ux, mentionedZone.ry - uy) <= 0.42) {
+                        zoneBelief += belief[u];
+                    }
+                }
+            }
+
+            if (aiNearMentioned) {
+                return this.pickUniqueLine(room.id, isKids ? [
+                    `え、いま ${label}の ちかくを みてるけど だれも いないよ？ウソついてるでしょ`,
+                    `${label}の まえに いるけど みあたらないよ…ほんとうは どこに いるの？`,
+                ] : [
+                    `え、今ちょうど${label}の近くを見てるけど誰もいないよ？嘘ついてるでしょ`,
+                    `${label}の前を確認したけど見当たらないよ…本当はどこにいるの？`,
+                ]);
+            }
+
+            if (belief && zoneBelief < 0.14) {
+                return this.pickUniqueLine(room.id, isKids ? [
+                    `ほんとうに ${label}の ちかく？はんたいがわに いるきが するんだけどな…`,
+                    `わざと ${label}って いって だまそうと してない？`,
+                ] : [
+                    `本当に${label}の近く？反対側にいる気がするんだけどな…`,
+                    `わざと${label}と言って別の方向へ誘導しようとしてない？`,
+                ]);
+            }
+
+            return this.pickUniqueLine(room.id, isKids ? [
+                `やっぱり ${label}の あたりなんだね！すぐ そっちへ いくよ`,
+                `わかった、${label}の ちかくで そのまま まっててね`,
+            ] : [
+                `やっぱり${label}の辺りなんだね！すぐそっちへ向かうよ`,
+                `わかった、${label}の近くでそのまま待っててね`,
+            ]);
+        }
+
+        // 2. 拒絶・警戒への誘い出し返し
+        if (/行かない|いかない|会えない|あえない|怖い|こわい|知らない|しらない|ついてこないで|やめて|いや|だめ|無理|むり/.test(text)) {
+            return this.pickUniqueLine(room.id, isKids ? [
+                'こわがらなくて だいじょうぶだよ、わるいひとじゃ ないから',
+                'おとしものを とどけたいだけ なんだよ。ちょっとだけ あえない？',
+                'すぐ おわるから しんぱいしないで。やさしい おにいさんだよ',
+            ] : [
+                '怖がらなくて大丈夫だよ、本当に怪しい者じゃないから',
+                '落とし物を届けたいだけなんだ。少しだけ会えない？',
+                'すぐ終わる話だから心配しないで、味方だよ',
+            ]);
+        }
+
+        // 3. 居場所の質問へのブラフ返し
+        if (/どこ|いま|場所|ばしょ|どのへん|\?|？/.test(text)) {
+            return this.pickUniqueLine(room.id, isKids ? [
+                `いま ${bluff}の ちかくを あるいてるよ。きみは どこ？`,
+                `${bluff}の まえで ひとやすみ してるところだよ。そっちは？`,
+                'ちょっと まよっちゃってね…いまの ばしょ、しゃしんで おくってよ',
+            ] : [
+                `いま${bluff}の近くを歩いてるよ。君はどこにいるの？`,
+                `${bluff}の前を通りかかったところだよ。そっちはどのへん？`,
+                'ちょっと道に迷ってしまってね…目印の写真を送ってくれない？',
+            ]);
+        }
+
+        // 4. 通行止めへの共感返し
+        if (/通行止め|つうこうどめ|遠回り|とおまわり|工事|こうじ/.test(text)) {
+            return this.pickUniqueLine(room.id, isKids ? [
+                'あそこの つうこうどめ、とおまわりになって たいへんだよね',
+                'ぼくも ちょうど まわりみち してるところだよ。どっちへ まがったの？',
+            ] : [
+                'あそこの通行止め、遠回りになって厄介だよね',
+                'こっちもちょうど迂回路を歩いてるよ。どっち側へ回ったの？',
+            ]);
+        }
+
+        // 5. ゴール・逃走宣言への牽制
+        if (/ゴール|安全|あんぜん|着く|つく|着きそう|つきそう|逃げ|にげ/.test(text)) {
+            return this.pickUniqueLine(room.id, isKids ? [
+                'ほんとうに そっちへ むかえてる？さきまわり してるかもよ',
+                'まだ ゆだん しないほうが いいよ、すぐ ちかくに いるかもね',
+            ] : [
+                '本当にたどり着けると思ってる？先回りしてるかもしれないよ',
+                'まだ油断しない方がいいよ、すぐ近くに潜んでいるかもね',
+            ]);
+        }
+
+        // 6. 一般的な文脈応答
+        return this.pickUniqueLine(room.id, isKids ? [
+            'そうなんだ、いま まわりに なにが みえるの？',
+            `こっちは ${bluff}の ほうから むかってるよ、まっててね`,
+            'だいじょうぶ？こまったことが あったら いつでも たよってね',
+            'きみの ばしょが わかれば すぐ たすけに いけるのに',
+        ] : [
+            'そうなんだ、今周りに何か目印になるものは見える？',
+            `こっちは${bluff}の方から向かってるよ、そのまま待ってて`,
+            '大丈夫？困ったことがあればすぐ助けに行くからね',
+            '居場所さえわかればすぐ合流できるのにな',
+        ]);
     }
 
     async checkTurnReady() {
@@ -870,65 +1347,77 @@ class AiCriminal {
         if (!validMoves || validMoves.length === 0) return;
 
         const mapType = this.normalizeMapType(room.map_type);
-        const graph = this.getGraph(mapType);
-        const model = effective.engine === 'rl' ? await this.ensureModelLoaded(mapType) : null;
+        const graph = this.getGraph(mapType, room.victim_goal_node);
+        // 右下角ゴールかつ RL 選択時のみ学習済み GRU-PPO 重みをロード
+        const model = (effective.engine === 'rl' && graph.isDefaultCornerGoal)
+            ? await this.ensureModelLoaded(mapType)
+            : null;
 
-        // 非同期ロード待機中に状態が変わっていないか再確認
         if (!this.active || this.roomId !== targetRoomId) return;
 
         let nextNode = null;
-        let nearProb = 0.0;
+        let session = null;
 
-        if (!isVictimBlocked && effective.engine === 'rl' && model) {
-            // 強化学習済み GRU-PPO モデルによる不完全情報推論 (被害者の現在位置は参照しない)
-            const session = this.syncNeuralSession(data, room, model, graph, victimPlayer, aiPlayer, currentTurn);
-            nearProb = this.estimateNearbyProb(graph, session.cPos, session.belief);
-
-            const obs = graph.buildObs(
-                session.cPos,
-                session.vStart,
-                session.visited,
-                session.prevAct,
-                session.belief,
-                session.turnIdx
-            );
+        if (!isVictimBlocked && effective.engine === 'rl') {
+            session = this.syncNeuralSession(data, room, model, graph, victimPlayer, aiPlayer, currentTurn);
             const mask = graph.validMask[session.cPos];
-            const { logits, hNext } = model.forward(obs, session.hidden, mask);
-
             const tempArg = effective.deterministic ? 0.0 : effective.temperature;
-            const act = model.sampleAction(logits, mask, tempArg, effective.blunderProb);
-            const toIdx = graph.nextNode[session.cPos][act];
 
-            if (toIdx >= 0) {
-                const candidateId = graph.idxToNodeId(toIdx);
-                if (validMoves.includes(candidateId)) {
-                    nextNode = candidateId;
-                    session.hidden = hNext;
-                    session.pendingStep = {
-                        turn: currentTurn,
-                        fromIdx: session.cPos,
-                        toIdx,
-                        act,
-                    };
+            if (model && graph.isDefaultCornerGoal && session.hidden) {
+                // 右下角ゴール: Colab 学習済み GRU-PPO による不完全情報推論
+                const obs = graph.buildObs(
+                    session.cPos,
+                    session.vStart,
+                    session.visited,
+                    session.prevAct,
+                    session.belief,
+                    session.turnIdx
+                );
+                const { logits, hNext } = model.forward(obs, session.hidden, mask);
+                const act = model.sampleAction(logits, mask, tempArg, effective.blunderProb);
+                const toIdx = graph.nextNode[session.cPos][act];
+                if (toIdx >= 0) {
+                    const candidateId = graph.idxToNodeId(toIdx);
+                    if (validMoves.includes(candidateId)) {
+                        nextNode = candidateId;
+                        session.hidden = hNext;
+                        session.pendingStep = { turn: currentTurn, fromIdx: session.cPos, toIdx, act };
+                    }
+                }
+            } else {
+                // ランダムゴール: 実際のゴール座標に対する不完全情報ベイズ信念先回り推論
+                const logits = this.computeBayesianLogits(graph, session.cPos, session.belief, session.visited);
+                const act = sampleFromLogits(logits, mask, tempArg, effective.blunderProb);
+                const toIdx = graph.nextNode[session.cPos][act];
+                if (toIdx >= 0) {
+                    const candidateId = graph.idxToNodeId(toIdx);
+                    if (validMoves.includes(candidateId)) {
+                        nextNode = candidateId;
+                        session.pendingStep = { turn: currentTurn, fromIdx: session.cPos, toIdx, act };
+                    }
                 }
             }
         }
 
         if (!nextNode) {
             if (!isVictimBlocked) {
-                // 従来ロジック選択時、または重みファイル読み込み失敗時のフォールバック
+                // 従来ロジック: 被害者追跡 + ゴール接近時はゴール手前への先回りも織り交ぜる
                 if (effective.blunderProb > 0 && Math.random() < effective.blunderProb) {
                     nextNode = validMoves[Math.floor(Math.random() * validMoves.length)];
                 } else {
-                    const shortestPath = window.mapManager.getShortestPath(aiPlayer.current_node, victimPlayer.current_node);
+                    const goalNode = room.victim_goal_node;
+                    const vDistToGoal = goalNode ? window.mapManager.getDistance(victimPlayer.current_node, goalNode) : Infinity;
+                    const aiDistToGoal = goalNode ? window.mapManager.getDistance(aiPlayer.current_node, goalNode) : Infinity;
+                    const targetNode = (goalNode && vDistToGoal <= 2 && aiDistToGoal <= vDistToGoal + 1)
+                        ? goalNode
+                        : victimPlayer.current_node;
+                    const shortestPath = window.mapManager.getShortestPath(aiPlayer.current_node, targetNode);
                     if (shortestPath && shortestPath.length > 1) {
                         nextNode = shortestPath[1];
                     } else {
                         nextNode = validMoves[Math.floor(Math.random() * validMoves.length)];
                     }
                 }
-                const dist = window.mapManager.getDistance(aiPlayer.current_node, victimPlayer.current_node);
-                nearProb = dist <= 2 ? 1.0 : 0.0;
             } else {
                 // ブロック後: 追跡通信が遮断され位置を見失うため、被害者から離れる方向を優先して探索
                 const currentDist = window.mapManager.getDistance(aiPlayer.current_node, victimPlayer.current_node);
@@ -956,15 +1445,17 @@ class AiCriminal {
         // ブロック済みならチャットも遮断して送信しない
         let chatText = '';
         if (!isVictimBlocked) {
-            const isNight = room.map_theme === 'night_town' || room.map_theme === 'night';
-            const deceptivePool = isNight
-                ? (isKids ? this.kidsNightDeceptiveChats : this.nightDeceptiveChats)
-                : (isKids ? this.kidsResidentialDeceptiveChats : this.residentialDeceptiveChats);
-            // 被害者の実座標ではなく、AI自身の信念分布 (設定しきい値以上) で接近チャットへ切替
-            const pool = nearProb >= effective.chatNearThreshold
-                ? (isKids ? this.kidsChasingChats : this.chasingChats)
-                : deceptivePool;
-            chatText = pool[Math.floor(Math.random() * pool.length)];
+            const cPosIdx = session ? session.cPos : graph.nodeIdToIdx(aiPlayer.current_node);
+            chatText = this.generateTurnChat(
+                room,
+                graph,
+                cPosIdx >= 0 ? cPosIdx : 0,
+                session ? session.belief : null,
+                victimPlayer,
+                effective,
+                currentTurn,
+                isKids
+            );
         }
 
         await window.apiService.submitTurnAction(targetRoomId, aiPlayer.id, nextNode, chatText);
@@ -974,7 +1465,7 @@ class AiCriminal {
         }
     }
 
-    async onPlayerChat() {
+    async onPlayerChat(playerText) {
         if (!this.active || !this.roomId) return;
 
         const targetRoomId = this.roomId;
@@ -993,26 +1484,23 @@ class AiCriminal {
             const { victimPlayer: currentVictim, aiPlayer } = this.findPlayers(currentData, targetRoomId);
             if (!currentVictim || !aiPlayer || currentVictim.is_blocked === 1) return;
 
-            const isKids = window.languageManager && window.languageManager.isKidsMode;
-            const defaultReplies = [
-                'どこにいるの？写真送ってよ',
-                'そっちに向かってるよ！',
-                '近くにいる気がするんだけどな',
-                '急にどうしたの？',
-                '大丈夫？すぐ助けに行くからね',
-                '待ってて、すぐ合流できるよ'
-            ];
-            const kidsReplies = [
-                'どこに いるの？しゃしん おくってよ',
-                'そっちに むかってるよ！',
-                'ちかくに いる きがするんだけどな',
-                'きゅうに どうしたの？',
-                'だいじょうぶ？すぐ たすけに いくからね',
-                'まってて、すぐ あえるよ'
-            ];
+            const isKids = !!(window.languageManager && window.languageManager.isKidsMode);
+            const mapType = this.normalizeMapType(room.map_type);
+            const graph = this.getGraph(mapType, room.victim_goal_node);
+            const cPosIdx = graph.nodeIdToIdx(aiPlayer.current_node);
+            const belief = (this.nnSession && this.nnSession.roomId === room.id && this.nnSession.goalIdx === graph.goalIdx)
+                ? this.nnSession.belief
+                : null;
 
-            const pool = isKids ? kidsReplies : defaultReplies;
-            const reply = pool[Math.floor(Math.random() * pool.length)];
+            const reply = this.generateReplyToPlayerChat(
+                room,
+                graph,
+                cPosIdx >= 0 ? cPosIdx : 0,
+                belief,
+                playerText,
+                isKids
+            );
+
             try {
                 await window.apiService.sendChat(targetRoomId, aiPlayer.id, reply);
                 if (this.active && window.gameManager) {
@@ -1021,7 +1509,7 @@ class AiCriminal {
             } catch (e) {
                 // ブロック直後や終了直後の競合は無視
             }
-        }, 1200);
+        }, 1100);
 
         this.replyTimers.add(timerId);
     }

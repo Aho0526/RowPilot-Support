@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>v1.0.2 更新公告 — RowPilot</title>
     <meta name="description"
-        content="RowPilot v1.0.2 更新公告：邀请自愿提供匿名测量日志以提升配速精度、新增 BLE 心率传感器直连、应用内注销账号，以及 PM5 通信、团队同步、安全与订阅文案优化。">
+        content="RowPilot v1.0.2 现已发布：新增 MAX 方案专属 RowMode 实时位置与状态共享及团队监控地图、邀请自愿提供匿名测量日志以提升配速精度、新增 BLE 心率传感器直连、应用内注销账号，以及 PM5 通信、团队同步、安全与订阅文案优化。">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
     <style>
@@ -57,6 +57,10 @@
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 1.25rem;
             margin: 1.25rem 0 0.25rem;
+        }
+
+        .feat-highlight-grid-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
         .feat-highlight-item {
@@ -135,7 +139,8 @@
                 display: inline-block;
             }
 
-            .feat-highlight-grid {
+            .feat-highlight-grid,
+            .feat-highlight-grid-2 {
                 grid-template-columns: 1fr;
                 gap: 0.65rem;
                 margin-top: 1rem;
@@ -347,13 +352,13 @@
             <div class="policy-badge">Version 1.0.2 / Release Notes</div>
             <h1>v1.0.2 更新公告</h1>
             <p class="policy-lead">
-                为您介绍 RowPilot v1.0.2 的新增功能与优化内容，并诚邀您自愿协助我们提升水上配速显示精度。
+                RowPilot v1.0.2 现已在 App Store 上线。为您介绍 MAX 方案专属的 RowMode 实时位置与状态共享等新增功能与优化内容，并诚邀您自愿协助我们提升水上配速显示精度。
             </p>
-            <p class="policy-updated">发布日期：2026年11月21日<br>更新日期：2026年12月5日</p>
+            <p class="policy-updated">发布日期：2026年11月21日<br>更新日期：2026年12月10日</p>
         </div>
 
         <div class="policy-content">
-            <p>感谢您一直以来的支持与使用。现将本次自愿提供匿名测量日志的说明，以及 v1.0.2 的新增功能与优化内容公告如下。</p>
+            <p>感谢您一直以来的支持与使用。最新版本 v1.0.2 现已在 App Store 发布。现将自愿提供匿名测量日志的说明，以及本版本的新增功能与优化内容公告如下。</p>
 
             <div class="flow-card flow-card-highlight" id="filter-telemetry">
                 <h2><span>协助提升测量精度的说明</span></h2>
@@ -382,9 +387,16 @@
             <div class="flow-card">
                 <h2><span>1. 新增功能</span><button type="button" class="toggle-all-btn" data-expand="全部展开"
                         data-collapse="全部收起">全部展开</button></h2>
-                <p>新增 BLE 心率传感器直接配对、心率与卡路里记录图表展示以及应用内服务器账号删除功能。</p>
+                <p>新增 MAX 方案专属的 RowMode 实时位置与状态共享、BLE 心率传感器直接配对、心率与卡路里记录图表展示以及应用内服务器账号删除功能。</p>
 
-                <div class="feat-highlight-grid">
+                <div class="feat-highlight-grid feat-highlight-grid-2">
+                    <div class="feat-highlight-item">
+                        <h3>RowMode 实时位置与状态共享及团队监控地图（MAX 方案限定）</h3>
+                        <p>
+                            面向 MAX 方案团队，新增在水上 RowMode 测量期间实时共享各艇当前位置及配速、SPM、距离、心率与航行状态的功能。共享默认关闭并采用自愿开启机制，刷新间隔支持 5 秒或 10 秒选择（暂停或静止时自动降至 15 秒）。共享期间横竖屏均会显示 LIVE 标识，支持随时立即停止，并在训练结束时即时删除服务器端实时记录。查看权限默认仅限所有者、管理员与领队（可在团队高级设置中切换为全员可见），支持在应用内地图及 Team Web 中切换标准地图与卫星影像进行查看。
+                        </p>
+                    </div>
+
                     <div class="feat-highlight-item">
                         <h3>BLE 心率传感器直连与全模式心率监测</h3>
                         <p>

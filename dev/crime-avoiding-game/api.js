@@ -9,6 +9,10 @@ const LOCAL_MAP_CONFIGS = {
     '3x3': {
         size: 4,
         minDist: 3,
+        victimGoalMin: 3,
+        victimGoalMax: 5,
+        criminalGoalMin: 2,
+        vcMin: 3,
         maxTurns: 12,
         goalNode: 'node_3_3',
         blocked: [
@@ -19,6 +23,10 @@ const LOCAL_MAP_CONFIGS = {
     '4x4': {
         size: 5,
         minDist: 4,
+        victimGoalMin: 4,
+        victimGoalMax: 6,
+        criminalGoalMin: 3,
+        vcMin: 4,
         maxTurns: 16,
         goalNode: 'node_4_4',
         blocked: [
@@ -29,6 +37,10 @@ const LOCAL_MAP_CONFIGS = {
     '5x5': {
         size: 6,
         minDist: 5,
+        victimGoalMin: 5,
+        victimGoalMax: 8,
+        criminalGoalMin: 3,
+        vcMin: 5,
         maxTurns: 20,
         goalNode: 'node_5_5',
         blocked: [
@@ -170,7 +182,6 @@ class ApiService {
     }
 
     get TIME_LIMIT_SEC() { return 900; }
-    get INITIAL_PEEK_MS() { return 5000; }
 
     getEdgeKey(u, v) {
         return u < v ? `${u}--${v}` : `${v}--${u}`;
@@ -222,15 +233,14 @@ class ApiService {
         return dist;
     }
 
-    // 通行止めを考慮した実道路距離で開始位置ペアを公平に抽選
-    pickStartNodes(mapType, goalNode) {
+    // ゴール・被害者・犯罪者の3点を実道路距離バランス条件で同時抽選
+    pickBalancedSetup(mapType) {
         const normType = this.normalizeMapType(mapType);
-        const { size, minDist } = LOCAL_MAP_CONFIGS[normType];
+        const cfg = LOCAL_MAP_CONFIGS[normType];
         const nodes = [];
-        for (let x = 0; x < size; x++) {
-            for (let y = 0; y < size; y++) {
-                const id = `node_${x}_${y}`;
-                if (id !== goalNode) nodes.push(id);
+        for (let x = 0; x < cfg.size; x++) {
+            for (let y = 0; y < cfg.size; y++) {
+                nodes.push(`node_${x}_${y}`);
             }
         }
 
@@ -238,27 +248,59 @@ class ApiService {
         for (const n of nodes) {
             distCache[n] = this.bfsDistances(normType, n);
         }
-        const goalDist = this.bfsDistances(normType, goalNode);
         const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
-        for (let d = minDist; d >= 1; d--) {
-            const pairs = [];
-            for (const victim of nodes) {
-                const vd = goalDist[victim];
-                if (vd === undefined || vd < d) continue;
-                for (const criminal of nodes) {
-                    if (criminal === victim) continue;
-                    const pd = distCache[victim][criminal];
-                    if (pd !== undefined && pd >= d) {
-                        pairs.push({ victim, criminal });
+        const collectByGoal = (filterFn) => {
+            const byGoal = new Map();
+            for (const goal of nodes) {
+                const pairs = [];
+                for (const victim of nodes) {
+                    if (victim === goal) continue;
+                    const dVG = distCache[victim][goal];
+                    if (dVG === undefined) continue;
+                    for (const criminal of nodes) {
+                        if (criminal === goal || criminal === victim) continue;
+                        const dCG = distCache[criminal][goal];
+                        const dVC = distCache[victim][criminal];
+                        if (dCG === undefined || dVC === undefined) continue;
+                        if (filterFn(dVG, dCG, dVC)) {
+                            pairs.push({ victim, criminal });
+                        }
                     }
                 }
+                if (pairs.length > 0) byGoal.set(goal, pairs);
             }
-            if (pairs.length > 0) return pick(pairs);
+            return byGoal;
+        };
+
+        let byGoal = collectByGoal((dVG, dCG, dVC) => (
+            dVG >= cfg.victimGoalMin &&
+            dVG <= cfg.victimGoalMax &&
+            dCG >= cfg.criminalGoalMin &&
+            Math.abs(dVG - dCG) <= 1 &&
+            dVC >= cfg.vcMin &&
+            dVC + dCG > dVG
+        ));
+
+        if (byGoal.size === 0) {
+            byGoal = collectByGoal((dVG, dCG, dVC) => (
+                dVG >= Math.max(2, cfg.victimGoalMin - 1) &&
+                dCG >= Math.max(2, cfg.criminalGoalMin - 1) &&
+                Math.abs(dVG - dCG) <= 1 &&
+                dVC >= Math.max(2, cfg.vcMin - 1)
+            ));
         }
 
-        const victim = pick(nodes);
-        return { victim, criminal: pick(nodes.filter(n => n !== victim)) };
+        if (byGoal.size > 0) {
+            const goal = pick(Array.from(byGoal.keys()));
+            const pair = pick(byGoal.get(goal));
+            return { goal, victim: pair.victim, criminal: pair.criminal };
+        }
+
+        const goal = pick(nodes);
+        const rem1 = nodes.filter(n => n !== goal);
+        const victim = pick(rem1);
+        return { goal, victim, criminal: pick(rem1.filter(n => n !== victim)) };
     }
 
     async parseError(res, fallback) {
@@ -309,8 +351,8 @@ class ApiService {
         const guestRole = hostRole === 'criminal' ? 'victim' : 'criminal';
 
         const cfg = LOCAL_MAP_CONFIGS[normType];
-        const victimGoal = cfg.goalNode;
-        const startNodes = this.pickStartNodes(normType, victimGoal);
+        const setup = this.pickBalancedSetup(normType);
+        const victimGoal = setup.goal;
 
         data.rooms[roomId] = {
             id: roomId,
@@ -320,7 +362,7 @@ class ApiService {
             current_turn: 1,
             max_turns: cfg.maxTurns,
             time_limit: this.TIME_LIMIT_SEC,
-            start_nodes: startNodes,
+            start_nodes: { victim: setup.victim, criminal: setup.criminal },
             started_at: isAiMode ? now : null,
             ended_at: null,
             winner: null,
@@ -330,7 +372,7 @@ class ApiService {
             isAiMode: !!isAiMode
         };
 
-        const hostStartNode = hostRole === 'victim' ? startNodes.victim : startNodes.criminal;
+        const hostStartNode = hostRole === 'victim' ? setup.victim : setup.criminal;
         data.players[playerId] = {
             id: playerId,
             room_id: roomId,
@@ -348,7 +390,7 @@ class ApiService {
         if (isAiMode) {
             const aiId = this.getAiPlayerId(roomId);
             const aiRole = guestRole;
-            const aiStartNode = aiRole === 'victim' ? startNodes.victim : startNodes.criminal;
+            const aiStartNode = aiRole === 'victim' ? setup.victim : setup.criminal;
             data.players[aiId] = {
                 id: aiId,
                 room_id: roomId,
@@ -392,6 +434,7 @@ class ApiService {
             playerId,
             role: hostRole,
             startNode: hostStartNode,
+            goalNode: victimGoal,
             mapType: normType,
             mapTheme: normTheme,
             isAiMode: !!isAiMode
@@ -428,8 +471,8 @@ class ApiService {
 
         const hostPlayer = existingPlayers[0];
         const role = hostPlayer.role === 'criminal' ? 'victim' : 'criminal';
-        const startNodes = room.start_nodes || this.pickStartNodes(room.map_type, room.victim_goal_node);
-        const startNode = role === 'victim' ? startNodes.victim : startNodes.criminal;
+        const fallbackSetup = room.start_nodes || this.pickBalancedSetup(room.map_type);
+        const startNode = role === 'victim' ? fallbackSetup.victim : fallbackSetup.criminal;
 
         const playerId = 'p_' + Math.random().toString(36).substring(2, 10);
         const now = Date.now();
@@ -528,11 +571,16 @@ class ApiService {
         if (roomPlayers.length < 2) throw new Error('プレイヤーが揃っていません');
 
         const now = Date.now();
+        const setup = this.pickBalancedSetup(room.map_type);
         room.status = 'playing';
         room.started_at = now;
         room.current_turn = 1;
+        room.victim_goal_node = setup.goal;
+        room.start_nodes = { victim: setup.victim, criminal: setup.criminal };
 
         for (const p of roomPlayers) {
+            const assignedNode = p.role === 'victim' ? setup.victim : setup.criminal;
+            p.current_node = assignedNode;
             p.is_turn_ready = 0;
             p.pending_move_node = null;
             p.pending_chat_text = null;
@@ -542,15 +590,15 @@ class ApiService {
                 player_id: p.id,
                 role: p.role,
                 turn: 0,
-                from_node: p.current_node,
-                to_node: p.current_node,
+                from_node: assignedNode,
+                to_node: assignedNode,
                 timestamp: now,
                 elapsed_seconds: 0
             });
         }
 
         this.saveLocalData(data);
-        return { success: true, startedAt: now };
+        return { success: true, startedAt: now, goalNode: setup.goal };
     }
 
     // ゲーム状態取得
@@ -581,7 +629,6 @@ class ApiService {
         }
 
         let isInitialPeek = false;
-        let peekRemainingMs = 0;
         let remainingTime = room.time_limit || this.TIME_LIMIT_SEC;
 
         if (room.status === 'playing' && room.started_at) {
@@ -589,9 +636,9 @@ class ApiService {
             const elapsedSec = Math.floor(elapsedMs / 1000);
             remainingTime = Math.max(0, (room.time_limit || this.TIME_LIMIT_SEC) - elapsedSec);
 
-            if (elapsedMs <= this.INITIAL_PEEK_MS && (room.current_turn || 1) === 1) {
+            // 第1ターン解決まで（双方が1手目を確定するまで）初期位置を開示
+            if ((room.current_turn || 1) === 1) {
                 isInitialPeek = true;
-                peekRemainingMs = Math.max(0, this.INITIAL_PEEK_MS - elapsedMs);
             }
 
             if (remainingTime <= 0) {
@@ -599,6 +646,7 @@ class ApiService {
                 room.ended_at = now;
                 room.winner = 'victim';
                 room.finish_reason = '制限時間逃げ切り成功！警察が到着して安全が確保されました！';
+                isInitialPeek = false;
                 dirty = true;
             }
         }
@@ -665,7 +713,6 @@ class ApiService {
                 winner: room.winner,
                 finishReason: room.finish_reason,
                 isInitialPeek,
-                peekRemainingMs,
                 isChatBlocked,
                 isAiMode: !!room.isAiMode
             },

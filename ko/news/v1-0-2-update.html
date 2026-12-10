@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>v1.0.2 업데이트 안내 — RowPilot</title>
     <meta name="description"
-        content="RowPilot v1.0.2 업데이트 안내. 수상 페이스 정확도 향상을 위한 선택형 익명 측정 로그 제공 안내, BLE 심박 센서 직접 연결, 계정 삭제, PM5·팀·보안 및 구독 화면 표시 개선 사항을 안내합니다.">
+        content="RowPilot v1.0.2 배포 시작 안내. MAX 요금제 전용 RowMode 실시간 위치·상태 공유 및 팀 모니터링 지도, 수상 페이스 정확도 향상을 위한 선택형 익명 측정 로그 제공 안내, BLE 심박 센서 직접 연결, 계정 삭제, PM5·팀·보안 및 구독 화면 표시 개선 사항을 안내합니다.">
     <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
     <link rel="stylesheet" href="../../css/style.css">
     <style>
@@ -57,6 +57,10 @@
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 1.25rem;
             margin: 1.25rem 0 0.25rem;
+        }
+
+        .feat-highlight-grid-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
         .feat-highlight-item {
@@ -135,7 +139,8 @@
                 display: inline-block;
             }
 
-            .feat-highlight-grid {
+            .feat-highlight-grid,
+            .feat-highlight-grid-2 {
                 grid-template-columns: 1fr;
                 gap: 0.65rem;
                 margin-top: 1rem;
@@ -347,13 +352,13 @@
             <div class="policy-badge">Version 1.0.2 / Release Notes</div>
             <h1>v1.0.2 업데이트 안내</h1>
             <p class="policy-lead">
-                RowPilot v1.0.2의 새로운 기능 및 개선 사항과 함께 수상 페이스 표시 정확도 향상을 위한 선택형 데이터 제공 참여 안내를 드립니다.
+                RowPilot v1.0.2가 App Store에 배포되었습니다. MAX 요금제 전용 RowMode 실시간 위치·상태 공유 등 새로운 기능 및 개선 사항과 함께 수상 페이스 표시 정확도 향상을 위한 선택형 데이터 제공 참여 안내를 드립니다.
             </p>
-            <p class="policy-updated">게시일: 2026년 11월 21일<br>업데이트: 2026년 12월 5일</p>
+            <p class="policy-updated">게시일: 2026년 11월 21일<br>업데이트: 2026년 12월 10일</p>
         </div>
 
         <div class="policy-content">
-            <p>항상 RowPilot을 이용해 주셔서 감사합니다. 측정 정확도 개선을 위한 참여 안내와 v1.0.2의 신규 기능 및 개선 사항을 안내해 드립니다.</p>
+            <p>항상 RowPilot을 이용해 주셔서 감사합니다. 최신 버전 v1.0.2가 App Store에서 배포를 시작했습니다. 측정 정확도 개선을 위한 참여 안내와 이번 업데이트의 신규 기능 및 개선 사항을 안내해 드립니다.</p>
 
             <div class="flow-card flow-card-highlight" id="filter-telemetry">
                 <h2><span>측정 정확도 개선 참여 안내</span></h2>
@@ -382,9 +387,16 @@
             <div class="flow-card">
                 <h2><span>1. 새롭게 추가된 기능</span><button type="button" class="toggle-all-btn" data-expand="모두 펼치기"
                         data-collapse="모두 접기">모두 펼치기</button></h2>
-                <p>BLE 심박 센서 직접 연결, 심박수·칼로리 기록 및 그래프 시각화, 앱 내 서버 계정 삭제 기능을 추가했습니다.</p>
+                <p>MAX 요금제 전용 RowMode 실시간 위치·상태 공유를 비롯해 BLE 심박 센서 직접 연결, 심박수·칼로리 기록 및 그래프 시각화, 앱 내 서버 계정 삭제 기능을 추가했습니다.</p>
 
-                <div class="feat-highlight-grid">
+                <div class="feat-highlight-grid feat-highlight-grid-2">
+                    <div class="feat-highlight-item">
+                        <h3>RowMode 실시간 위치・상태 공유 및 팀 모니터링 지도 (MAX 요금제 한정)</h3>
+                        <p>
+                            MAX 요금제 팀을 위해 수상 RowMode 측정 중 각 보트의 현재 위치와 페이스, SPM, 거리, 심박수, 운항 상태를 실시간으로 공유하는 기능을 추가했습니다. 공유는 기본 꺼짐 상태의 옵트인 방식이며 업데이트 주기는 5초 또는 10초 중에서 선택할 수 있고, 일시정지나 정지 시 자동으로 15초로 조정됩니다. 공유 중에는 가로·세로 화면 모두에 LIVE 표시가 나타나 즉시 중단할 수 있으며, 세션 종료 시 서버의 실시간 기록은 즉시 삭제됩니다. 열람 권한은 기본적으로 소유자·관리자·매니저로 제한되며(팀 상세 설정에서 전체 멤버로 전환 가능), 앱 내 지도와 Team Web에서 일반 지도 및 위성 지도를 전환해 모니터링할 수 있습니다.
+                        </p>
+                    </div>
+
                     <div class="feat-highlight-item">
                         <h3>BLE 심박 센서 직접 연결 및 전 모드 심박 측정</h3>
                         <p>

@@ -98,13 +98,13 @@ export class Checklist {
     this._render();
   }
 
-  /** インタラクティブモードの切替 */
-  setInteractive(enabled) {
-    this._interactive = enabled;
+  /** インタラクティブモードの切替（提出済み・閲覧専用のため常に無効） */
+  setInteractive(_enabled) {
+    this._interactive = false;
     this.container.querySelectorAll('.cl-checkbox').forEach((cb) => {
-      cb.disabled = !enabled;
+      cb.disabled = true;
     });
-    this.container.classList.toggle('cl--interactive', enabled);
+    this.container.classList.remove('cl--interactive');
   }
 
   _build() {
@@ -323,7 +323,7 @@ export class Checklist {
         label.style.display = 'flex';
         label.style.alignItems = 'flex-start';
         label.style.gap = '8px';
-        label.style.cursor = (isTeacher && !isSubmitted) ? 'pointer' : 'default';
+        label.style.cursor = 'default';
         label.style.width = '100%';
 
         if (isOverview) {
@@ -355,13 +355,8 @@ export class Checklist {
           const cb = document.createElement('input');
           cb.type = 'checkbox';
           cb.checked = isChecked;
-          cb.disabled = !isTeacher || isSubmitted; // 先生モードかつ未提出の場合のみ操作可能
+          cb.disabled = true; // 提出済み・閲覧専用のため常に操作不可
           cb.style.marginTop = '3px';
-
-          cb.addEventListener('change', () => {
-            itemMap[item.key] = cb.checked;
-            this.onToggle(item.key, cb.checked);
-          });
 
           const span = document.createElement('span');
           span.textContent = item.label;
