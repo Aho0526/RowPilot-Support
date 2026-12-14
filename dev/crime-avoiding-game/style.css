@@ -1956,7 +1956,7 @@ body {
     font-weight: 600;
 }
 
-/* 防犯教育ハイライトバナー (ブロック勝利時) */
+/* 防犯教育ハイライトバナー (ブロック勝利時・完全追跡種明かし時) */
 .education-highlight-banner {
     background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 50%, #eff6ff 100%);
     border: 3px solid #10b981;
@@ -1968,6 +1968,35 @@ body {
     gap: 16px;
     box-shadow: 0 10px 25px rgba(16, 185, 129, 0.15);
     animation: eduBannerPop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.education-highlight-banner.is-tracking-reveal {
+    background: linear-gradient(135deg, #fff1f2 0%, #fef2f2 55%, #fff7ed 100%);
+    border-color: #e11d48;
+    box-shadow: 0 10px 25px rgba(225, 29, 72, 0.16);
+}
+
+.education-highlight-banner.is-tracking-reveal .edu-banner-title {
+    color: #be123c;
+}
+
+.education-highlight-banner.is-tracking-reveal .edu-banner-main-text {
+    color: #881337;
+}
+
+.education-highlight-banner.is-tracking-reveal .edu-banner-sub-text {
+    color: #9f1239;
+    background: rgba(255, 255, 255, 0.78);
+    border-color: #fecdd3;
+}
+
+.takeaway-box.takeaway-reveal {
+    background: #fff1f2;
+    border-color: #fda4af;
+}
+
+.takeaway-box.takeaway-reveal h4 {
+    color: #be123c;
 }
 
 @keyframes eduBannerPop {

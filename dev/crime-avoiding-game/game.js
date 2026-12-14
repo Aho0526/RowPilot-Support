@@ -330,13 +330,15 @@ class GameManager {
         const statusEl = document.getElementById('aiModelStatusText');
         if (statusEl) {
             const loaded = window.aiCriminal.getLoadedModels();
+            const isV2 = typeof window.aiCriminal.hasLoadedV2Model === 'function' && window.aiCriminal.hasLoadedV2Model();
+            const modelTag = isV2 ? 'RL-192u v2' : 'RL-192u';
             if (window.aiCriminal.hasLoadFailure) {
-                statusEl.textContent = 'RL-192u · 準備中';
+                statusEl.textContent = `${modelTag} · 準備中`;
             } else if (isHeuristic) {
                 statusEl.textContent = '従来ロジック · 準備完了';
             } else {
                 const statusText = loaded.length > 0 ? `読込済: ${loaded.join(', ')}` : '準備完了';
-                statusEl.textContent = `RL-192u · ${statusText}`;
+                statusEl.textContent = `${modelTag} · ${statusText}`;
             }
         }
 
@@ -347,7 +349,7 @@ class GameManager {
             } else if (eff.isKidsOverridden) {
                 soloSummary.textContent = `対戦相手: 強化学習モデル / こども調整 T=${eff.temperature.toFixed(1)}`;
             } else if (eff.deterministic) {
-                soloSummary.textContent = `対戦相手: 強化学習モデル / argmax`;
+                soloSummary.textContent = `対戦相手: 強化学習モデル / argmax 完全追跡`;
             } else {
                 const bPct = Math.round(eff.blunderProb * 100);
                 soloSummary.textContent = bPct > 0

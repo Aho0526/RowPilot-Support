@@ -12,7 +12,7 @@
         href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Outfit:wght@600;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
         rel="stylesheet">
     <link rel="icon" type="image/png" href="pic/joho-ranger.png">
-    <link rel="stylesheet" href="style.css?v=2.4.0">
+    <link rel="stylesheet" href="style.css?v=2.5.0">
 </head>
 
 <body>
@@ -30,7 +30,7 @@
                 <button id="btnToggleSound" class="btn btn-outline btn-sm">音: ON</button>
                 <button id="btnOpenSettings" class="btn btn-outline btn-sm" data-i18n="btnSettings">設定</button>
                 <button id="btnHowToPlay" class="btn btn-outline btn-sm" data-i18n="btnHowToPlay">ルール説明</button>
-                <span class="app-version-badge" title="バージョン">v2.4</span>
+                <span class="app-version-badge" title="バージョン">v2.5</span>
             </div>
         </div>
     </header>
@@ -805,7 +805,7 @@
                     <div class="settings-toggle-row adv-compact-toggle" id="advDetGroup">
                         <div>
                             <div class="settings-row-label" data-i18n="advDetLabel">決定的選択 argmax</div>
-                            <div class="settings-row-hint" data-i18n="advDetHint">ONにするとTemperatureを使わず毎回最大スコアの手を選びます</div>
+                            <div class="settings-row-hint" data-i18n="advDetHint">ONにするとTemperatureを使わず毎回最大スコアの極限追跡に切り替わります</div>
                         </div>
                         <label class="switch-control">
                             <input type="checkbox" id="aiDeterministicToggle">
@@ -936,16 +936,16 @@
     </div>
 
     <!-- スクリプト群 -->
-    <script src="lang.js?v=2.4.0"></script>
-    <script src="audio.js?v=2.4.0"></script>
-    <script src="map.js?v=2.4.0"></script>
-    <script src="player.js?v=2.4.0"></script>
-    <script src="chat.js?v=2.4.0"></script>
-    <script src="api.js?v=2.4.0"></script>
-    <script src="result.js?v=2.4.0"></script>
-    <script src="ai.js?v=2.4.0"></script>
-    <script src="room.js?v=2.4.0"></script>
-    <script src="game.js?v=2.4.0"></script>
+    <script src="lang.js?v=2.5.0"></script>
+    <script src="audio.js?v=2.5.0"></script>
+    <script src="map.js?v=2.5.0"></script>
+    <script src="player.js?v=2.5.0"></script>
+    <script src="chat.js?v=2.5.0"></script>
+    <script src="api.js?v=2.5.0"></script>
+    <script src="result.js?v=2.5.0"></script>
+    <script src="ai.js?v=2.5.1"></script>
+    <script src="room.js?v=2.5.0"></script>
+    <script src="game.js?v=2.5.0"></script>
 </body>
 
 </html>

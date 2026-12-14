@@ -303,6 +303,138 @@ class ApiService {
         return { goal, victim, criminal: pick(rem1.filter(n => n !== victim)) };
     }
 
+    // 完全追跡モード(argmax)向け: ブロックしない限りどの逃走ルートでも100%捕獲される初期配置を抽選
+    pickUnescapableSetup(mapType) {
+        const normType = this.normalizeMapType(mapType);
+        const cfg = LOCAL_MAP_CONFIGS[normType];
+        const size = cfg.size;
+        const N = size * size;
+        const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+        if (!this._unescapableSetupCache) {
+            this._unescapableSetupCache = {};
+        }
+
+        if (!this._unescapableSetupCache[normType]) {
+            const idxToId = idx => `node_${idx % size}_${Math.floor(idx / size)}`;
+            const blocked = new Set(cfg.blocked.map(([u, v]) => this.getEdgeKey(u, v)));
+            const adj = Array.from({ length: N }, () => []);
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+            for (let y = 0; y < size; y++) {
+                for (let x = 0; x < size; x++) {
+                    const u = y * size + x;
+                    const uId = idxToId(u);
+                    for (const [dx, dy] of dirs) {
+                        const nx = x + dx;
+                        const ny = y + dy;
+                        if (nx < 0 || nx >= size || ny < 0 || ny >= size) continue;
+                        const v = ny * size + nx;
+                        if (!blocked.has(this.getEdgeKey(uId, idxToId(v)))) {
+                            adj[u].push(v);
+                        }
+                    }
+                }
+            }
+
+            const dist = Array.from({ length: N }, () => new Int16Array(N).fill(999));
+            for (let s = 0; s < N; s++) {
+                dist[s][s] = 0;
+                const q = [s];
+                let head = 0;
+                while (head < q.length) {
+                    const cur = q[head++];
+                    const nd = dist[s][cur] + 1;
+                    for (const nb of adj[cur]) {
+                        if (dist[s][nb] > nd) {
+                            dist[s][nb] = nd;
+                            q.push(nb);
+                        }
+                    }
+                }
+            }
+
+            const INF = 999;
+            const strictByGoal = new Map();
+            const relaxedByGoal = new Map();
+
+            for (let g = 0; g < N; g++) {
+                const winTurns = Array.from({ length: N }, () => new Int16Array(N).fill(INF));
+                let changed = true;
+                let iter = 0;
+                while (changed && iter < 64) {
+                    changed = false;
+                    iter++;
+                    for (let v = 0; v < N; v++) {
+                        if (v === g) continue;
+                        const vMoves = adj[v];
+                        for (let c = 0; c < N; c++) {
+                            if (v === c) continue;
+                            const cMoves = adj[c];
+                            let worstForCrim = 0;
+                            for (let i = 0; i < vMoves.length; i++) {
+                                const v2 = vMoves[i];
+                                let bestForCrim = INF;
+                                for (let j = 0; j < cMoves.length; j++) {
+                                    const c2 = cMoves[j];
+                                    if (c2 === v2 || (v === c2 && v2 === c)) {
+                                        bestForCrim = 1;
+                                        break;
+                                    }
+                                    if (v2 === g) continue;
+                                    const sub = winTurns[v2][c2];
+                                    if (sub + 1 < bestForCrim) bestForCrim = sub + 1;
+                                }
+                                if (bestForCrim > worstForCrim) {
+                                    worstForCrim = bestForCrim;
+                                    if (worstForCrim >= INF) break;
+                                }
+                            }
+                            if (worstForCrim < winTurns[v][c]) {
+                                winTurns[v][c] = worstForCrim;
+                                changed = true;
+                            }
+                        }
+                    }
+                }
+
+                const goalId = idxToId(g);
+                const strictPairs = [];
+                const relaxedPairs = [];
+                for (let v = 0; v < N; v++) {
+                    if (v === g) continue;
+                    const dVG = dist[v][g];
+                    if (dVG < 3) continue;
+                    for (let c = 0; c < N; c++) {
+                        if (c === g || c === v) continue;
+                        const w = winTurns[v][c];
+                        if (w >= INF) continue;
+                        const dVC = dist[v][c];
+                        const dCG = dist[c][g];
+                        if (dVC >= 3 && dCG >= 2 && w >= 3) {
+                            strictPairs.push({ victim: idxToId(v), criminal: idxToId(c), winTurns: w });
+                        } else if (dVC >= 2 && dCG >= 2 && w >= 2) {
+                            relaxedPairs.push({ victim: idxToId(v), criminal: idxToId(c), winTurns: w });
+                        }
+                    }
+                }
+
+                if (strictPairs.length > 0) strictByGoal.set(goalId, strictPairs);
+                if (relaxedPairs.length > 0) relaxedByGoal.set(goalId, relaxedPairs);
+            }
+
+            this._unescapableSetupCache[normType] = strictByGoal.size > 0 ? strictByGoal : relaxedByGoal;
+        }
+
+        const byGoal = this._unescapableSetupCache[normType];
+        if (byGoal && byGoal.size > 0) {
+            const goal = pick(Array.from(byGoal.keys()));
+            const pair = pick(byGoal.get(goal));
+            return { goal, victim: pair.victim, criminal: pair.criminal };
+        }
+        return this.pickBalancedSetup(normType);
+    }
+
     async parseError(res, fallback) {
         try {
             const json = await res.json();
@@ -317,7 +449,7 @@ class ApiService {
     // ==========================================
 
     // ルーム作成
-    async createRoom(hostName, preferredRole, mapType = '3x3', isAiMode = false, mapTheme = 'residential') {
+    async createRoom(hostName, preferredRole, mapType = '3x3', isAiMode = false, mapTheme = 'residential', options = {}) {
         const normType = this.normalizeMapType(mapType);
         const normTheme = this.normalizeMapTheme(mapTheme);
 
@@ -351,7 +483,10 @@ class ApiService {
         const guestRole = hostRole === 'criminal' ? 'victim' : 'criminal';
 
         const cfg = LOCAL_MAP_CONFIGS[normType];
-        const setup = this.pickBalancedSetup(normType);
+        const isPerfectTracking = Boolean(isAiMode && options && options.perfectTracking);
+        const setup = isPerfectTracking
+            ? this.pickUnescapableSetup(normType)
+            : this.pickBalancedSetup(normType);
         const victimGoal = setup.goal;
 
         data.rooms[roomId] = {
@@ -369,7 +504,8 @@ class ApiService {
             finish_reason: null,
             victim_goal_node: victimGoal,
             created_at: now,
-            isAiMode: !!isAiMode
+            isAiMode: !!isAiMode,
+            is_perfect_tracking: isPerfectTracking
         };
 
         const hostStartNode = hostRole === 'victim' ? setup.victim : setup.criminal;
@@ -437,7 +573,8 @@ class ApiService {
             goalNode: victimGoal,
             mapType: normType,
             mapTheme: normTheme,
-            isAiMode: !!isAiMode
+            isAiMode: !!isAiMode,
+            isPerfectTracking
         };
     }
 
@@ -714,7 +851,8 @@ class ApiService {
                 finishReason: room.finish_reason,
                 isInitialPeek,
                 isChatBlocked,
-                isAiMode: !!room.isAiMode
+                isAiMode: !!room.isAiMode,
+                isPerfectTracking: !!room.is_perfect_tracking
             },
             myStatus: {
                 isReady: myPlayer ? (myPlayer.is_turn_ready === activeTurn) : false,
@@ -1062,4 +1200,9 @@ class ApiService {
 }
 
 // グローバルインスタンス
-window.apiService = new ApiService();
+if (typeof window !== 'undefined') {
+    window.apiService = new ApiService();
+}
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { ApiService, LOCAL_MAP_CONFIGS };
+}

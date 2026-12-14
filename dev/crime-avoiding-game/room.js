@@ -246,9 +246,15 @@ class RoomManager {
     async handleStartSoloAi(mapType = '3x3', mapTheme = 'residential') {
         const playerName = 'あなた';
         const role = 'victim';
+        const isKids = !!(window.languageManager && window.languageManager.isKidsMode);
+        const perfectTracking = !!(
+            window.aiCriminal &&
+            typeof window.aiCriminal.isPerfectTrackingActive === 'function' &&
+            window.aiCriminal.isPerfectTrackingActive(isKids)
+        );
 
         try {
-            const res = await window.apiService.createRoom(playerName, role, mapType, true, mapTheme);
+            const res = await window.apiService.createRoom(playerName, role, mapType, true, mapTheme, { perfectTracking });
             this.roomId = res.roomId;
             this.isHost = true;
 

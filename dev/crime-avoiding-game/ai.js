@@ -1,11 +1,11 @@
 /**
- * AI犯罪者ロジック (ai.js) - 強化学習 GRU-PPO + ランダムゴール対応ベイズ信念推論 + 状況認識型チャットエンジン
+ * AI犯罪者ロジック (ai.js) - 強化学習 GRU-PPO (v1/v2) + ベイズ信念推論 + argmax 完全追跡モード + 状況認識型チャット
  *
- * - 右下角ゴールの場合は Colab で学習した不完全情報 Recurrent Actor (192ユニット GRU) を推論します。
- * - ランダムゴールが右下以外の位置に配置された場合も、実際のゴール位置に対するベイズ信念分布 (belief) を
- *   構築して不完全情報のまま先回り・迎撃推論を行います。
- * - チャットは発言重複履歴・信念分布に基づく盤面情勢分析・プレイヤー発言の読解と嘘見破りに対応します。
- * - ブロック実行後は追跡が遮断されて見失い、チャット送信も停止します。
+ * - v2 重み (obs_dim = 5*N + 12, goal_conditioned = true) が配置されている場合は全ランダムゴールで
+ *   192ユニット GRU-PPO の不完全情報推論を実行します。
+ * - v1 重み (obs_dim = 4*N + 10) の場合は右下角ゴールで GRU-PPO、それ以外のゴールではベイズ信念推論を使用します。
+ * - 高度な設定で決定的選択 argmax を有効にした場合は、完全追跡モードとして相手の位置と次の手を把握した
+ *   厳密後退帰納法ソルバーで追跡します（ブロック実行後は追跡が遮断され逆転可能になります）。
  */
 
 const RL_MAP_SPECS = {
@@ -17,7 +17,7 @@ const RL_MAP_SPECS = {
             [[1, 0], [2, 0]],
             [[1, 2], [2, 2]],
         ],
-        weightUrl: 'ai_weights/criminal_3x3.json',
+        weightUrl: 'ai_weights/criminal_3x3.json?v=2',
     },
     '4x4': {
         size: 5,
@@ -27,7 +27,7 @@ const RL_MAP_SPECS = {
             [[2, 1], [2, 2]],
             [[3, 2], [3, 3]],
         ],
-        weightUrl: 'ai_weights/criminal_4x4.json',
+        weightUrl: 'ai_weights/criminal_4x4.json?v=2',
     },
     '5x5': {
         size: 6,
@@ -38,7 +38,7 @@ const RL_MAP_SPECS = {
             [[4, 3], [4, 4]],
             [[1, 4], [2, 4]],
         ],
-        weightUrl: 'ai_weights/criminal_5x5.json',
+        weightUrl: 'ai_weights/criminal_5x5.json?v=2',
     },
 };
 
@@ -376,12 +376,149 @@ class RlGridGraph {
         }
         return obs;
     }
+
+    // v2 ランダムゴール対応観測ベクトル: 5*N + 12 次元（train_ai_colab.ipynb と完全一致）
+    buildObsV2(ownPos, oppStart, visited, prevAct, belief, turnIdx) {
+        const N = this.nNodes;
+        const S = this.size - 1;
+        const obs = new Float32Array(5 * N + 12);
+
+        obs[ownPos] = 1.0;
+        obs[N + oppStart] = 1.0;
+        for (let i = 0; i < N; i++) {
+            obs[2 * N + i] = Math.min(1.0, Math.max(0.0, visited[i] / 3.0));
+            obs[3 * N + i] = belief[i];
+        }
+        obs[4 * N + this.goalIdx] = 1.0;
+
+        const base = 5 * N;
+        obs[base + 0] = (ownPos % this.size) / S;
+        obs[base + 1] = Math.floor(ownPos / this.size) / S;
+        obs[base + 2] = (oppStart % this.size) / S;
+        obs[base + 3] = Math.floor(oppStart / this.size) / S;
+        obs[base + 4] = (this.goalIdx % this.size) / S;
+        obs[base + 5] = Math.floor(this.goalIdx / this.size) / S;
+        obs[base + 6] = Math.min(1.5, turnIdx / this.maxTurns);
+        obs[base + 7] = this.dist[ownPos][this.goalIdx] / this.maxBfs;
+
+        if (prevAct >= 0 && prevAct < 4) {
+            obs[base + 8 + prevAct] = 1.0;
+        }
+        return obs;
+    }
+
+    // 厳密後退帰納法: 被害者の移動 v -> v2 を見てから犯罪者が c -> c2 を選ぶ条件で、
+    // 任意の逃走戦略に対して捕獲を強制できる最小ターン数 winTurns[v][c] を計算する
+    getPerfectTrackingTable() {
+        if (this._perfectWinTurns) return this._perfectWinTurns;
+
+        const N = this.nNodes;
+        const INF = 999;
+        const winTurns = Array.from({ length: N }, () => new Int16Array(N).fill(INF));
+
+        let changed = true;
+        let iter = 0;
+        while (changed && iter < 64) {
+            changed = false;
+            iter++;
+            for (let v = 0; v < N; v++) {
+                if (v === this.goalIdx) continue;
+                const vMoves = this.adj[v];
+                for (let c = 0; c < N; c++) {
+                    if (v === c) continue;
+                    const cMoves = this.adj[c];
+                    let worstForCrim = 0;
+
+                    for (let i = 0; i < vMoves.length; i++) {
+                        const v2 = vMoves[i];
+                        let bestForCrim = INF;
+
+                        for (let j = 0; j < cMoves.length; j++) {
+                            const c2 = cMoves[j];
+                            if (c2 === v2 || (v === c2 && v2 === c)) {
+                                bestForCrim = 1;
+                                break;
+                            }
+                            if (v2 === this.goalIdx) continue;
+                            const sub = winTurns[v2][c2];
+                            if (sub + 1 < bestForCrim) {
+                                bestForCrim = sub + 1;
+                            }
+                        }
+
+                        if (bestForCrim > worstForCrim) {
+                            worstForCrim = bestForCrim;
+                            if (worstForCrim >= INF) break;
+                        }
+                    }
+
+                    if (worstForCrim < winTurns[v][c]) {
+                        winTurns[v][c] = worstForCrim;
+                        changed = true;
+                    }
+                }
+            }
+        }
+
+        this._perfectWinTurns = winTurns;
+        return winTurns;
+    }
+
+    // 完全追跡モードの厳密最適手を選出（vCurIdx -> vNextIdx の移動に対する犯罪者 cCurIdx の応答）
+    choosePerfectTrackingMove(vCurIdx, vNextIdx, cCurIdx) {
+        const cMoves = this.adj[cCurIdx];
+        if (!cMoves || cMoves.length === 0) {
+            return { toIdx: cCurIdx, captureInTurns: null, guaranteed: false };
+        }
+
+        // 1. 今ターンで即捕獲できる手（同マス到達またはすれ違い）を最優先
+        for (let i = 0; i < cMoves.length; i++) {
+            const c2 = cMoves[i];
+            if (c2 === vNextIdx || (vCurIdx !== vNextIdx && vCurIdx === c2 && vNextIdx === cCurIdx)) {
+                return { toIdx: c2, captureInTurns: 1, guaranteed: true };
+            }
+        }
+
+        const winTurns = this.getPerfectTrackingTable();
+        const INF = 999;
+        let bestC2 = cMoves[0];
+        let bestWin = INF;
+        let bestDistV = INF;
+        let bestDistG = INF;
+
+        for (let i = 0; i < cMoves.length; i++) {
+            const c2 = cMoves[i];
+            const w = vNextIdx >= 0 ? winTurns[vNextIdx][c2] : INF;
+            const dV = vNextIdx >= 0 ? this.dist[c2][vNextIdx] : INF;
+            const dG = this.dist[c2][this.goalIdx];
+
+            if (
+                w < bestWin ||
+                (w === bestWin && dV < bestDistV) ||
+                (w === bestWin && dV === bestDistV && dG < bestDistG)
+            ) {
+                bestC2 = c2;
+                bestWin = w;
+                bestDistV = dV;
+                bestDistG = dG;
+            }
+        }
+
+        const guaranteed = bestWin < INF;
+        return {
+            toIdx: bestC2,
+            captureInTurns: guaranteed ? (bestWin + 1) : null,
+            guaranteed,
+        };
+    }
 }
 
 class RecurrentActorRuntime {
-    constructor(rawModel) {
+    constructor(rawModel, meta = {}) {
         this.obsDim = rawModel.obs_dim;
         this.hiddenDim = rawModel.hidden_dim;
+        this.version = Number(meta.version || rawModel.version || 1);
+        this.goalConditioned = Boolean(meta.goal_conditioned || rawModel.goal_conditioned);
         this.fcW = decodeFloat16Base64(rawModel.fc_w.f16_b64);
         this.fcB = decodeFloat16Base64(rawModel.fc_b.f16_b64);
         this.gruWIh = decodeFloat16Base64(rawModel.gru_w_ih.f16_b64);
@@ -390,6 +527,23 @@ class RecurrentActorRuntime {
         this.gruBHh = decodeFloat16Base64(rawModel.gru_b_hh.f16_b64);
         this.piW = decodeFloat16Base64(rawModel.pi_w.f16_b64);
         this.piB = decodeFloat16Base64(rawModel.pi_b.f16_b64);
+    }
+
+    isV2ForGraph(graph) {
+        return this.obsDim === 5 * graph.nNodes + 12;
+    }
+
+    supportsGraph(graph) {
+        if (!graph) return false;
+        if (this.isV2ForGraph(graph)) return true;
+        return this.obsDim === 4 * graph.nNodes + 10 && graph.isDefaultCornerGoal;
+    }
+
+    buildObsForGraph(graph, ownPos, oppStart, visited, prevAct, belief, turnIdx) {
+        if (this.isV2ForGraph(graph)) {
+            return graph.buildObsV2(ownPos, oppStart, visited, prevAct, belief, turnIdx);
+        }
+        return graph.buildObs(ownPos, oppStart, visited, prevAct, belief, turnIdx);
     }
 
     initHidden() {
@@ -642,8 +796,17 @@ class AiCriminal {
         };
     }
 
+    isPerfectTrackingActive(isKids) {
+        const eff = this.getEffectiveConfig(isKids);
+        return eff.engine === 'rl' && eff.deterministic === true;
+    }
+
     getLoadedModels() {
         return Object.keys(this.modelCache);
+    }
+
+    hasLoadedV2Model() {
+        return Object.values(this.modelCache).some(m => m && (m.goalConditioned || m.version >= 2));
     }
 
     getGraph(mapType, goalNodeId = null) {
@@ -668,7 +831,10 @@ class AiCriminal {
             })
             .then(json => {
                 const raw = json.criminal || json;
-                const runtime = new RecurrentActorRuntime(raw);
+                const runtime = new RecurrentActorRuntime(raw, {
+                    version: json.version,
+                    goal_conditioned: json.goal_conditioned,
+                });
                 this.modelCache[norm] = runtime;
                 this.failedModels.delete(norm);
                 this.hasLoadFailure = false;
@@ -761,15 +927,16 @@ class AiCriminal {
         };
     }
 
-    // ベイズ信念分布および（学習時と同一ゴールなら）GRU隠れ状態を同期
+    // ベイズ信念分布および（対応重みがあれば）GRU隠れ状態を同期
     syncNeuralSession(data, room, model, graph, victimPlayer, aiPlayer, currentTurn) {
-        const canUseNeural = Boolean(model && graph.isDefaultCornerGoal);
+        const canUseNeural = Boolean(model && model.supportsGraph(graph));
 
         if (
             !this.nnSession ||
             this.nnSession.roomId !== room.id ||
             this.nnSession.mapType !== graph.mapType ||
-            this.nnSession.goalIdx !== graph.goalIdx
+            this.nnSession.goalIdx !== graph.goalIdx ||
+            (canUseNeural && !this.nnSession.hidden)
         ) {
             const { vStartIdx, cStartIdx } = this.resolveStartIndices(data, room, graph, victimPlayer, aiPlayer);
             const visited = new Float32Array(graph.nNodes);
@@ -802,7 +969,8 @@ class AiCriminal {
                     if (fromIdx < 0 || toIdx < 0) continue;
                     const act = graph.actionBetween(fromIdx, toIdx);
                     if (canUseNeural && this.nnSession.hidden) {
-                        const obs = graph.buildObs(
+                        const obs = model.buildObsForGraph(
+                            graph,
                             this.nnSession.cPos,
                             this.nnSession.vStart,
                             this.nnSession.visited,
@@ -982,6 +1150,91 @@ class AiCriminal {
         const themeKey = (mapTheme === 'night_town' || mapTheme === 'night') ? 'night_town' : 'residential';
         const sizeKey = RL_MAP_SPECS[mapType] ? mapType : '3x3';
         return (AI_LANDMARK_ZONES[themeKey] && AI_LANDMARK_ZONES[themeKey][sizeKey]) || AI_LANDMARK_ZONES.residential['3x3'];
+    }
+
+    // 指定座標に最も近い実在施設名を取得
+    getNearestLandmark(graph, nodeIdx, mapType, mapTheme, isKids) {
+        const zones = this.getLandmarkZones(mapType, mapTheme);
+        if (!zones || zones.length === 0 || nodeIdx < 0) return isKids ? 'かど' : '交差点';
+        const maxCoord = Math.max(1, graph.size - 1);
+        const nx = (nodeIdx % graph.size) / maxCoord;
+        const ny = Math.floor(nodeIdx / graph.size) / maxCoord;
+        let best = zones[0];
+        let bestDist = Infinity;
+        for (const z of zones) {
+            const d = Math.hypot(z.rx - nx, z.ry - ny);
+            if (d < bestDist) {
+                bestDist = d;
+                best = z;
+            }
+        }
+        return isKids ? best.kids : best.name;
+    }
+
+    // 完全追跡モード専用チャット（相手の実位置と次移動を見抜いた不気味なセリフ）
+    generatePerfectTrackingChat(room, graph, vNextIdx, captureInTurns, currentTurn, isKids) {
+        const mapType = this.normalizeMapType(room.map_type);
+        const mapTheme = room.map_theme || 'residential';
+        const targetLandmark = this.getNearestLandmark(graph, vNextIdx, mapType, mapTheme, isKids);
+
+        let pool;
+        if (isKids) {
+            if (captureInTurns === 1) {
+                pool = [
+                    'もう にげられないよ。つぎの かどで まってるからね',
+                    'そっちに まがるって わかってたよ。もう めのまえだ',
+                    'にげみちは ゼロだよ。いま ちょうど はちあわせだね',
+                ];
+            } else if (captureInTurns === 2) {
+                pool = [
+                    'そっちへ まがると おもったよ。にげみちは もう ふさいだよ',
+                    `いま ${targetLandmark}の ちかくに いるでしょ？もう にがさないよ`,
+                    'どこへ にげても むだよ、あと すこしで おいつくからね',
+                ];
+            } else if (currentTurn === 1) {
+                pool = [
+                    `${targetLandmark}の ほうへ うごいたね。ぜんぶ みえてるよ`,
+                    'どの みちを えらんでも さきまわり できる ばしょなんだよね',
+                    'かくれても むだよ、きみの うごきは さいしょから みえてるんだ',
+                ];
+            } else {
+                pool = [
+                    `いま ${targetLandmark}の ちかくに むかってるでしょ？おみとおしだよ`,
+                    'そっちの かどを まがったね。ゴールには いかせないよ',
+                    'どんな ルートを えらんでも おいつけるよ。そのまま あるいてて',
+                    `${targetLandmark}の あたり、いま とおってるよね？すぐ そこだよ`,
+                ];
+            }
+        } else {
+            if (captureInTurns === 1) {
+                pool = [
+                    'もう逃げられないよ。次の角で待ってるからね',
+                    'そっちに曲がるってわかってたよ。もう目の前だ',
+                    '残念、逃げ道はゼロだよ。今ちょうど鉢合わせだね',
+                ];
+            } else if (captureInTurns === 2) {
+                pool = [
+                    'そっちへ曲がると思ったよ。逃げ道はもう塞いだよ',
+                    `いま${targetLandmark}の近くにいるでしょ？もう逃がさないよ`,
+                    'どこへ逃げても無駄だよ、あと一歩で追いつくからね',
+                ];
+            } else if (currentTurn === 1) {
+                pool = [
+                    `${targetLandmark}の方へ動いたね。最初から全部お見通しだよ`,
+                    'どの道を選んでも、こっちが先回りできる配置なんだよね',
+                    '隠れても無駄だよ、君の足取りは最初から見えているんだ',
+                ];
+            } else {
+                pool = [
+                    `いま${targetLandmark}の近くに向かってるでしょ？全部お見通しだよ`,
+                    'そっちの角を曲がったね。そのままゴールには行かせないよ',
+                    'どんなルートを選んでも追いつけるよ。そのまま歩いてて',
+                    `${targetLandmark}のあたり、今通ってるよね？すぐそこまで来てるよ`,
+                ];
+            }
+        }
+
+        return this.pickUniqueLine(room.id, pool);
     }
 
     // AIの現在地から遠い実在施設をブラフ先として選ぶ
@@ -1172,7 +1425,7 @@ class AiCriminal {
     }
 
     // プレイヤー発言テキストを解析し、施設嘘見破りや文脈応答を生成
-    generateReplyToPlayerChat(room, graph, cPos, belief, playerText, isKids) {
+    generateReplyToPlayerChat(room, graph, cPos, belief, playerText, isKids, perfectTrackingVictimNode = null) {
         const text = (playerText || '').trim();
         const mapType = this.normalizeMapType(room.map_type);
         const mapTheme = room.map_theme || 'residential';
@@ -1183,10 +1436,40 @@ class AiCriminal {
         const ax = (cPos % graph.size) / maxCoord;
         const ay = Math.floor(cPos / graph.size) / maxCoord;
 
+        const vTrueIdx = perfectTrackingVictimNode ? graph.nodeIdToIdx(perfectTrackingVictimNode) : -1;
+        const isPerfectTracking = vTrueIdx >= 0;
+
         // 1. プレイヤーが実在施設に言及した場合、AI現在地・信念分布と照合して嘘見破り・揺さぶり
         const mentionedZone = zones.find(z => z.keys.some(k => text.includes(k)));
         if (mentionedZone) {
             const label = isKids ? mentionedZone.kids : mentionedZone.name;
+
+            // 完全追跡モード時は真の居場所と照合して100%正確に嘘を見抜く
+            if (isPerfectTracking) {
+                const vx = (vTrueIdx % graph.size) / maxCoord;
+                const vy = Math.floor(vTrueIdx / graph.size) / maxCoord;
+                const victimNearMentioned = Math.hypot(mentionedZone.rx - vx, mentionedZone.ry - vy) <= 0.36;
+                const trueLandmark = this.getNearestLandmark(graph, vTrueIdx, mapType, mapTheme, isKids);
+
+                if (!victimNearMentioned) {
+                    return this.pickUniqueLine(room.id, isKids ? [
+                        `ウソついても むだよ、ほんとうは ${trueLandmark}の ちかくに いるでしょ？`,
+                        `${label}なんて ウソだね、さっきから ${trueLandmark}の ほうに いるの しってるよ`,
+                    ] : [
+                        `嘘ついても無駄だよ、本当は${trueLandmark}の近くにいるでしょ？`,
+                        `${label}なんて嘘だね、さっきから${trueLandmark}の方にいるの知ってるよ`,
+                    ]);
+                }
+
+                return this.pickUniqueLine(room.id, isKids ? [
+                    `しょうじきだね、たしかに ${label}の ちかくだね。いますぐ いくよ`,
+                    `うん、${label}の あたりに いるのは わかってるよ。にげられないからね`,
+                ] : [
+                    `正直でいいね、たしかに${label}の近くだね。今すぐ行くよ`,
+                    `うん、${label}の辺りにいるのはわかってるよ。もう逃げられないからね`,
+                ]);
+            }
+
             const aiNearMentioned = Math.hypot(mentionedZone.rx - ax, mentionedZone.ry - ay) <= 0.34;
 
             // 信念分布におけるその施設周辺の存在確率
@@ -1243,8 +1526,18 @@ class AiCriminal {
             ]);
         }
 
-        // 3. 居場所の質問へのブラフ返し
+        // 3. 居場所の質問へのブラフ返し（完全追跡時は居場所バレを匂わせる）
         if (/どこ|いま|場所|ばしょ|どのへん|\?|？/.test(text)) {
+            if (isPerfectTracking) {
+                const trueLandmark = this.getNearestLandmark(graph, vTrueIdx, mapType, mapTheme, isKids);
+                return this.pickUniqueLine(room.id, isKids ? [
+                    `ぼくの ばしょより、${trueLandmark}の ちかくに いる きみの ほうが あぶないかもね`,
+                    `${trueLandmark}の ほうから すぐ そこに むかってるよ。まっててね`,
+                ] : [
+                    `こっちの居場所より、${trueLandmark}の近くにいる君の方が危ないかもね`,
+                    `${trueLandmark}の方へ一直線に向かってるよ。もうすぐ追いつくからね`,
+                ]);
+            }
             return this.pickUniqueLine(room.id, isKids ? [
                 `いま ${bluff}の ちかくを あるいてるよ。きみは どこ？`,
                 `${bluff}の まえで ひとやすみ してるところだよ。そっちは？`,
@@ -1348,8 +1641,16 @@ class AiCriminal {
 
         const mapType = this.normalizeMapType(room.map_type);
         const graph = this.getGraph(mapType, room.victim_goal_node);
-        // 右下角ゴールかつ RL 選択時のみ学習済み GRU-PPO 重みをロード
-        const model = (effective.engine === 'rl' && graph.isDefaultCornerGoal)
+        const isPerfectTrackingNow = !isVictimBlocked && this.isPerfectTrackingActive(isKids);
+
+        // 途中から argmax を有効にした場合も種明かし対象として記録
+        if (isPerfectTrackingNow && !room.is_perfect_tracking) {
+            room.is_perfect_tracking = true;
+            window.apiService.saveLocalData(data);
+        }
+
+        // RL 選択時は v2 ランダムゴール対応重みも含めてロードを試行（完全追跡時は不要だがキャッシュ用に並行読込可）
+        const model = (!isPerfectTrackingNow && effective.engine === 'rl')
             ? await this.ensureModelLoaded(mapType)
             : null;
 
@@ -1357,15 +1658,35 @@ class AiCriminal {
 
         let nextNode = null;
         let session = null;
+        let perfectTrackingInfo = null;
 
-        if (!isVictimBlocked && effective.engine === 'rl') {
+        if (isPerfectTrackingNow) {
+            // 完全追跡モード (argmax): 相手の実位置と提出済みの次移動先を把握し、厳密後退帰納法で100%捕獲へ追い込む
+            const cCurIdx = graph.nodeIdToIdx(aiPlayer.current_node);
+            const vCurIdx = graph.nodeIdToIdx(victimPlayer.current_node);
+            const vNextIdx = graph.nodeIdToIdx(victimPlayer.pending_move_node || victimPlayer.current_node);
+
+            if (cCurIdx >= 0 && vCurIdx >= 0 && vNextIdx >= 0) {
+                const choice = graph.choosePerfectTrackingMove(vCurIdx, vNextIdx, cCurIdx);
+                const candidateId = graph.idxToNodeId(choice.toIdx);
+                if (validMoves.includes(candidateId)) {
+                    nextNode = candidateId;
+                    perfectTrackingInfo = {
+                        vNextIdx,
+                        captureInTurns: choice.captureInTurns,
+                        guaranteed: choice.guaranteed,
+                    };
+                }
+            }
+        } else if (!isVictimBlocked && effective.engine === 'rl') {
             session = this.syncNeuralSession(data, room, model, graph, victimPlayer, aiPlayer, currentTurn);
             const mask = graph.validMask[session.cPos];
             const tempArg = effective.deterministic ? 0.0 : effective.temperature;
 
-            if (model && graph.isDefaultCornerGoal && session.hidden) {
-                // 右下角ゴール: Colab 学習済み GRU-PPO による不完全情報推論
-                const obs = graph.buildObs(
+            if (model && model.supportsGraph(graph) && session.hidden) {
+                // Colab 学習済み GRU-PPO (v2 全ゴール対応 / v1 右下角対応) による不完全情報推論
+                const obs = model.buildObsForGraph(
+                    graph,
                     session.cPos,
                     session.vStart,
                     session.visited,
@@ -1385,7 +1706,7 @@ class AiCriminal {
                     }
                 }
             } else {
-                // ランダムゴール: 実際のゴール座標に対する不完全情報ベイズ信念先回り推論
+                // ランダムゴール向けフォールバック: 実際のゴール座標に対する不完全情報ベイズ信念先回り推論
                 const logits = this.computeBayesianLogits(graph, session.cPos, session.belief, session.visited);
                 const act = sampleFromLogits(logits, mask, tempArg, effective.blunderProb);
                 const toIdx = graph.nextNode[session.cPos][act];
@@ -1445,17 +1766,28 @@ class AiCriminal {
         // ブロック済みならチャットも遮断して送信しない
         let chatText = '';
         if (!isVictimBlocked) {
-            const cPosIdx = session ? session.cPos : graph.nodeIdToIdx(aiPlayer.current_node);
-            chatText = this.generateTurnChat(
-                room,
-                graph,
-                cPosIdx >= 0 ? cPosIdx : 0,
-                session ? session.belief : null,
-                victimPlayer,
-                effective,
-                currentTurn,
-                isKids
-            );
+            if (perfectTrackingInfo) {
+                chatText = this.generatePerfectTrackingChat(
+                    room,
+                    graph,
+                    perfectTrackingInfo.vNextIdx,
+                    perfectTrackingInfo.captureInTurns,
+                    currentTurn,
+                    isKids
+                );
+            } else {
+                const cPosIdx = session ? session.cPos : graph.nodeIdToIdx(aiPlayer.current_node);
+                chatText = this.generateTurnChat(
+                    room,
+                    graph,
+                    cPosIdx >= 0 ? cPosIdx : 0,
+                    session ? session.belief : null,
+                    victimPlayer,
+                    effective,
+                    currentTurn,
+                    isKids
+                );
+            }
         }
 
         await window.apiService.submitTurnAction(targetRoomId, aiPlayer.id, nextNode, chatText);
@@ -1492,13 +1824,15 @@ class AiCriminal {
                 ? this.nnSession.belief
                 : null;
 
+            const isPerfectTrackingNow = this.isPerfectTrackingActive(isKids);
             const reply = this.generateReplyToPlayerChat(
                 room,
                 graph,
                 cPosIdx >= 0 ? cPosIdx : 0,
                 belief,
                 playerText,
-                isKids
+                isKids,
+                isPerfectTrackingNow ? currentVictim.current_node : null
             );
 
             try {
