@@ -332,7 +332,10 @@ class MapManager {
             const node = this.nodes[id];
             const nodeDisplayName = this.getNodeDisplayName(node.id);
             const el = document.createElement('div');
-            el.className = 'map-node-point';
+            const nodeEdgeClasses = [];
+            if (node.x <= 12) nodeEdgeClasses.push('edge-left');
+            else if (node.x >= 88) nodeEdgeClasses.push('edge-right');
+            el.className = `map-node-point ${nodeEdgeClasses.join(' ')}`.trim();
             el.id = `ui_${node.id}`;
             el.setAttribute('data-id', node.id);
             el.style.left = `${node.x}%`;
@@ -407,12 +410,19 @@ class MapManager {
         entityLayer.innerHTML = '';
 
         const isKids = window.languageManager && window.languageManager.isKidsMode;
+        const getEdgeClasses = (node) => {
+            const cls = [];
+            if (node.x <= 12) cls.push('edge-left');
+            else if (node.x >= 88) cls.push('edge-right');
+            if (node.y >= 88) cls.push('edge-bottom');
+            return cls.join(' ');
+        };
 
         // ゴールピン
         if (goalNodeId && this.nodes[goalNodeId]) {
             const goalNode = this.nodes[goalNodeId];
             const goalPin = document.createElement('div');
-            goalPin.className = 'entity-goal-flag';
+            goalPin.className = `entity-goal-flag ${getEdgeClasses(goalNode)}`.trim();
             goalPin.style.left = `${goalNode.x}%`;
             goalPin.style.top = `${goalNode.y}%`;
             const goalLabel = isKids ? 'ゴール (あんぜん)' : '目的地 (安全地帯)';
@@ -428,7 +438,7 @@ class MapManager {
         if (selectedNextNodeId && this.nodes[selectedNextNodeId]) {
             const targetNode = this.nodes[selectedNextNodeId];
             const targetPin = document.createElement('div');
-            targetPin.className = 'entity-target-pin';
+            targetPin.className = `entity-target-pin ${getEdgeClasses(targetNode)}`.trim();
             targetPin.style.left = `${targetNode.x}%`;
             targetPin.style.top = `${targetNode.y}%`;
             const targetLabel = isKids ? 'いくばしょ（よてい）' : '移動先（予定）';
@@ -474,7 +484,7 @@ class MapManager {
             const oppNode = this.nodes[opponentNodeId];
             const oppEl = document.createElement('div');
             const oppRole = myRole === 'criminal' ? 'victim' : 'criminal';
-            oppEl.className = `entity-player marker-${oppRole} ${isInitialPeek ? 'pulse-peek' : ''}`;
+            oppEl.className = `entity-player marker-${oppRole} ${isInitialPeek ? 'pulse-peek' : ''} ${getEdgeClasses(oppNode)}`.trim();
             oppEl.style.left = `${oppNode.x}%`;
             oppEl.style.top = `${oppNode.y}%`;
 
@@ -500,7 +510,7 @@ class MapManager {
         if (myNodeId && this.nodes[myNodeId]) {
             const myNode = this.nodes[myNodeId];
             const meEl = document.createElement('div');
-            meEl.className = `entity-player marker-${myRole} is-self`;
+            meEl.className = `entity-player marker-${myRole} is-self ${getEdgeClasses(myNode)}`.trim();
             meEl.style.left = `${myNode.x}%`;
             meEl.style.top = `${myNode.y}%`;
 

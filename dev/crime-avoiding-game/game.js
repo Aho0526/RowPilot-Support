@@ -349,7 +349,7 @@ class GameManager {
             } else if (eff.isKidsOverridden) {
                 soloSummary.textContent = `対戦相手: 強化学習モデル / こども調整 T=${eff.temperature.toFixed(1)}`;
             } else if (eff.deterministic) {
-                soloSummary.textContent = `対戦相手: 強化学習モデル / argmax 完全追跡`;
+                soloSummary.textContent = `対戦相手: 強化学習モデル / argmax`;
             } else {
                 const bPct = Math.round(eff.blunderProb * 100);
                 soloSummary.textContent = bPct > 0
@@ -626,6 +626,7 @@ class GameManager {
         }
         window.apiService.setLocalUpdateCallback(null);
 
+        document.body.classList.remove('is-game-screen');
         document.getElementById('screenGame').classList.add('hidden');
         document.getElementById('screenLobby').classList.add('hidden');
         document.getElementById('screenPvpSelect').classList.add('hidden');
@@ -688,6 +689,7 @@ class GameManager {
         if (titleEl) titleEl.classList.add('hidden');
         if (pvpEl) pvpEl.classList.add('hidden');
         if (lobbyEl) lobbyEl.classList.add('hidden');
+        document.body.classList.add('is-game-screen');
         document.getElementById('screenGame').classList.remove('hidden');
 
         document.getElementById('gameHeaderRoomId').textContent = roomId;

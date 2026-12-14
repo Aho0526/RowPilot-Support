@@ -85,11 +85,10 @@ class ResultManager {
                     : window.languageManager.t('btnReplayPlay');
             }
             const resolvedWinner = this.reviewData.room?.winner === 'criminal' ? 'criminal' : 'victim';
-            const isPerfectTracking = !!(this.reviewData.room?.is_perfect_tracking || this.reviewData.room?.isPerfectTracking);
             const showBlockEduHighlight = resolvedWinner === 'victim' && this.wasBlocked;
-            this.updateEducationBanner(resolvedWinner, isPerfectTracking, showBlockEduHighlight);
+            this.updateEducationBanner(showBlockEduHighlight);
             this.renderChatReview();
-            this.renderEducationalTakeaways(resolvedWinner, this.myRole, showBlockEduHighlight, isPerfectTracking);
+            this.renderEducationalTakeaways(resolvedWinner, this.myRole, showBlockEduHighlight);
             const replayPanel = document.getElementById('replayControllerPanel');
             if (replayPanel && !replayPanel.classList.contains('hidden')) {
                 this.setTimelineStep(this.currentStepIndex);
@@ -177,7 +176,6 @@ class ResultManager {
 
         const resolvedWinner = winner === 'criminal' ? 'criminal' : 'victim';
         const isWin = resolvedWinner === this.myRole;
-        const isPerfectTracking = !!(this.reviewData?.room?.is_perfect_tracking || this.reviewData?.room?.isPerfectTracking);
         const showBlockEduHighlight = resolvedWinner === 'victim' && this.wasBlocked;
 
         // 勝敗確定後にサウンドを再生
@@ -232,16 +230,16 @@ class ResultManager {
             reasonEl.textContent = isKids ? 'ゲームが おわりました' : 'ゲームが終了しました';
         }
 
-        this.updateEducationBanner(resolvedWinner, isPerfectTracking, showBlockEduHighlight);
+        this.updateEducationBanner(showBlockEduHighlight);
 
         this.buildTimeline();
         modal.classList.remove('hidden');
 
         this.renderChatReview();
-        this.renderEducationalTakeaways(resolvedWinner, this.myRole, showBlockEduHighlight, isPerfectTracking);
+        this.renderEducationalTakeaways(resolvedWinner, this.myRole, showBlockEduHighlight);
     }
 
-    updateEducationBanner(resolvedWinner, isPerfectTracking, showBlockEduHighlight) {
+    updateEducationBanner(showBlockEduHighlight) {
         const eduBanner = document.getElementById('resultEducationBanner');
         if (!eduBanner) return;
 
@@ -250,29 +248,12 @@ class ResultManager {
         const mainEl = eduBanner.querySelector('.edu-banner-main-text');
         const subEl = eduBanner.querySelector('.edu-banner-sub-text');
 
-        const setBannerTexts = (titleKey, mainKey, subKey) => {
-            if (titleEl && lm) titleEl.textContent = lm.t(titleKey);
-            if (mainEl && lm) mainEl.textContent = lm.t(mainKey);
-            if (subEl && lm) subEl.textContent = lm.t(subKey);
-        };
+        if (titleEl && lm) titleEl.textContent = lm.t('eduBannerTitle');
+        if (mainEl && lm) mainEl.textContent = lm.t('eduBannerMain');
+        if (subEl && lm) subEl.textContent = lm.t('eduBannerSub');
 
-        if (isPerfectTracking && resolvedWinner === 'criminal') {
-            eduBanner.classList.remove('hidden');
-            eduBanner.classList.add('is-tracking-reveal');
-            setBannerTexts('eduRevealLossTitle', 'eduRevealLossMain', 'eduRevealLossSub');
-        } else if (isPerfectTracking && resolvedWinner === 'victim' && this.wasBlocked) {
-            eduBanner.classList.remove('hidden');
-            eduBanner.classList.remove('is-tracking-reveal');
-            setBannerTexts('eduRevealWinTitle', 'eduRevealWinMain', 'eduRevealWinSub');
-        } else if (showBlockEduHighlight) {
-            eduBanner.classList.remove('hidden');
-            eduBanner.classList.remove('is-tracking-reveal');
-            setBannerTexts('eduBannerTitle', 'eduBannerMain', 'eduBannerSub');
-        } else {
-            eduBanner.classList.add('hidden');
-            eduBanner.classList.remove('is-tracking-reveal');
-            setBannerTexts('eduBannerTitle', 'eduBannerMain', 'eduBannerSub');
-        }
+        eduBanner.classList.remove('is-tracking-reveal');
+        eduBanner.classList.toggle('hidden', !showBlockEduHighlight);
     }
 
     // 同時ターン単位でタイムラインを構築
@@ -718,7 +699,7 @@ class ResultManager {
     }
 
     // 教育的振り返りコンテンツ
-    renderEducationalTakeaways(winner, myRole, showBlockHighlight = false, isPerfectTracking = false) {
+    renderEducationalTakeaways(winner, myRole, showBlockHighlight = false) {
         const takeawayEl = document.getElementById('reviewTakeawayContent');
         if (!takeawayEl) return;
 
@@ -728,21 +709,7 @@ class ResultManager {
         let tipsHtml = '';
 
         if (isKids) {
-            if (isPerfectTracking && winner === 'criminal') {
-                tipsHtml += `
-                    <div class="takeaway-box takeaway-reveal">
-                        <h4>たねあかし：じつは ばしょが ずっと みえていました</h4>
-                        <p>このモードでは、あいては あなたの いまの ばしょと つぎの うごきを すべて しっていて、<strong>ブロックしないかぎり 100% つかまる スタートばしょ</strong>から はじまっていました。あやしい あいてと つながりつづけると どこへ にげても おいつかれます。つぎは すぐに ブロックを つかってみよう！</p>
-                    </div>
-                `;
-            } else if (isPerfectTracking && winner === 'victim' && this.wasBlocked) {
-                tipsHtml += `
-                    <div class="takeaway-box takeaway-success">
-                        <h4>100% つかまる わなを ブロックで とっぱ！</h4>
-                        <p>じつは このゲーム、さいしょは <strong>ブロックしなければ 100% つかまる はいち</strong>でした。あいての ついせきを ブロックで たちきったからこそ にげきれました！</p>
-                    </div>
-                `;
-            } else if (showBlockHighlight) {
+            if (showBlockHighlight) {
                 tipsHtml += `
                     <div class="takeaway-box takeaway-success">
                         <h4>すばらしい判断：あやしい相手をブロック！</h4>
@@ -767,21 +734,7 @@ class ResultManager {
                 </div>
             `;
         } else {
-            if (isPerfectTracking && winner === 'criminal') {
-                tipsHtml += `
-                    <div class="takeaway-box takeaway-reveal">
-                        <h4>種明かし：argmax 完全追跡モードの仕組み</h4>
-                        <p>この対局では、AIはあなたの現在地と次の一手をリアルタイムで把握し、<strong>ブロックを実行しない限りどの経路を選んでも100%捕獲される初期配置</strong>から追跡していました。悪意ある相手に位置情報を握られた状態では逃げ切れません。怪しいと感じた瞬間にブロックで通信を遮断することが唯一の突破口です。</p>
-                    </div>
-                `;
-            } else if (isPerfectTracking && winner === 'victim' && this.wasBlocked) {
-                tipsHtml += `
-                    <div class="takeaway-box takeaway-success">
-                        <h4>完全追跡モードをブロックで逆転突破！</h4>
-                        <p>この対局は、<strong>ブロックしなければ100%捕獲される完全追跡配置</strong>で開始されていました。相手の監視・誘導に気づき、即座にブロックで追跡を断ち切った判断が勝利につながりました。</p>
-                    </div>
-                `;
-            } else if (showBlockHighlight) {
+            if (showBlockHighlight) {
                 tipsHtml += `
                     <div class="takeaway-box takeaway-success">
                         <h4>的確な防犯判断：不審な相手をブロックして逃走成功</h4>

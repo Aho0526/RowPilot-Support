@@ -720,25 +720,52 @@ body {
 }
 
 /* ==========================================================================
-   SCREEN 4: ゲーム対戦画面 (のほほん調)
+   SCREEN 4: ゲーム対戦画面 (1画面完結レイアウト)
    ========================================================================== */
+
+body.is-game-screen .app-header,
+body:has(#screenGame:not(.hidden)) .app-header {
+    padding: 6px 20px;
+}
+
+body.is-game-screen .ranger-badge-img,
+body:has(#screenGame:not(.hidden)) .ranger-badge-img {
+    width: 32px;
+    height: 32px;
+}
+
+body.is-game-screen .main-container,
+body:has(#screenGame:not(.hidden)) .main-container {
+    max-width: clamp(880px, calc(100dvh + 170px), 1180px);
+    padding: 8px 20px 10px;
+    display: flex;
+    flex-direction: column;
+}
+
+#screenGame {
+    height: calc(100dvh - 76px);
+    min-height: 560px;
+    display: flex;
+    flex-direction: column;
+}
 
 .game-top-bar {
     background: #ffffff;
     border: 2px solid var(--border-color);
     border-radius: var(--radius-md);
-    padding: 12px 20px;
-    margin-bottom: 20px;
+    padding: 7px 16px;
+    margin-bottom: 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     box-shadow: var(--shadow-soft);
+    flex-shrink: 0;
 }
 
 .game-status-group {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
 }
 
 .timer-box {
@@ -746,10 +773,10 @@ body {
     align-items: center;
     gap: 6px;
     font-family: var(--font-mono);
-    font-size: 1.35rem;
+    font-size: 1.15rem;
     font-weight: 800;
     background: #fbf9f5;
-    padding: 4px 16px;
+    padding: 3px 14px;
     border-radius: var(--radius-full);
     border: 2px solid var(--border-color);
     color: var(--text-primary);
@@ -768,10 +795,12 @@ body {
 }
 
 .game-play-area {
+    flex: 1 1 0;
+    min-height: 0;
     display: grid;
-    grid-template-columns: 1fr 400px;
-    gap: 24px;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) clamp(350px, 35%, 430px);
+    gap: 18px;
+    align-items: stretch;
 }
 
 /* マップパネル */
@@ -779,24 +808,31 @@ body {
     background: #ffffff;
     border: 2px solid var(--border-color);
     border-radius: var(--radius-lg);
-    padding: 18px;
+    padding: 12px 16px;
     box-shadow: var(--shadow-card);
     position: relative;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
 .map-header-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 12px;
+    gap: 10px;
+    margin-bottom: 0;
+    flex-shrink: 0;
 }
 
 .current-loc-badge {
-    font-size: 0.9rem;
+    font-size: 0.86rem;
     font-weight: 700;
     color: var(--text-secondary);
     background: #f4ede4;
-    padding: 4px 14px;
+    padding: 3px 12px;
     border-radius: var(--radius-full);
 }
 
@@ -804,11 +840,21 @@ body {
     color: var(--text-primary);
 }
 
-/* 1:1 正方形マップビューポート */
+/* 1:1 正方形マップビューポート（残り高さに合わせて自動フィット） */
+.map-viewport-holder {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .map-viewport {
     position: relative;
-    width: 100%;
-    padding-bottom: 100%;
+    width: min(100cqw, 100cqh);
+    height: min(100cqw, 100cqh);
     border-radius: var(--radius-md);
     overflow: hidden;
     background: #d8e2dc;
@@ -980,6 +1026,17 @@ body {
     opacity: 1;
 }
 
+.map-node-point.edge-left .node-tooltip {
+    left: 0;
+    transform: none;
+}
+
+.map-node-point.edge-right .node-tooltip {
+    left: auto;
+    right: 0;
+    transform: none;
+}
+
 /* エンティティレイヤー */
 .map-entity-layer {
     position: absolute;
@@ -1057,6 +1114,32 @@ body {
     color: #ffffff;
 }
 
+/* マップ外周ノードのラベル見切れ防止 */
+.edge-left .goal-label,
+.edge-left .player-tag,
+.edge-left .target-label {
+    transform: translateX(36%);
+}
+
+.edge-right .goal-label,
+.edge-right .player-tag,
+.edge-right .target-label {
+    transform: translateX(-36%);
+}
+
+.edge-bottom.entity-goal-flag,
+.edge-bottom.entity-player,
+.edge-bottom.entity-target-pin {
+    flex-direction: column-reverse;
+}
+
+.edge-bottom .player-tag,
+.edge-bottom .goal-label,
+.edge-bottom .target-label {
+    margin-top: 0;
+    margin-bottom: 2px;
+}
+
 .trail-dot {
     position: absolute;
     width: 12px;
@@ -1101,16 +1184,17 @@ body {
     background: #f0fdf4;
     border: 2px solid #bbf7d0;
     color: #166534;
-    padding: 10px 18px;
+    padding: 7px 14px;
     border-radius: var(--radius-md);
-    margin-bottom: 14px;
+    margin-bottom: 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     font-weight: 700;
-    font-size: 0.92rem;
+    font-size: 0.85rem;
     box-shadow: 0 2px 8px rgba(22, 101, 52, 0.08);
     gap: 12px;
+    flex-shrink: 0;
 }
 
 .peek-banner.peek-criminal {
@@ -1127,29 +1211,36 @@ body {
 .smartphone-wrapper {
     background: #18181b;
     border: 3px solid #27272a;
-    border-radius: 42px;
+    border-radius: 40px;
     padding: 10px;
     box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.4), inset 0 0 0 2px #3f3f46;
     position: relative;
-    max-width: 420px;
     width: 100%;
-    margin: 0 auto;
+    max-width: none;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
 }
 
 .smartphone-frame {
     background: #000000;
     color: #ffffff;
-    border-radius: 34px;
+    border-radius: 32px;
     overflow: hidden;
     position: relative;
-    height: 760px;
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
     display: flex;
     flex-direction: column;
 }
 
 /* iOS ステータスバー */
 .phone-status-bar {
-    height: 36px;
+    height: 34px;
+    flex-shrink: 0;
     padding: 0 20px;
     display: flex;
     align-items: center;
@@ -1187,10 +1278,10 @@ body {
 
 /* ビュー基本 */
 .insta-view {
-    flex: 1;
+    flex: 1 1 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    height: calc(100% - 36px);
     background: #000000;
     overflow: hidden;
     position: relative;
@@ -1294,7 +1385,8 @@ body {
 
 /* チャット本文エリア */
 .insta-chat-body {
-    flex: 1;
+    flex: 1 1 0;
+    min-height: 0;
     overflow-y: auto;
     padding: 12px 14px;
     display: flex;
@@ -1461,13 +1553,15 @@ body {
 
 .insta-input-field {
     flex: 1;
+    min-width: 0;
+    width: 100%;
     background: #18181b;
     border: 1px solid #27272a;
     color: #ffffff;
-    padding: 8px 14px;
+    padding: 8px 12px;
     border-radius: 20px;
     font-family: inherit;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     outline: none;
 }
 
@@ -1488,10 +1582,11 @@ body {
 .insta-input-extra-icons {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 1.1rem;
+    gap: 6px;
+    font-size: 1.05rem;
     color: #a1a1aa;
     cursor: pointer;
+    flex-shrink: 0;
 }
 
 /* ==========================================================================
@@ -2195,24 +2290,26 @@ body {
 
 /* ターン行動確定パネル */
 .turn-action-panel {
-    margin-top: 16px;
+    margin-top: 0;
     background: #fdfbf7;
     border: 2px solid #efe8df;
     border-radius: var(--radius-md);
-    padding: 16px 20px;
+    padding: 10px 14px;
+    flex-shrink: 0;
 }
 
 .turn-step-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 12px;
-    padding-bottom: 8px;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
     border-bottom: 1px dashed #e8e0d5;
 }
 
 .turn-step-title {
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     font-weight: 800;
     color: var(--text-primary);
     display: flex;
@@ -2241,8 +2338,8 @@ body {
 
 .turn-commit-row.no-chat .btn-commit-action {
     width: 100%;
-    padding: 13px 20px;
-    font-size: 1.05rem;
+    padding: 10px 18px;
+    font-size: 0.98rem;
     letter-spacing: 0.02em;
     border-radius: var(--radius-md);
 }
@@ -2294,8 +2391,31 @@ body {
 
 /* レスポンシブ */
 @media (max-width: 992px) {
+    body.is-game-screen .main-container,
+    body:has(#screenGame:not(.hidden)) .main-container {
+        max-width: 100%;
+        padding: 12px;
+    }
+    #screenGame {
+        height: auto;
+        min-height: 0;
+    }
     .game-play-area {
+        flex: none;
         grid-template-columns: 1fr;
+        align-items: start;
+    }
+    .map-panel {
+        height: auto;
+    }
+    .map-viewport-holder {
+        container-type: normal;
+        flex: none;
+    }
+    .map-viewport {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1;
     }
     .pvp-grid {
         grid-template-columns: 1fr;
@@ -2303,8 +2423,14 @@ body {
     .chat-panel {
         height: 480px;
     }
+    .smartphone-wrapper {
+        height: auto;
+        max-width: 420px;
+        margin: 0 auto;
+    }
     .smartphone-frame {
-        height: 640px;
+        flex: none;
+        height: 620px;
     }
     .review-chat-list {
         grid-template-columns: 1fr;
@@ -2372,12 +2498,13 @@ body.kids-mode .concept-section {
     background: #ffffff;
     border: 2px solid #86efac;
     border-radius: var(--radius-lg);
-    padding: 16px;
-    margin-top: 14px;
+    padding: 10px 14px;
+    margin-top: 0;
     box-shadow: 0 4px 14px rgba(22, 163, 74, 0.12);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
+    flex-shrink: 0;
 }
 
 .replay-panel-header {

@@ -253,22 +253,30 @@ function pickBalancedSetup(mapType) {
         return byGoal;
     };
 
-    // Tier 1: 厳格な均衡条件
-    let byGoal = collectByGoal((dVG, dCG, dVC) => (
-        dVG >= cfg.victimGoalMin &&
-        dVG <= cfg.victimGoalMax &&
-        dCG >= cfg.criminalGoalMin &&
-        Math.abs(dVG - dCG) <= 1 &&
-        dVC >= cfg.vcMin &&
-        dVC + dCG > dVG
-    ));
+    // Tier 1: 加害者がゴールに1〜3マス近い均衡配置を 75% / 20% / 5% で抽選
+    const r = Math.random();
+    const preferredDiffs = r < 0.75 ? [1, 2, 3] : (r < 0.95 ? [2, 1, 3] : [3, 2, 1]);
+
+    let byGoal = new Map();
+    for (const diff of preferredDiffs) {
+        byGoal = collectByGoal((dVG, dCG, dVC) => (
+            dVG >= cfg.victimGoalMin &&
+            dVG <= cfg.victimGoalMax &&
+            dCG >= cfg.criminalGoalMin &&
+            (dVG - dCG) === diff &&
+            dVC >= cfg.vcMin &&
+            dVC + dCG > dVG
+        ));
+        if (byGoal.size > 0) break;
+    }
 
     // Tier 2: 段階緩和フォールバック
     if (byGoal.size === 0) {
         byGoal = collectByGoal((dVG, dCG, dVC) => (
             dVG >= Math.max(2, cfg.victimGoalMin - 1) &&
-            dCG >= Math.max(2, cfg.criminalGoalMin - 1) &&
-            Math.abs(dVG - dCG) <= 1 &&
+            dCG >= Math.max(1, cfg.criminalGoalMin - 1) &&
+            (dVG - dCG) >= 1 &&
+            (dVG - dCG) <= 3 &&
             dVC >= Math.max(2, cfg.vcMin - 1)
         ));
     }
