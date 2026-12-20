@@ -2,6 +2,12 @@
   "name": "rowpilotsupport",
   "main": "./teams-router.js",
   "compatibility_date": "2026-06-21",
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "rowpilot-media"
+    }
+  ],
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
@@ -29,7 +35,10 @@
       "/ko/teams/*",
       "/pictures/*.MP4",
       "/pictures/*.mp4",
-      "/pictures/*.webm"
+      "/pictures/*.webm",
+      "/2027KTHSRC/Movies/*",
+      "/2027KTHSRC/pictures/*",
+      "/2027KTHSRC/kasuityou/*"
     ]
   }
 }

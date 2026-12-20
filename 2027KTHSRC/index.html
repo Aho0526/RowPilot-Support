@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高知工業漕艇部 | Kochi Kogyo Rowing Club</title>
+    <meta name="description" content="高知県立高知工業高等学校 漕艇部（ボート部）公式紹介ページ。10年連続インターハイ出場、男子・女子それぞれの活動や競技の魅力を紹介します。">
+    <meta property="og:title" content="高知工業漕艇部 | Kochi Kogyo Rowing Club">
+    <meta property="og:description" content="高知県立高知工業高等学校 漕艇部（ボート部）公式紹介ページ。男子・女子それぞれの活動や競技の魅力を紹介します。">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://rowpilot.jp/2027KTHSRC/pictures/anyway/PV%E5%86%99%E7%9C%9F260314_19.webp">
+    <link rel="icon" href="kasuityou/rowing.webp" type="image/webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Outfit:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .landing {
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 56px;
+            background: var(--bg-dark);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .landing::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at 30% 50%, rgba(168, 50, 50, 0.11) 0%, transparent 52%),
+                radial-gradient(ellipse at 70% 50%, rgba(168, 50, 50, 0.11) 0%, transparent 52%);
+            animation: landingGlow 8s ease-in-out infinite alternate;
+        }
+
+        @keyframes landingGlow {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(10deg);
+            }
+        }
+
+        .landing-logo {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+        }
+
+        .landing-logo img {
+            width: 96px;
+            height: auto;
+            margin-bottom: 18px;
+        }
+
+        .landing-logo h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: clamp(1.6rem, 5vw, 2.6rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: #fff;
+        }
+
+        .landing-logo p {
+            font-size: 0.98rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+            letter-spacing: 0.32em;
+        }
+
+        .landing-choices {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            gap: 36px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .landing-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 270px;
+            height: 336px;
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            text-decoration: none;
+            color: #fff;
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        }
+
+        .landing-card-bg {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            opacity: 0.18;
+            transform: scale(1.04);
+            transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .landing-card.boys .landing-card-bg {
+            background-image: url('pictures/anyway/PV%E5%86%99%E7%9C%9F260314_19.webp');
+        }
+
+        .landing-card.girls .landing-card-bg {
+            background-image: url('pictures/girls/PV%E5%86%99%E7%9C%9F260314_33.webp');
+        }
+
+        .landing-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(3, 7, 18, 0.55) 0%, rgba(3, 7, 18, 0.88) 100%);
+            z-index: 0;
+        }
+
+        .landing-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(168, 50, 50, 0.22) 0%, transparent 65%);
+            opacity: 0;
+            transition: opacity 0.45s ease;
+            z-index: 0;
+        }
+
+        .landing-card:hover {
+            transform: translateY(-10px);
+            border-color: rgba(201, 68, 68, 0.45);
+        }
+
+        .landing-card:hover .landing-card-bg {
+            opacity: 0.32;
+            transform: scale(1.1);
+        }
+
+        .landing-card:hover::after {
+            opacity: 1;
+        }
+
+        .landing-card .card-label {
+            font-family: 'Outfit', sans-serif;
+            font-size: 4rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            position: relative;
+            z-index: 1;
+            background: linear-gradient(to bottom, #fff 25%, var(--accent-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .landing-card .card-sub {
+            font-size: 1rem;
+            color: #cbd5e1;
+            margin-top: 8px;
+            letter-spacing: 0.24em;
+            position: relative;
+            z-index: 1;
+        }
+
+        .landing-card .card-arrow {
+            margin-top: 28px;
+            font-size: 1.4rem;
+            color: var(--text-muted);
+            transition: transform 0.3s ease, color 0.3s ease;
+            position: relative;
+            z-index: 1;
+        }
+
+        .landing-card:hover .card-arrow {
+            transform: translateX(8px);
+            color: #fff;
+        }
+
+        @media (max-width: 600px) {
+            .landing {
+                gap: 40px;
+            }
+
+            .landing-choices {
+                gap: 18px;
+            }
+
+            .landing-card {
+                width: 162px;
+                height: 226px;
+            }
+
+            .landing-card .card-label {
+                font-size: 2.5rem;
+            }
+
+            .landing-card .card-arrow {
+                margin-top: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="landing">
+        <div class="landing-logo">
+            <img src="kasuityou/rowing.webp" alt="高知工業漕艇部 エンブレム" fetchpriority="high">
+            <h1>Kochi Kogyo Rowing</h1>
+            <p>高知工業漕艇部</p>
+        </div>
+        <div class="landing-choices">
+            <a href="boys/" class="landing-card boys">
+                <div class="landing-card-bg" aria-hidden="true"></div>
+                <div class="card-label">Boys</div>
+                <div class="card-sub">男子</div>
+                <div class="card-arrow" aria-hidden="true">→</div>
+            </a>
+            <a href="girls/" class="landing-card girls">
+                <div class="landing-card-bg" aria-hidden="true"></div>
+                <div class="card-label">Girls</div>
+                <div class="card-sub">女子</div>
+                <div class="card-arrow" aria-hidden="true">→</div>
+            </a>
+        </div>
+    </main>
+</body>
+
+</html>

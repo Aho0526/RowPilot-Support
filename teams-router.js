@@ -3,6 +3,212 @@ import thinkHtml from "./private/think.html";
 const SUPPORTED_LANGS = new Set(["en", "de", "fr", "es", "it", "zh", "ko"]);
 const STATIC_ASSET_EXT_RE = /\.(?:css|js|mjs|json|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|mp4|webm|pdf|txt|xml|map)$/i;
 const VIDEO_EXT_RE = /\.(?:mp4|webm|mov)$/i;
+const R2_MEDIA_PATH_RE = /^\/2027KTHSRC\/(?:Movies|pictures|kasuityou)\/.+/;
+
+const MIME_BY_EXT = {
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
+  ".webp": "image/webp",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".gif": "image/gif",
+  ".svg": "image/svg+xml",
+  ".heic": "image/heic"
+};
+
+function guessMimeType(key) {
+  const dot = key.lastIndexOf(".");
+  if (dot === -1) return "application/octet-stream";
+  return MIME_BY_EXT[key.slice(dot).toLowerCase()] || "application/octet-stream";
+}
+
+function buildR2Headers(obj, key) {
+  const headers = new Headers();
+  obj.writeHttpMetadata(headers);
+  if (!headers.has("Content-Type")) {
+    headers.set("Content-Type", guessMimeType(key));
+  }
+  if (!headers.has("Cache-Control")) {
+    headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  }
+  headers.set("ETag", obj.httpEtag);
+  headers.set("Accept-Ranges", "bytes");
+  headers.set("Access-Control-Allow-Origin", "*");
+  return headers;
+}
+
+function etagMatches(ifNoneMatch, etag) {
+  if (!ifNoneMatch || !etag) return false;
+  if (ifNoneMatch.trim() === "*") return true;
+  const cleanTarget = etag.replace(/^W\//, "");
+  return ifNoneMatch.split(",").some((part) => part.trim().replace(/^W\//, "") === cleanTarget);
+}
+
+async function handleR2MediaRequest(request, env, ctx, url) {
+  if (!env.MEDIA_BUCKET) {
+    return new Response("R2 bucket not configured", { status: 503 });
+  }
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Allow-Headers": "Range, If-None-Match, If-Modified-Since",
+        "Accept-Ranges": "bytes"
+      }
+    });
+  }
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response("Method Not Allowed", { status: 405 });
+  }
+
+  let key;
+  try {
+    key = decodeURIComponent(url.pathname.slice(1));
+  } catch {
+    return new Response("Bad Request", { status: 400 });
+  }
+
+  const rangeHeader = request.headers.get("range");
+  const ifNoneMatch = request.headers.get("if-none-match");
+
+  if (request.method === "HEAD") {
+    const headObj = await env.MEDIA_BUCKET.head(key);
+    if (!headObj) return new Response("Not Found", { status: 404 });
+    const headers = buildR2Headers(headObj, key);
+    if (rangeHeader && !rangeHeader.includes(",")) {
+      const parsed = parseRange(rangeHeader, headObj.size);
+      if (parsed.kind === "unsatisfiable") {
+        headers.set("Content-Range", `bytes */${headObj.size}`);
+        headers.set("Content-Length", "0");
+        return new Response(null, { status: 416, headers });
+      }
+      if (parsed.kind === "ok") {
+        headers.set("Content-Range", `bytes ${parsed.start}-${parsed.end}/${headObj.size}`);
+        headers.set("Content-Length", String(parsed.end - parsed.start + 1));
+        return new Response(null, { status: 206, headers });
+      }
+    }
+    headers.set("Content-Length", String(headObj.size));
+    return new Response(null, { status: 200, headers });
+  }
+
+  // Range 指定なしの通常 GET は Edge Cache を活用する
+  if (!rangeHeader || rangeHeader.includes(",")) {
+    const cache = caches.default;
+    const cacheKey = new Request(url.toString(), { method: "GET" });
+    const cached = await cache.match(cacheKey);
+    if (cached) {
+      if (etagMatches(ifNoneMatch, cached.headers.get("ETag"))) {
+        return new Response(null, { status: 304, headers: cached.headers });
+      }
+      return cached;
+    }
+
+    const obj = await env.MEDIA_BUCKET.get(key);
+    if (!obj) return new Response("Not Found", { status: 404 });
+    const headers = buildR2Headers(obj, key);
+    headers.set("Content-Length", String(obj.size));
+
+    if (etagMatches(ifNoneMatch, obj.httpEtag)) {
+      await obj.body?.cancel().catch(() => {});
+      return new Response(null, { status: 304, headers });
+    }
+
+    const response = new Response(obj.body, { status: 200, headers });
+    if (obj.size <= 15 * 1024 * 1024 && ctx && typeof ctx.waitUntil === "function") {
+      ctx.waitUntil(cache.put(cacheKey, response.clone()));
+    }
+    return response;
+  }
+
+  // 単一 Range リクエスト (動画ストリーミング等)
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+  if (!match || (!match[1] && !match[2])) {
+    const obj = await env.MEDIA_BUCKET.get(key);
+    if (!obj) return new Response("Not Found", { status: 404 });
+    const headers = buildR2Headers(obj, key);
+    headers.set("Content-Length", String(obj.size));
+    return new Response(obj.body, { status: 200, headers });
+  }
+
+  const [, startStr, endStr] = match;
+
+  // suffix range (bytes=-500) は全体サイズを先に取得して計算する
+  if (!startStr) {
+    const headObj = await env.MEDIA_BUCKET.head(key);
+    if (!headObj) return new Response("Not Found", { status: 404 });
+    const parsed = parseRange(rangeHeader, headObj.size);
+    if (parsed.kind !== "ok") {
+      const headers = buildR2Headers(headObj, key);
+      headers.set("Content-Range", `bytes */${headObj.size}`);
+      headers.set("Content-Length", "0");
+      return new Response(null, { status: 416, headers });
+    }
+    const chunkSize = parsed.end - parsed.start + 1;
+    const obj = await env.MEDIA_BUCKET.get(key, {
+      range: { offset: parsed.start, length: chunkSize }
+    });
+    if (!obj) return new Response("Not Found", { status: 404 });
+    const headers = buildR2Headers(obj, key);
+    headers.set("Content-Range", `bytes ${parsed.start}-${parsed.end}/${obj.size}`);
+    headers.set("Content-Length", String(chunkSize));
+    return new Response(obj.body, { status: 206, headers });
+  }
+
+  const start = Number(startStr);
+  const endReq = endStr ? Number(endStr) : null;
+  if (
+    !Number.isSafeInteger(start) ||
+    start < 0 ||
+    (endReq !== null && (!Number.isSafeInteger(endReq) || start > endReq))
+  ) {
+    const headObj = await env.MEDIA_BUCKET.head(key);
+    if (!headObj) return new Response("Not Found", { status: 404 });
+    const headers = buildR2Headers(headObj, key);
+    headers.set("Content-Range", `bytes */${headObj.size}`);
+    headers.set("Content-Length", "0");
+    return new Response(null, { status: 416, headers });
+  }
+
+  const r2Range = endReq !== null
+    ? { offset: start, length: endReq - start + 1 }
+    : { offset: start };
+
+  let obj;
+  try {
+    obj = await env.MEDIA_BUCKET.get(key, { range: r2Range });
+  } catch {
+    obj = null;
+  }
+
+  if (!obj) {
+    const headObj = await env.MEDIA_BUCKET.head(key);
+    if (!headObj) return new Response("Not Found", { status: 404 });
+    const headers = buildR2Headers(headObj, key);
+    headers.set("Content-Range", `bytes */${headObj.size}`);
+    headers.set("Content-Length", "0");
+    return new Response(null, { status: 416, headers });
+  }
+
+  if (obj.size === 0 || start >= obj.size) {
+    await obj.body?.cancel().catch(() => {});
+    const headers = buildR2Headers(obj, key);
+    headers.set("Content-Range", `bytes */${obj.size}`);
+    headers.set("Content-Length", "0");
+    return new Response(null, { status: 416, headers });
+  }
+
+  const actualEnd = endReq !== null ? Math.min(endReq, obj.size - 1) : obj.size - 1;
+  const chunkSize = actualEnd - start + 1;
+  const headers = buildR2Headers(obj, key);
+  headers.set("Content-Range", `bytes ${start}-${actualEnd}/${obj.size}`);
+  headers.set("Content-Length", String(chunkSize));
+  return new Response(obj.body, { status: 206, headers });
+}
 
 function parseRange(rangeHeader, totalSize) {
   const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
@@ -268,10 +474,13 @@ async function handleThink(request, env, url) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/think" || url.pathname.startsWith("/think/")) {
       return handleThink(request, env, url);
+    }
+    if (R2_MEDIA_PATH_RE.test(url.pathname)) {
+      return handleR2MediaRequest(request, env, ctx, url);
     }
     if ((request.method === "GET" || request.method === "HEAD") && VIDEO_EXT_RE.test(url.pathname)) {
       return handleVideoRequest(request, env, url);

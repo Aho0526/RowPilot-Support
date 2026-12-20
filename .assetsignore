@@ -12,4 +12,5 @@ scratch/
 private/
 .dev.vars
 .git/
+.wrangler/
 **/node_modules/
