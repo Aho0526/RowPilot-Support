@@ -2,26 +2,29 @@
   "use strict";
 
   // API エンドポイント設定
-  // カスタムドメイン api.rowpilot.jp を設定した場合はこちらを優先利用可能
+  // 本番では同一オリジン /web-api 経由で HttpOnly Cookie のみを使用する
   const API_BASE = (() => {
     if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
       const override = new URLSearchParams(location.search).get("api");
       if (override) return override.replace(/\/$/, "");
     }
-    return "https://rowpilot-api.rowpilot-jp.workers.dev";
+    return "/web-api";
   })();
 
-  const SESSION_STORAGE_KEY = "rowpilot_web_fallback_token";
+  const LEGACY_SESSION_STORAGE_KEY = "rowpilot_web_fallback_token";
 
   const state = {
     slugOrId: null,
     publicTeam: null,
     dashboard: null,
     filteredWorkouts: [],
-    webToken: null,
     appSessionId: null,
+    appQrToken: null,
     appCode: null,
     appExpiresAtMs: 0,
+    isPollingInFlight: false,
+    pendingSetupToken: null,
+    pendingSetupMode: null,
     pollTimer: null,
     countdownTimer: null,
     activeViewTab: "feed",
@@ -155,87 +158,26 @@
     return fallback || tr("errGeneric", "エラーが発生しました。通信環境をご確認のうえ、解決しない場合はサポートページからお問い合わせください。");
   }
 
-  // ── Token / API Fetch Helper ──
-  function isCrossSiteApi() {
-    try {
-      const apiHost = new URL(API_BASE).hostname;
-      return !(
-        (location.hostname === "rowpilot.jp" || location.hostname.endsWith(".rowpilot.jp")) &&
-        (apiHost === "rowpilot.jp" || apiHost.endsWith(".rowpilot.jp"))
-      );
-    } catch {
-      return true;
-    }
-  }
-
-  function saveFallbackTokenIfNeeded(token) {
-    if (!token) return;
-    state.webToken = token;
-    if (isCrossSiteApi()) {
-      try {
-        sessionStorage.setItem(SESSION_STORAGE_KEY, token);
-      } catch {
-        // ストレージ無効時は無視
-      }
-      try {
-        localStorage.setItem(SESSION_STORAGE_KEY, token);
-      } catch {
-        // ストレージ無効時は無視
-      }
-    }
-  }
-
+  // ── Cookie-Only API Fetch Helper ──
+  // 旧バージョンでブラウザストレージに残存していたトークンは起動・ログアウト時に完全に削除する
   function clearFallbackToken() {
-    state.webToken = null;
     try {
-      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      sessionStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);
     } catch {
       // 無視
     }
     try {
-      localStorage.removeItem(SESSION_STORAGE_KEY);
+      localStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);
     } catch {
       // 無視
     }
-  }
-
-  function getFallbackToken() {
-    if (state.webToken) return state.webToken;
-    if (!isCrossSiteApi()) return null;
-    try {
-      const fromSession = sessionStorage.getItem(SESSION_STORAGE_KEY);
-      if (fromSession) {
-        state.webToken = fromSession;
-        return fromSession;
-      }
-    } catch {
-      // 無視
-    }
-    try {
-      const fromLocal = localStorage.getItem(SESSION_STORAGE_KEY);
-      if (fromLocal) {
-        state.webToken = fromLocal;
-        try {
-          sessionStorage.setItem(SESSION_STORAGE_KEY, fromLocal);
-        } catch {
-          // 無視
-        }
-        return fromLocal;
-      }
-    } catch {
-      // 無視
-    }
-    return null;
   }
 
   async function apiFetch(path, options = {}) {
     const headers = new Headers(options.headers || {});
+    headers.set("X-RowPilot-Web", "1");
     if (options.body && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
-    }
-    const fallback = getFallbackToken();
-    if (fallback && !headers.has("Authorization")) {
-      headers.set("Authorization", `Bearer ${fallback}`);
     }
     return fetch(`${API_BASE}${path}`, {
       ...options,
@@ -381,6 +323,7 @@
 
   // ── Initialization ──
   async function init() {
+    clearFallbackToken();
     if (window.TeamsI18n && typeof window.TeamsI18n.applyStaticDomTranslations === "function") {
       window.TeamsI18n.applyStaticDomTranslations();
     }
@@ -434,8 +377,12 @@
       return;
     }
 
-    // パスワード設定・リセットリンクの場合
+    // パスワード設定・リセットリンクの場合: トークンをメモリへ退避しURLバーから即座に消去
     if (inviteToken && (mode === "setup" || mode === "reset")) {
+      state.pendingSetupToken = inviteToken;
+      state.pendingSetupMode = mode;
+      const cleanKey = (state.publicTeam && state.publicTeam.slug) || state.slugOrId;
+      history.replaceState(null, "", buildTeamUrl(cleanKey));
       $("setup-team-pill").textContent = state.publicTeam.name;
       $("setup-title").textContent = mode === "reset" ? tr("resetPwTitle", "新しいパスワードの設定") : tr("setupTitle", "Webコーチ パスワード設定");
       showOnlyView("view-set-password");
@@ -517,16 +464,22 @@
       clearInterval(state.countdownTimer);
       state.countdownTimer = null;
     }
+    state.isPollingInFlight = false;
   }
 
   async function startNewAppSession() {
+    const previousSessionId = state.appSessionId;
     stopAppPolling();
+    state.appSessionId = null;
+    state.appQrToken = null;
     $("app-auth-error").hidden = true;
     $("app-code-display").textContent = "--- ---";
     $("polling-status-text").textContent = tr("pollingIssuing", "認証コードを発行しています...");
 
     try {
-      const payload = state.slugOrId ? { slug_or_id: state.slugOrId } : {};
+      const payload = {};
+      if (state.slugOrId) payload.slug_or_id = state.slugOrId;
+      if (previousSessionId) payload.previous_session_id = previousSessionId;
       const res = await apiFetch("/web-auth/app-session/init", {
         method: "POST",
         body: JSON.stringify(payload)
@@ -540,12 +493,16 @@
       }
 
       state.appSessionId = data.session_id;
+      state.appQrToken = typeof data.qr_token === "string" ? data.qr_token : "";
       state.appCode = data.code;
       state.appExpiresAtMs = Date.now() + (data.expires_in_sec || 300) * 1000;
 
       const formattedCode = `${data.code.slice(0, 3)} ${data.code.slice(3)}`;
       $("app-code-display").textContent = formattedCode;
-      const deepLink = `rowpilot://web-auth?code=${encodeURIComponent(data.code)}`;
+      // 6桁の照合コードはURLやQRコードに含めず、要求識別用の高エントロピートークンのみを格納する
+      const deepLink = state.appQrToken
+        ? `rowpilot://web-auth?qr=${encodeURIComponent(state.appQrToken)}`
+        : "rowpilot://web-auth";
       $("btn-open-app").href = deepLink;
       $("polling-status-text").textContent = tr("pollingWaiting", "アプリでの承認を待機しています...");
 
@@ -628,14 +585,28 @@
 
   function startPollingLoop() {
     state.pollTimer = setInterval(async () => {
-      if (!state.appSessionId) return;
+      if (!state.appSessionId || state.isPollingInFlight) return;
+      state.isPollingInFlight = true;
+      const currentSessionId = state.appSessionId;
       try {
-        const res = await apiFetch(`/web-auth/app-session/status?session_id=${encodeURIComponent(state.appSessionId)}`);
+        const res = await apiFetch("/web-auth/app-session/status", {
+          method: "POST",
+          body: JSON.stringify({ session_id: currentSessionId })
+        });
+        if (state.appSessionId !== currentSessionId) return;
+        if (res.status === 429) {
+          $("polling-status-text").textContent = tr("pollingRateLimited", "アクセスが混み合っています。自動で再確認しています...");
+          return;
+        }
+        if (res.status === 404) {
+          stopAppPolling();
+          $("polling-status-text").textContent = tr("pollingReissue", "コードを再発行してください");
+          return;
+        }
         if (!res.ok) return;
         const data = await res.json();
         if (data.status === "approved") {
           stopAppPolling();
-          saveFallbackTokenIfNeeded(data.web_token);
           $("polling-status-text").textContent = tr("loading", "読み込み中...");
           const targetKey = data.team_slug || data.team_id;
           if (!state.slugOrId || (targetKey && state.slugOrId !== data.team_slug && state.slugOrId !== data.team_id)) {
@@ -649,12 +620,14 @@
             $("app-auth-error").textContent = tr("errServer", "ダッシュボードの読み込みに失敗しました。再読み込みしてください。");
             $("app-auth-error").hidden = false;
           }
-        } else if (data.status === "expired") {
+        } else if (data.status === "expired" || data.status === "consumed") {
           stopAppPolling();
           $("polling-status-text").textContent = tr("pollingReissue", "コードを再発行してください");
         }
       } catch {
         // 一時的なネットワークエラーは無視してリトライ
+      } finally {
+        state.isPollingInFlight = false;
       }
     }, 2500);
   }
@@ -3494,7 +3467,6 @@
         return;
       }
 
-      saveFallbackTokenIfNeeded(data.web_token);
       $("coach-password").value = "";
 
       const targetKey = data.team_slug || data.team_id;
@@ -3594,8 +3566,7 @@
       return;
     }
 
-    const params = new URLSearchParams(location.search);
-    const token = params.get("token");
+    const token = state.pendingSetupToken || new URLSearchParams(location.search).get("token");
     const btn = $("btn-submit-setup");
     btn.disabled = true;
     try {
@@ -3610,8 +3581,8 @@
         }
         throw new Error(data.error || tr("errSetupFailed", "設定に失敗しました。時間をおいて再度お試しください。"));
       }
-      saveFallbackTokenIfNeeded(data.web_token);
-      // URLからtokenを消す（?lang= は維持）
+      state.pendingSetupToken = null;
+      state.pendingSetupMode = null;
       const cleanKey = (state.publicTeam && state.publicTeam.slug) || state.slugOrId;
       history.replaceState(null, "", buildTeamUrl(cleanKey));
       const ok = await tryLoadDashboard();

@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Web 로그인 인증 보안 강화 안내 — RowPilot</title>
+    <meta name="description"
+        content="Team Web이 발급하는 QR·링크의 6자리 코드 제외, 경로 제한 동일 출처 HttpOnly 쿠키 전환 및 서버 측 세션 즉시 만료 적용에 대해 안내합니다.">
+    <link rel="icon" href="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" type="image/png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <style>
+        .policy-wrap {
+            max-width: 1160px;
+            width: calc(100% - 2rem);
+        }
+
+        .policy-lead {
+            max-width: 880px;
+        }
+
+        .flow-card {
+            background: var(--bg-2);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .flow-card h2 {
+            font-family: var(--font-h);
+            font-size: 1.35rem;
+            font-weight: 800;
+            margin-top: 0;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            color: var(--text);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.75rem;
+        }
+
+        .flow-card>p {
+            color: var(--text-2);
+            font-size: 0.95rem;
+            line-height: 1.7;
+            margin-bottom: 1.35rem;
+        }
+
+        .feat-highlight-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1.25rem;
+            margin: 1.25rem 0 0.25rem;
+        }
+
+        .feat-highlight-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.35rem;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .feat-highlight-item:hover {
+            border-color: rgba(77, 203, 255, 0.3);
+            background: rgba(255, 255, 255, 0.045);
+        }
+
+        .feat-highlight-item h3 {
+            font-size: 1.05rem;
+            color: var(--accent);
+            margin-top: 0;
+            margin-bottom: 0.6rem;
+            line-height: 1.45;
+        }
+
+        .feat-highlight-item p {
+            color: var(--text-2);
+            font-size: 0.9rem;
+            line-height: 1.65;
+            margin: 0;
+        }
+
+        .pro-summary-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.75rem 2rem;
+            margin-top: 1rem;
+            margin-bottom: 0;
+        }
+
+        .toggle-all-btn {
+            display: none;
+            background: none;
+            border: none;
+            padding: 0.25rem 0;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--accent);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 1024px) {
+            .feat-highlight-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .policy-wrap {
+                width: calc(100% - 1rem);
+                margin: 5.5rem auto 3rem;
+                padding: 1.5rem 1rem;
+                border-radius: 16px;
+            }
+
+            .flow-card {
+                padding: 1.25rem;
+                margin-bottom: 1.5rem;
+                border-radius: 14px;
+            }
+
+            .flow-card h2 {
+                font-size: 1.15rem;
+            }
+
+            .toggle-all-btn {
+                display: inline-block;
+            }
+
+            .feat-highlight-grid {
+                grid-template-columns: 1fr;
+                gap: 0.65rem;
+                margin-top: 1rem;
+            }
+
+            .feat-highlight-item {
+                padding: 0.95rem 1.05rem;
+                cursor: pointer;
+            }
+
+            .feat-highlight-item h3 {
+                font-size: 0.98rem;
+                margin-bottom: 0;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.75rem;
+            }
+
+            .feat-highlight-item h3::after {
+                content: '▾';
+                font-size: 0.85rem;
+                color: var(--text-2);
+                transition: transform 0.2s ease;
+                flex-shrink: 0;
+            }
+
+            .feat-highlight-item.is-open h3 {
+                margin-bottom: 0.55rem;
+            }
+
+            .feat-highlight-item.is-open h3::after {
+                transform: rotate(180deg);
+                color: var(--accent);
+            }
+
+            .feat-highlight-item p {
+                display: none;
+                font-size: 0.88rem;
+            }
+
+            .feat-highlight-item.is-open p {
+                display: block;
+            }
+
+            .pro-summary-list {
+                grid-template-columns: 1fr;
+            }
+
+            .refund-meta-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .policy-callout {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.85rem;
+            padding: 1.25rem 1.35rem;
+            border-radius: 14px;
+            margin: 1.25rem 0 0;
+            font-size: 0.92rem;
+            line-height: 1.75;
+        }
+
+        .policy-callout-gold {
+            background: rgba(255, 179, 71, 0.06);
+            border: 1px solid rgba(255, 179, 71, 0.28);
+            color: var(--text);
+        }
+
+        .policy-callout-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            margin-top: 0.15rem;
+            color: var(--gold);
+        }
+
+        .policy-callout-icon svg {
+            width: 100%;
+            height: 100%;
+            color: inherit;
+        }
+
+        .refund-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.85rem;
+            margin: 1rem 0 1.25rem;
+        }
+
+        .refund-meta-item {
+            background: rgba(255, 179, 71, 0.05);
+            border: 1px solid rgba(255, 179, 71, 0.22);
+            border-radius: 12px;
+            padding: 1rem 1.15rem;
+        }
+
+        .refund-meta-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: var(--gold);
+            margin-bottom: 0.3rem;
+        }
+
+        .refund-meta-value {
+            display: block;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .refund-detail-list {
+            margin: 0.65rem 0 0;
+            padding-left: 1.25rem;
+            color: var(--text-2);
+            font-size: 0.88rem;
+            line-height: 1.75;
+        }
+
+        .refund-detail-list li + li {
+            margin-top: 0.35rem;
+        }
+
+        .flow-card-highlight {
+            border: 1.5px solid rgba(255, 179, 71, 0.55);
+            background: linear-gradient(135deg, rgba(255, 179, 71, 0.08), rgba(255, 179, 71, 0.02));
+            box-shadow: 0 8px 32px rgba(255, 179, 71, 0.08);
+        }
+
+        .flow-card-highlight h2 {
+            color: var(--gold);
+            border-bottom-color: rgba(255, 179, 71, 0.3);
+        }
+    
+        .flow-card>p:last-child { margin-bottom: 0; }
+
+        .roadmap-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.85rem;
+            margin: 1rem 0 1.25rem;
+        }
+
+        .roadmap-meta-item {
+            background: rgba(77, 203, 255, 0.05);
+            border: 1px solid rgba(77, 203, 255, 0.2);
+            border-radius: 12px;
+            padding: 1rem 1.15rem;
+        }
+
+        .roadmap-meta-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: var(--accent);
+            margin-bottom: 0.3rem;
+        }
+
+        .roadmap-meta-value {
+            display: block;
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        @media (max-width: 768px) {
+            .roadmap-meta-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+  <link rel="canonical" href="https://rowpilot.jp/ko/news/team-web-security-update.html">
+  <link rel="alternate" hreflang="ja" href="https://rowpilot.jp/news/team-web-security-update.html">
+  <link rel="alternate" hreflang="en" href="https://rowpilot.jp/en/news/team-web-security-update.html">
+  <link rel="alternate" hreflang="de" href="https://rowpilot.jp/de/news/team-web-security-update.html">
+  <link rel="alternate" hreflang="fr" href="https://rowpilot.jp/fr/news/team-web-security-update.html">
+  <link rel="alternate" hreflang="es" href="https://rowpilot.jp/es/news/team-web-security-update.html">
+  <link rel="alternate" hreflang="it" href="https://rowpilot.jp/it/news/team-web-security-update.html">
+  <link rel="alternate" hreflang="zh" href="https://rowpilot.jp/zh/news/team-web-security-update.html">
+  <link rel="alternate" hreflang="ko" href="https://rowpilot.jp/ko/news/team-web-security-update.html">
+  <link rel="alternate" hreflang="x-default" href="https://rowpilot.jp/news/team-web-security-update.html">
+</head>
+
+<body>
+
+    <header>
+        <div class="nav-wrap">
+            <a href="../" class="logo" id="nav-logo">
+                <img src="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" alt="RowPilot">
+                <span class="logo-text">RowPilot</span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="../">홈</a></li>
+                <li><a href="./" class="active">공지사항</a></li>
+                <li><a href="../support/">고객지원</a></li>
+                <li><a href="../privacy-policy/">개인정보처리방침</a></li>
+                <li><a href="../terms/">이용약관</a></li>
+                <li><a href="/ko/dev/">개발</a></li>
+                <li><a href="/teams/?lang=ko">팀</a></li>
+                <li class="lang-dropdown-wrapper">
+                    <button class="lang-btn" type="button" aria-label="언어 선택">
+                        <span class="lang-globe">🌐</span>
+                        <span>KO</span>
+                        <span class="lang-arrow">▾</span>
+                    </button>
+                    <div class="lang-dropdown-menu">
+                        <a href="../../news/team-web-security-update.html" class="lang-dropdown-item" data-lang="ja"><span>日本語</span><span class="lang-code-badge">🇯🇵</span></a><a href="../../en/news/team-web-security-update.html" class="lang-dropdown-item" data-lang="en"><span>English</span><span class="lang-code-badge">🇺🇸</span></a><a href="../../de/news/team-web-security-update.html" class="lang-dropdown-item" data-lang="de"><span>Deutsch</span><span class="lang-code-badge">🇩🇪</span></a><a href="../../fr/news/team-web-security-update.html" class="lang-dropdown-item" data-lang="fr"><span>Français</span><span class="lang-code-badge">🇫🇷</span></a><a href="../../es/news/team-web-security-update.html" class="lang-dropdown-item" data-lang="es"><span>Español</span><span class="lang-code-badge">🇪🇸</span></a><a href="../../it/news/team-web-security-update.html" class="lang-dropdown-item" data-lang="it"><span>Italiano</span><span class="lang-code-badge">🇮🇹</span></a><a href="../../zh/news/team-web-security-update.html" class="lang-dropdown-item" data-lang="zh"><span>简体中文</span><span class="lang-code-badge">🇨🇳</span></a><a href="team-web-security-update.html" class="lang-dropdown-item active" data-lang="ko"><span>한국어</span><span class="lang-code-badge">🇰🇷</span></a>
+                    </div>
+                </li>
+            </ul>
+            <button class="nav-toggle" id="nav-toggle" aria-label="메뉴">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </header>
+
+    <nav class="mobile-menu" id="mobile-menu">
+        <div class="mobile-menu-inner">
+            <a href="../">홈</a>
+            <a href="./" class="active">공지사항</a>
+            <a href="../support/">고객지원</a>
+            <a href="../privacy-policy/">개인정보처리방침</a>
+            <a href="../terms/">이용약관</a>
+            <a href="/ko/dev/">개발</a>
+            <a href="/teams/?lang=ko">팀</a>
+            <div class="mobile-menu-divider"></div>
+            <div class="mobile-lang-sec">
+                <div class="mobile-lang-title">🌐 언어</div>
+                <div class="mobile-lang-grid">
+                    <a href="../../news/team-web-security-update.html" class="mobile-lang-item" data-lang="ja"><span>日本語</span><span class="lang-code-badge">🇯🇵</span></a><a href="../../en/news/team-web-security-update.html" class="mobile-lang-item" data-lang="en"><span>English</span><span class="lang-code-badge">🇺🇸</span></a><a href="../../de/news/team-web-security-update.html" class="mobile-lang-item" data-lang="de"><span>Deutsch</span><span class="lang-code-badge">🇩🇪</span></a><a href="../../fr/news/team-web-security-update.html" class="mobile-lang-item" data-lang="fr"><span>Français</span><span class="lang-code-badge">🇫🇷</span></a><a href="../../es/news/team-web-security-update.html" class="mobile-lang-item" data-lang="es"><span>Español</span><span class="lang-code-badge">🇪🇸</span></a><a href="../../it/news/team-web-security-update.html" class="mobile-lang-item" data-lang="it"><span>Italiano</span><span class="lang-code-badge">🇮🇹</span></a><a href="../../zh/news/team-web-security-update.html" class="mobile-lang-item" data-lang="zh"><span>简体中文</span><span class="lang-code-badge">🇨🇳</span></a><a href="team-web-security-update.html" class="mobile-lang-item active" data-lang="ko"><span>한국어</span><span class="lang-code-badge">🇰🇷</span></a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="policy-wrap" style="animation: fadeUp 0.7s both;">
+        <div class="policy-hero">
+            <div class="policy-badge">Security Update</div>
+            <h1>Team Web 로그인 인증 보안 강화 안내</h1>
+            <p class="policy-lead">
+                비정상적인 로그인 승인 요청과 세션 악용에 대한 보호를 강화하기 위해 브라우저용 대시보드 Team Web의 로그인 인증 및 세션 관리 사양을 업데이트했습니다.
+            </p>
+            <p class="policy-updated">게시일: 2026년 12월 24일</p>
+        </div>
+
+        <div class="policy-content">
+            <div class="flow-card">
+                <h2><span>적용 현황 및 현재 앱 호환성</span></h2>
+                <div class="roadmap-meta-grid">
+                    <div class="roadmap-meta-item">
+                        <span class="roadmap-meta-label">Team Web · 인증 서버</span>
+                        <span class="roadmap-meta-value">2026년 12월 24일 적용</span>
+                    </div>
+                    <div class="roadmap-meta-item">
+                        <span class="roadmap-meta-label">iOS용 RowPilot 앱</span>
+                        <span class="roadmap-meta-value">현재 App Store 배포 버전 그대로 이용 가능</span>
+                    </div>
+                </div>
+                <p>이번 변경 사항은 Team Web과 인증 서버에 적용되었으며, 현재 App Store에서 배포 중인 iOS 앱을 별도 업데이트 없이 그대로 이용하실 수 있습니다. 세션 쿠키 방식 개편에 따라 이미 브라우저에 로그인된 경우 한 번 다시 로그인해야 합니다.</p>
+            </div>
+
+            <div class="flow-card">
+                <h2><span>주요 보안 강화 내용</span></h2>
+                <p>간편한 로그인 흐름은 유지하면서 승인 검증과 세션 격리를 한층 강화했습니다.</p>
+                <div class="feat-highlight-grid">
+                    <div class="feat-highlight-item">
+                        <h3>Team Web 발급 QR 내 코드 제외 및 국가 검증</h3>
+                        <p>Team Web 화면의 QR 코드와 앱 실행 링크에서 6자리 인증 코드를 제외하여 브라우저 화면의 번호를 입력하도록 변경했으며, 승인 기기와 다른 국가에서의 요청 차단 및 오입력 횟수 제한을 도입했습니다。</p>
+                    </div>
+                    <div class="feat-highlight-item">
+                        <h3>호스트·경로 제한 HttpOnly 쿠키 기반 세션 보호</h3>
+                        <p>Team Web API 통신을 동일 출처 전용 경로로 전환하고 브라우저 스토리지의 토큰 저장을 폐지했습니다. 스크립트에서 읽을 수 없는 호스트·경로 제한 HttpOnly 쿠키만으로 세션을 유지합니다.</p>
+                    </div>
+                    <div class="feat-highlight-item">
+                        <h3>로그아웃 및 인증 초기화 시 즉시 만료</h3>
+                        <p>서버 측 Web 세션 관리를 도입하여 웹 로그아웃, 앱의 기기 인증 잠금 해제, Web 코치 비밀번호 재설정 시 기존 세션이 즉시 무효화됩니다.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flow-card">
+                <h2><span>전환 기간 중 유의사항 및 향후 iOS 업데이트 예정</span></h2>
+                <p>현재 배포 중인 iOS 앱과의 하위 호환을 위해 전환 기간 동안에는 6자리 코드 단독 승인 및 구형 링크 처리가 유지됩니다. <a href="/teams/?lang=ko" style="color: var(--accent); text-decoration: none; font-weight: 600;">Team Web 포털</a>에 로그인할 때는 반드시 본인이 직접 조작 중인 브라우저 화면에 표시된 6자리 번호만 입력하시고, 출처가 불분명한 링크·QR 코드나 타인이 전달한 코드는 절대 승인하지 말고 닫아 주세요.</p>
+                <p>향후 배포될 iOS 앱 업데이트에서 구형 자동 입력 폐지, 앱 내 QR 스캐너, 수동 입력 시 요청 네트워크·지역 사전 확인 화면을 추가한 뒤 코드 단독 승인을 순차적으로 종료할 예정입니다. 자세한 로그인 방법은 <a href="../support/#faq-team-web" style="color: var(--accent); text-decoration: none; font-weight: 600;">지원 페이지 FAQ</a>를 참고해 주세요.</p>
+            </div>
+
+            <h2 style="margin-top: 3rem;">문의</h2>
+            <p>이번 보안 업데이트에 관한 문의는 지원 이메일 <a href="mailto:rowpilot.jp@gmail.com" style="color: #7dd3fc; text-decoration: underline;">rowpilot.jp@gmail.com</a>으로 연락해 주세요.</p>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-inner">
+            <a href="../" class="footer-logo">
+                <img src="../../pictures/tOLEOe7OiEqYmjh1765190733_1765190737.png" alt="RowPilot">
+                RowPilot
+            </a>
+            <div class="footer-links">
+                <a href="../">홈</a>
+                <a href="./">공지사항</a>
+                <a href="../support/">고객지원</a>
+                <a href="../privacy-policy/">개인정보처리방침</a>
+                <a href="../terms/">이용약관</a>
+                <a href="/ko/dev/">개발</a>
+                <a href="/teams/?lang=ko">팀</a>
+            </div>
+            <div class="footer-copy">&copy; 2026 RowPilot. All rights reserved.</div>
+        </div>
+    </footer>
+
+    <script>
+        const toggle = document.getElementById('nav-toggle');
+        const mMenu = document.getElementById('mobile-menu');
+        toggle.addEventListener('click', () => {
+            const open = mMenu.classList.toggle('open');
+            toggle.classList.toggle('open', open);
+        });
+        mMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+            mMenu.classList.remove('open'); toggle.classList.remove('open');
+        }));
+
+        document.querySelectorAll('.flow-card').forEach(card => {
+            const items = card.querySelectorAll('.feat-highlight-item');
+            const toggleAllBtn = card.querySelector('.toggle-all-btn');
+            if (!items.length) return;
+
+            const syncToggleAllLabel = () => {
+                if (!toggleAllBtn) return;
+                const allOpen = Array.from(items).every(el => el.classList.contains('is-open'));
+                toggleAllBtn.textContent = allOpen ? toggleAllBtn.dataset.collapse : toggleAllBtn.dataset.expand;
+            };
+
+            items.forEach(item => {
+                item.addEventListener('click', () => {
+                    if (window.innerWidth > 768) return;
+                    item.classList.toggle('is-open');
+                    syncToggleAllLabel();
+                });
+            });
+
+            if (toggleAllBtn) {
+                toggleAllBtn.addEventListener('click', () => {
+                    const allOpen = Array.from(items).every(el => el.classList.contains('is-open'));
+                    items.forEach(item => item.classList.toggle('is-open', !allOpen));
+                    syncToggleAllLabel();
+                });
+                syncToggleAllLabel();
+            }
+        });
+    </script>
+    <script src="../../js/lang-dropdown.js"></script>
+</body>
+
+</html>

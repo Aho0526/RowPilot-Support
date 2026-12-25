@@ -2,10 +2,17 @@
   "name": "rowpilotsupport",
   "main": "./teams-router.js",
   "compatibility_date": "2026-06-21",
+  "keep_vars": true,
   "r2_buckets": [
     {
       "binding": "MEDIA_BUCKET",
       "bucket_name": "rowpilot-media"
+    }
+  ],
+  "services": [
+    {
+      "binding": "API",
+      "service": "rowpilot-api"
     }
   ],
   "assets": {
@@ -13,6 +20,7 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "run_worker_first": [
+      "/web-api/*",
       "/think",
       "/think/*",
       "/teams",
@@ -36,9 +44,15 @@
       "/pictures/*.MP4",
       "/pictures/*.mp4",
       "/pictures/*.webm",
-      "/2027KTHSRC/Movies/*",
-      "/2027KTHSRC/pictures/*",
-      "/2027KTHSRC/kasuityou/*"
+      "/KTHSRC",
+      "/KTHSRC/",
+      "/KTHSRC/*/Movies/*",
+      "/KTHSRC/*/pictures/*",
+      "/KTHSRC/*/kasuityou/*",
+      "/kthsrc",
+      "/kthsrc/*",
+      "/2027KTHSRC",
+      "/2027KTHSRC/*"
     ]
   }
 }

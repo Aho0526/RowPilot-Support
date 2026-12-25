@@ -483,19 +483,32 @@ function simulateGimmickBlockMoves() {
             }
         });
     }
+    let lastSwitchAdvanceTick = 0;
     function getSimSwitchKey() {
         if (simSwitches.size === 0) return '';
         const parts = [];
         simSwitches.forEach((sw, key) => parts.push(`${key}:${sw.index}`));
         return parts.join('|');
     }
+    function getSimSwitchSnapshot() {
+        if (simSwitches.size === 0) return null;
+        const snap = Object.create(null);
+        simSwitches.forEach((sw, key) => {
+            snap[key] = sw.index;
+        });
+        return snap;
+    }
     function consumeSwitchAt(col, row, tick, blockId = null, isDeparture = false) {
         const key = `${col},${row}`;
         const sw = simSwitches.get(key);
         if (!sw) return null;
+        const prevIndex = sw.index;
         const activeDir = sw.seq[sw.index];
         if (sw.index < sw.seq.length - 1) {
             sw.index++;
+        }
+        if (sw.index !== prevIndex) {
+            lastSwitchAdvanceTick = Math.max(lastSwitchAdvanceTick, tick);
         }
         const nextDir = sw.seq[sw.index];
         switchEvents.push({
@@ -503,7 +516,9 @@ function simulateGimmickBlockMoves() {
             col,
             row,
             index: sw.index,
+            prevIndex,
             dir: nextDir,
+            activeDir,
             blockId,
             isDeparture: Boolean(isDeparture),
             subOrder: switchEvents.length
@@ -545,14 +560,15 @@ function simulateGimmickBlockMoves() {
                     remainingSteps: initSteps,
                     isMoving: hasMove,
                     startedOnSwitch,
+                    stopBlockers: [],
                     path: [{ col: c, row: r }],
-                    history: [{ col: c, row: r, dir: initDir, mode: initMode, remainingSteps: initSteps, switchKey: getSimSwitchKey(), tick: 0, pathIndex: 0 }]
+                    history: [{ col: c, row: r, dir: initDir, mode: initMode, remainingSteps: initSteps, switchKey: getSimSwitchKey(), switchMap: getSimSwitchSnapshot(), tick: 0, pathIndex: 0 }]
                 });
             }
         }
     }
 
-    const maxTicks = 300;
+    const maxTicks = 1200;
     let tickCount = 0;
     let lastStopTick = 0;
     let supernova = null;
@@ -605,20 +621,26 @@ function simulateGimmickBlockMoves() {
             let changed = true;
             while (changed) {
                 changed = false;
-                const stoppedCells = new Set();
+                const stoppedBlockByCell = new Map();
                 blocks.forEach(b => {
                     if (!b.isMoving) {
-                        stoppedCells.add(`${b.col},${b.row}`);
+                        stoppedBlockByCell.set(`${b.col},${b.row}`, b.id);
                     }
                 });
+                const supernovaCells = new Set();
                 supernovas.forEach(s => {
-                    stoppedCells.add(`${s.col},${s.row}`);
+                    supernovaCells.add(`${s.col},${s.row}`);
                 });
                 movingBlocks.forEach(b => {
                     if (!b.isMoving) return;
                     const dest = intentions.get(b.id);
                     if (!dest) return;
-                    if (stoppedCells.has(`${dest.nc},${dest.nr}`)) {
+                    const cellKey = `${dest.nc},${dest.nr}`;
+                    const blockerId = stoppedBlockByCell.get(cellKey);
+                    if (blockerId !== undefined || supernovaCells.has(cellKey)) {
+                        if (blockerId !== undefined && blockerId !== b.id && !supernovaCells.has(cellKey)) {
+                            b.stopBlockers.push({ blockerId, tick: tickCount });
+                        }
                         b.isMoving = false;
                         intentions.delete(b.id);
                         changed = true;
@@ -637,6 +659,8 @@ function simulateGimmickBlockMoves() {
             if (other && intentions.has(other.id)) {
                 const otherDest = intentions.get(other.id);
                 if (otherDest.nc === b.col && otherDest.nr === b.row) {
+                    b.stopBlockers.push({ blockerId: other.id, tick: tickCount });
+                    other.stopBlockers.push({ blockerId: b.id, tick: tickCount });
                     b.isMoving = false;
                     other.isMoving = false;
                     intentions.delete(b.id);
@@ -774,9 +798,10 @@ function simulateGimmickBlockMoves() {
             lastStopTick = tickCount;
         }
 
-        // ループ（周回）の検出（全移動中ブロックとスイッチのシステム全体状態が周期一致した場合にブラックホール確定）
+        // ループ（周回）の検出（独立クラスタ分解 & システム周期一致により異周期多重ループも最短ティックで厳密確定）
         const stillMoving = blocks.filter(b => b.isMoving);
         const curSwitchKey = getSimSwitchKey();
+        const curSwitchSnap = getSimSwitchSnapshot();
         stillMoving.forEach(b => {
             b.history.push({
                 col: b.col,
@@ -785,6 +810,7 @@ function simulateGimmickBlockMoves() {
                 mode: b.mode,
                 remainingSteps: b.remainingSteps,
                 switchKey: curSwitchKey,
+                switchMap: curSwitchSnap,
                 tick: tickCount,
                 pathIndex: b.path.length - 1
             });
@@ -793,97 +819,48 @@ function simulateGimmickBlockMoves() {
         const sysStateKey = makeSystemStateKey(stillMoving, curSwitchKey);
         systemHistory.push({ tick: tickCount, key: sysStateKey });
 
-        if (stillMoving.length > 0) {
-            let prevSystemTick = -1;
-            for (let i = systemHistory.length - 2; i >= 0; i--) {
-                const sh = systemHistory[i];
-                if (sh.tick < lastStopTick) break;
-                if (sh.key === sysStateKey && (tickCount - sh.tick) >= 2) {
-                    prevSystemTick = sh.tick;
-                    break;
-                }
-            }
+        const stableBaseTick = Math.max(lastStopTick, lastSwitchAdvanceTick);
 
-            if (prevSystemTick !== -1) {
-                const systemPeriod = tickCount - prevSystemTick;
-                let entryTick = prevSystemTick;
-                while (entryTick > 0) {
-                    const allMatchedBefore = stillMoving.every(lb => {
-                        const hBefore = lb.history[entryTick - 1];
-                        const hLater = lb.history[entryTick - 1 + systemPeriod];
-                        return Boolean(
-                            hBefore && hLater &&
-                            hBefore.col === hLater.col &&
-                            hBefore.row === hLater.row &&
-                            hBefore.dir === hLater.dir &&
-                            hBefore.mode === hLater.mode &&
-                            hBefore.remainingSteps === hLater.remainingSteps &&
-                            hBefore.switchKey === hLater.switchKey
-                        );
-                    });
-                    if (allMatchedBefore) {
-                        entryTick--;
-                    } else {
+        if (stillMoving.length > 0 && (tickCount - stableBaseTick) >= 2) {
+            // 1. 各移動中ブロックが stableBaseTick 以降で自分自身の最小基本周期を1周以上完了しているか検査
+            const individualPeriods = new Map();
+            const individualCellSets = new Map();
+            let allBlocksHaveIndividualCycle = true;
+
+            for (let bi = 0; bi < stillMoving.length; bi++) {
+                const b = stillMoving[bi];
+                const curH = b.history[tickCount];
+                let foundPrev = -1;
+                for (let t = tickCount - 2; t >= stableBaseTick; t--) {
+                    const h = b.history[t];
+                    if (
+                        h &&
+                        h.col === curH.col &&
+                        h.row === curH.row &&
+                        h.dir === curH.dir &&
+                        h.mode === curH.mode &&
+                        h.remainingSteps === curH.remainingSteps
+                    ) {
+                        foundPrev = t;
                         break;
                     }
                 }
+                if (foundPrev === -1) {
+                    allBlocksHaveIndividualCycle = false;
+                    break;
+                }
+                const bPeriod = tickCount - foundPrev;
+                individualPeriods.set(b.id, bPeriod);
+                const cSet = new Set();
+                for (let k = 0; k < bPeriod; k++) {
+                    const pt = b.path[foundPrev + k];
+                    cSet.add(`${pt.col},${pt.row}`);
+                }
+                individualCellSets.set(b.id, cSet);
+            }
 
-                // ループ以外のブロックが実際に移動した最終ティックを算出
-                let maxNonLoopMoveTick = 0;
-                blocks.forEach(nb => {
-                    if (nb.isMoving) return;
-                    for (let t = nb.path.length - 1; t >= 1; t--) {
-                        if (nb.path[t].col !== nb.path[t - 1].col || nb.path[t].row !== nb.path[t - 1].row) {
-                            if (t > maxNonLoopMoveTick) {
-                                maxNonLoopMoveTick = t;
-                            }
-                            break;
-                        }
-                    }
-                });
-
-                const preMoveEndTick = Math.max(entryTick, maxNonLoopMoveTick);
-                const startOffset = ((preMoveEndTick - prevSystemTick) % systemPeriod + systemPeriod) % systemPeriod;
-
-                // 各移動ブロックの最小基本周期と完全な1周期パス（末尾切れなし）を算出
-                const blockPeriods = new Map();
-                const blockLoopPaths = new Map();
-                stillMoving.forEach(b => {
-                    let bPeriod = systemPeriod;
-                    for (let p = 2; p <= systemPeriod; p++) {
-                        if (systemPeriod % p !== 0) continue;
-                        let allMatch = true;
-                        for (let k = 0; k < systemPeriod; k++) {
-                            const h1 = b.history[prevSystemTick + k];
-                            const h2 = b.history[prevSystemTick + ((k + p) % systemPeriod)];
-                            if (
-                                !h1 || !h2 ||
-                                h1.col !== h2.col ||
-                                h1.row !== h2.row ||
-                                h1.dir !== h2.dir ||
-                                h1.mode !== h2.mode ||
-                                h1.remainingSteps !== h2.remainingSteps
-                            ) {
-                                allMatch = false;
-                                break;
-                            }
-                        }
-                        if (allMatch) {
-                            bPeriod = p;
-                            break;
-                        }
-                    }
-                    blockPeriods.set(b.id, bPeriod);
-                    const lp = [];
-                    for (let k = 0; k < bPeriod; k++) {
-                        const pIdx = prevSystemTick + ((startOffset + k) % systemPeriod);
-                        const pt = b.path[pIdx];
-                        lp.push({ col: pt.col, row: pt.row });
-                    }
-                    blockLoopPaths.set(b.id, lp);
-                });
-
-                // ループのクラスタリング（共通セルを共有するブロック同士を同一グループとする）
+            if (allBlocksHaveIndividualCycle) {
+                // 2. 通過セルを共有するブロック同士を連結成分（クラスタ）にクラスタリング
                 const visited = new Set();
                 const loopGroups = [];
 
@@ -891,141 +868,341 @@ function simulateGimmickBlockMoves() {
                     if (visited.has(b.id)) return;
                     const groupBlocks = [b];
                     visited.add(b.id);
-                    const bPath = blockLoopPaths.get(b.id);
-                    const cellSet = new Set(bPath.map(p => `${p.col},${p.row}`));
+                    const cellSet = new Set(individualCellSets.get(b.id));
 
                     let added = true;
                     while (added) {
                         added = false;
                         stillMoving.forEach(ob => {
                             if (visited.has(ob.id)) return;
-                            const obPath = blockLoopPaths.get(ob.id);
-                            const sharesCell = obPath.some(p => cellSet.has(`${p.col},${p.row}`));
+                            const obCells = individualCellSets.get(ob.id);
+                            let sharesCell = false;
+                            for (const ck of obCells) {
+                                if (cellSet.has(ck)) {
+                                    sharesCell = true;
+                                    break;
+                                }
+                            }
                             if (sharesCell) {
                                 visited.add(ob.id);
                                 groupBlocks.push(ob);
-                                obPath.forEach(p => cellSet.add(`${p.col},${p.row}`));
+                                obCells.forEach(ck => cellSet.add(ck));
                                 added = true;
                             }
                         });
                     }
-                    loopGroups.push(groupBlocks);
+                    loopGroups.push({ blocks: groupBlocks, cellSet });
                 });
 
-                const detectedLoops = loopGroups.map((grp, grpIdx) => {
-                    const primaryB = grp[0];
-                    const loopPath = blockLoopPaths.get(primaryB.id);
-                    const primaryPeriod = loopPath.length;
-                    let minC = COLS, maxC = 0, minR = ROWS, maxR = 0;
-                    grp.forEach(lb => {
-                        const lp = blockLoopPaths.get(lb.id);
-                        lp.forEach(p => {
-                            if (p.col < minC) minC = p.col;
-                            if (p.col > maxC) maxC = p.col;
-                            if (p.row < minR) minR = p.row;
-                            if (p.row > maxR) maxR = p.row;
-                        });
-                    });
-                    const centerCol = (minC + maxC) / 2;
-                    const centerRow = (minR + maxR) / 2;
+                // 3. 各クラスタ内で全メンバーの同時状態周期が確立しているか検証（共有セルでの異周期将来衝突を見落とさない）
+                const confirmedClusters = [];
+                let allClustersConfirmed = true;
 
-                    const loopBlockOffsets = grp.map(lb => {
-                        const lbState = lb.history[preMoveEndTick] || lb.history[lb.history.length - 1];
-                        const lbPath = blockLoopPaths.get(lb.id);
-                        let matchedOffset = -1;
-                        if (lbPath.length === primaryPeriod) {
-                            for (let k = 0; k < primaryPeriod; k++) {
-                                const pkIdx = prevSystemTick + ((startOffset + k) % systemPeriod);
-                                const pk = primaryB.history[pkIdx];
-                                if (!pk || pk.dir !== lbState.dir) continue;
-                                let pathMatches = true;
-                                for (let m = 0; m < primaryPeriod; m++) {
-                                    const pA = lbPath[m];
-                                    const pB = loopPath[(k + m) % primaryPeriod];
-                                    if (pA.col !== pB.col || pA.row !== pB.row) {
-                                        pathMatches = false;
-                                        break;
+                for (let gi = 0; gi < loopGroups.length; gi++) {
+                    const { blocks: grp, cellSet } = loopGroups[gi];
+                    let clusterPrevTick = -1;
+                    if (grp.length === 1) {
+                        clusterPrevTick = tickCount - individualPeriods.get(grp[0].id);
+                    } else {
+                        for (let t = tickCount - 2; t >= stableBaseTick; t--) {
+                            const allSame = grp.every(lb => {
+                                const hPrev = lb.history[t];
+                                const hCur = lb.history[tickCount];
+                                return Boolean(
+                                    hPrev && hCur &&
+                                    hPrev.col === hCur.col &&
+                                    hPrev.row === hCur.row &&
+                                    hPrev.dir === hCur.dir &&
+                                    hPrev.mode === hCur.mode &&
+                                    hPrev.remainingSteps === hCur.remainingSteps
+                                );
+                            });
+                            if (allSame) {
+                                clusterPrevTick = t;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (clusterPrevTick === -1) {
+                        allClustersConfirmed = false;
+                        break;
+                    }
+
+                    const clusterPeriod = tickCount - clusterPrevTick;
+                    const clusterSwitchKeys = [];
+                    cellSet.forEach(ck => {
+                        if (simSwitches.has(ck)) clusterSwitchKeys.push(ck);
+                    });
+
+                    let clusterEntryTick = clusterPrevTick;
+                    while (clusterEntryTick > 0) {
+                        const matchedBefore = grp.every(lb => {
+                            const hBefore = lb.history[clusterEntryTick - 1];
+                            const hLater = lb.history[clusterEntryTick - 1 + clusterPeriod];
+                            if (
+                                !hBefore || !hLater ||
+                                hBefore.col !== hLater.col ||
+                                hBefore.row !== hLater.row ||
+                                hBefore.dir !== hLater.dir ||
+                                hBefore.mode !== hLater.mode ||
+                                hBefore.remainingSteps !== hLater.remainingSteps
+                            ) {
+                                return false;
+                            }
+                            if (clusterSwitchKeys.length > 0) {
+                                if (hBefore.switchMap && hLater.switchMap) {
+                                    for (let si = 0; si < clusterSwitchKeys.length; si++) {
+                                        const sk = clusterSwitchKeys[si];
+                                        if (hBefore.switchMap[sk] !== hLater.switchMap[sk]) return false;
                                     }
+                                } else if (hBefore.switchKey !== hLater.switchKey) {
+                                    return false;
                                 }
-                                if (pathMatches) {
-                                    matchedOffset = k;
+                            }
+                            return true;
+                        });
+                        if (matchedBefore) {
+                            clusterEntryTick--;
+                        } else {
+                            break;
+                        }
+                    }
+
+                    confirmedClusters.push({
+                        grp,
+                        clusterPrevTick,
+                        clusterPeriod,
+                        clusterEntryTick
+                    });
+                }
+
+                if (allClustersConfirmed && confirmedClusters.length > 0) {
+                    const maxClusterEntryTick = confirmedClusters.reduce((mx, c) => Math.max(mx, c.clusterEntryTick), 0);
+
+                    // 超新星爆発がない通常ブラックホール時は、停止する非ループブロックの移動完了まで先行移動を同期する
+                    let maxNonLoopMoveTick = 0;
+                    if (supernovas.length === 0) {
+                        blocks.forEach(nb => {
+                            if (nb.isMoving) return;
+                            for (let t = nb.path.length - 1; t >= 1; t--) {
+                                if (nb.path[t].col !== nb.path[t - 1].col || nb.path[t].row !== nb.path[t - 1].row) {
+                                    if (t > maxNonLoopMoveTick) {
+                                        maxNonLoopMoveTick = t;
+                                    }
                                     break;
                                 }
                             }
-                        }
+                        });
+                    }
+
+                    const preMoveEndTick = Math.max(maxClusterEntryTick, maxNonLoopMoveTick);
+
+                    const detectedLoops = confirmedClusters.map((cInfo, grpIdx) => {
+                        const { grp, clusterPrevTick, clusterPeriod } = cInfo;
+                        const startOffset = ((preMoveEndTick - clusterPrevTick) % clusterPeriod + clusterPeriod) % clusterPeriod;
+
+                        const blockLoopPaths = new Map();
+                        grp.forEach(b => {
+                            let bPeriod = individualPeriods.get(b.id) || clusterPeriod;
+                            if (clusterPeriod % bPeriod !== 0) {
+                                bPeriod = clusterPeriod;
+                            }
+                            const lp = [];
+                            for (let k = 0; k < bPeriod; k++) {
+                                const pIdx = clusterPrevTick + ((startOffset + k) % clusterPeriod);
+                                const pt = b.path[pIdx];
+                                lp.push({ col: pt.col, row: pt.row });
+                            }
+                            blockLoopPaths.set(b.id, lp);
+                        });
+
+                        const primaryB = grp[0];
+                        const loopPath = blockLoopPaths.get(primaryB.id);
+                        const primaryPeriod = loopPath.length;
+                        let minC = COLS, maxC = 0, minR = ROWS, maxR = 0;
+                        grp.forEach(lb => {
+                            const lp = blockLoopPaths.get(lb.id);
+                            lp.forEach(p => {
+                                if (p.col < minC) minC = p.col;
+                                if (p.col > maxC) maxC = p.col;
+                                if (p.row < minR) minR = p.row;
+                                if (p.row > maxR) maxR = p.row;
+                            });
+                        });
+                        const centerCol = (minC + maxC) / 2;
+                        const centerRow = (minR + maxR) / 2;
+
+                        const loopBlockOffsets = grp.map(lb => {
+                            const lbRefIdx = clusterPrevTick + startOffset;
+                            const lbState = lb.history[lbRefIdx] || lb.history[preMoveEndTick] || lb.history[lb.history.length - 1];
+                            const lbPath = blockLoopPaths.get(lb.id);
+                            let matchedOffset = -1;
+                            if (lbPath.length === primaryPeriod) {
+                                for (let k = 0; k < primaryPeriod; k++) {
+                                    const pkIdx = clusterPrevTick + ((startOffset + k) % clusterPeriod);
+                                    const pk = primaryB.history[pkIdx];
+                                    if (!pk || pk.dir !== lbState.dir) continue;
+                                    let pathMatches = true;
+                                    for (let m = 0; m < primaryPeriod; m++) {
+                                        const pA = lbPath[m];
+                                        const pB = loopPath[(k + m) % primaryPeriod];
+                                        if (pA.col !== pB.col || pA.row !== pB.row) {
+                                            pathMatches = false;
+                                            break;
+                                        }
+                                    }
+                                    if (pathMatches) {
+                                        matchedOffset = k;
+                                        break;
+                                    }
+                                }
+                            }
+                            return {
+                                id: lb.id,
+                                originCol: lb.originCol,
+                                originRow: lb.originRow,
+                                col: lbPath[0].col,
+                                row: lbPath[0].row,
+                                loopOffset: matchedOffset >= 0 ? matchedOffset : 0,
+                                customLoopPath: matchedOffset >= 0 ? null : lbPath
+                            };
+                        });
+
                         return {
-                            id: lb.id,
-                            originCol: lb.originCol,
-                            originRow: lb.originRow,
-                            col: lbState.col,
-                            row: lbState.row,
-                            loopOffset: matchedOffset >= 0 ? matchedOffset : 0,
-                            customLoopPath: matchedOffset >= 0 ? null : lbPath
+                            id: grpIdx + 1,
+                            blockId: primaryB.id,
+                            originCol: primaryB.originCol,
+                            originRow: primaryB.originRow,
+                            loopPath,
+                            loopBlockOffsets,
+                            centerCol,
+                            centerRow,
+                            centerX: GX + (centerCol + 0.5) * CELL,
+                            centerY: GY + (centerRow + 0.5) * CELL
                         };
-                    });
+                    }).filter(lp => lp.loopPath.length >= 2);
 
-                    return {
-                        id: grpIdx + 1,
-                        blockId: primaryB.id,
-                        originCol: primaryB.originCol,
-                        originRow: primaryB.originRow,
-                        loopPath,
-                        loopBlockOffsets,
-                        centerCol,
-                        centerRow,
-                        centerX: GX + (centerCol + 0.5) * CELL,
-                        centerY: GY + (centerRow + 0.5) * CELL
-                    };
-                }).filter(lp => lp.loopPath.length >= 2);
-
-                if (detectedLoops.length > 0) {
-                    blackHoleLoops = detectedLoops;
-                    blackHoleLoop = detectedLoops[0];
-                    bhPreMoveEndTick = preMoveEndTick;
-                    tickCount = preMoveEndTick;
-                    break;
+                    if (detectedLoops.length > 0) {
+                        blackHoleLoops = detectedLoops;
+                        blackHoleLoop = detectedLoops[0];
+                        bhPreMoveEndTick = preMoveEndTick;
+                        tickCount = preMoveEndTick;
+                        break;
+                    }
                 }
             }
         }
     }
 
-    // maxTicks 到達後も未収束で移動中のブロックが残っている場合もブラックホール扱いとして stage-solver.js と統一する
+    // maxTicks 到達後も未収束で移動中のブロックが残っている場合も個別周期抽出＋セル共有クラスタリングでブラックホール化する
     if (blackHoleLoops.length === 0) {
         const remainingMoving = blocks.filter(b => b.isMoving);
         if (remainingMoving.length > 0) {
             const fallbackTick = Math.max(0, tickCount - 1);
-            const fallbackLoops = remainingMoving.map((b, idx) => {
-                const tailStart = Math.max(0, b.path.length - 8);
-                const loopPath = b.path.slice(tailStart);
-                if (loopPath.length < 2) {
-                    loopPath.push({ col: b.col, row: b.row });
+            const fbPaths = new Map();
+            const fbCells = new Map();
+            remainingMoving.forEach(b => {
+                const curH = b.history[b.history.length - 1];
+                let period = 0;
+                if (curH) {
+                    for (let t = b.history.length - 3; t >= 0; t--) {
+                        const h = b.history[t];
+                        if (h && h.col === curH.col && h.row === curH.row && h.dir === curH.dir) {
+                            period = (b.history.length - 1) - t;
+                            break;
+                        }
+                    }
                 }
-                const cols = loopPath.map(p => p.col);
-                const rows = loopPath.map(p => p.row);
-                const centerCol = (Math.min(...cols) + Math.max(...cols)) / 2;
-                const centerRow = (Math.min(...rows) + Math.max(...rows)) / 2;
-                const stateAtTick = b.path[fallbackTick] || { col: b.col, row: b.row };
+                let lp;
+                if (period >= 2 && fallbackTick + 1 >= period) {
+                    const startT = fallbackTick - period + 1;
+                    lp = [];
+                    for (let k = 0; k < period; k++) {
+                        const pt = b.path[(startT + k < b.path.length) ? (startT + k) : (b.path.length - 1)];
+                        lp.push({ col: pt.col, row: pt.row });
+                    }
+                    // fallbackTick 位置を先頭に回転整列
+                    lp = [lp[lp.length - 1], ...lp.slice(0, lp.length - 1)];
+                } else {
+                    const tailStart = Math.max(0, b.path.length - 8);
+                    lp = b.path.slice(tailStart).map(p => ({ col: p.col, row: p.row }));
+                    if (lp.length < 2) lp.push({ col: b.col, row: b.row });
+                }
+                fbPaths.set(b.id, lp);
+                fbCells.set(b.id, new Set(lp.map(p => `${p.col},${p.row}`)));
+            });
+
+            const visitedFb = new Set();
+            const fbGroups = [];
+            remainingMoving.forEach(b => {
+                if (visitedFb.has(b.id)) return;
+                const grp = [b];
+                visitedFb.add(b.id);
+                const cSet = new Set(fbCells.get(b.id));
+                let added = true;
+                while (added) {
+                    added = false;
+                    remainingMoving.forEach(ob => {
+                        if (visitedFb.has(ob.id)) return;
+                        const obSet = fbCells.get(ob.id);
+                        let shares = false;
+                        for (const ck of obSet) {
+                            if (cSet.has(ck)) { shares = true; break; }
+                        }
+                        if (shares) {
+                            visitedFb.add(ob.id);
+                            grp.push(ob);
+                            obSet.forEach(ck => cSet.add(ck));
+                            added = true;
+                        }
+                    });
+                }
+                fbGroups.push(grp);
+            });
+
+            const fallbackLoops = fbGroups.map((grp, idx) => {
+                const primaryB = grp[0];
+                const loopPath = fbPaths.get(primaryB.id);
+                let minC = COLS, maxC = 0, minR = ROWS, maxR = 0;
+                grp.forEach(lb => {
+                    fbPaths.get(lb.id).forEach(p => {
+                        if (p.col < minC) minC = p.col;
+                        if (p.col > maxC) maxC = p.col;
+                        if (p.row < minR) minR = p.row;
+                        if (p.row > maxR) maxR = p.row;
+                    });
+                });
+                const centerCol = (Math.min(COLS - 1, minC) + Math.max(0, maxC)) / 2;
+                const centerRow = (Math.min(ROWS - 1, minR) + Math.max(0, maxR)) / 2;
                 return {
                     id: idx + 1,
-                    blockId: b.id,
-                    originCol: b.originCol,
-                    originRow: b.originRow,
+                    blockId: primaryB.id,
+                    originCol: primaryB.originCol,
+                    originRow: primaryB.originRow,
                     loopPath,
-                    loopBlockOffsets: [{
-                        id: b.id,
-                        originCol: b.originCol,
-                        originRow: b.originRow,
-                        col: stateAtTick.col,
-                        row: stateAtTick.row,
-                        loopOffset: Math.max(0, fallbackTick - tailStart),
-                        customLoopPath: null
-                    }],
+                    loopBlockOffsets: grp.map(lb => {
+                        const lbLp = fbPaths.get(lb.id);
+                        const stateAtTick = bPathAt(lb, fallbackTick);
+                        return {
+                            id: lb.id,
+                            originCol: lb.originCol,
+                            originRow: lb.originRow,
+                            col: stateAtTick.col,
+                            row: stateAtTick.row,
+                            loopOffset: 0,
+                            customLoopPath: lb.id === primaryB.id ? null : lbLp
+                        };
+                    }),
                     centerCol,
                     centerRow,
                     centerX: GX + (centerCol + 0.5) * CELL,
                     centerY: GY + (centerRow + 0.5) * CELL
                 };
             });
+            function bPathAt(blk, t) {
+                return blk.path[Math.min(t, blk.path.length - 1)] || { col: blk.col, row: blk.row };
+            }
             blackHoleLoops = fallbackLoops;
             blackHoleLoop = fallbackLoops[0];
             bhPreMoveEndTick = fallbackTick;
@@ -1040,26 +1217,24 @@ function simulateGimmickBlockMoves() {
     const stepDuration = 100;
     const snColliderIds = new Set();
 
-    if (hasSupernova || hasBlackHole) {
+    if (hasSupernova) {
+        // 超新星爆発発生時（単独またはブラックホールとの同時発生）：
+        // 爆発コライダー・ブラックホール周回ブロック・およびそれらに因果関与するブロックのみを移動させ、無関係ブロックは初期位置に留める
         const activeEndTicks = new Map();
         const bhLoopBlockIds = new Set();
-        let maxExplosionTick = 0;
+        const maxExplosionTick = supernovas.reduce((mx, s) => Math.max(mx, s.tick), 0);
 
-        if (hasSupernova) {
-            maxExplosionTick = supernovas.reduce((mx, s) => Math.max(mx, s.tick), 0);
-
-            // 全爆発スポットに関係するブロックのIDと衝突直前ティックを収集
-            supernovas.forEach(s => {
-                const snPreMoveEndTick = Math.max(0, s.tick - 1);
-                s.colliders.forEach(c => {
-                    snColliderIds.add(c.id);
-                    const prev = activeEndTicks.get(c.id);
-                    if (prev === undefined || snPreMoveEndTick > prev) {
-                        activeEndTicks.set(c.id, snPreMoveEndTick);
-                    }
-                });
+        // 全爆発スポットに関係するブロックのIDと衝突直前ティックを収集
+        supernovas.forEach(s => {
+            const snPreMoveEndTick = Math.max(0, s.tick - 1);
+            s.colliders.forEach(c => {
+                snColliderIds.add(c.id);
+                const prev = activeEndTicks.get(c.id);
+                if (prev === undefined || snPreMoveEndTick > prev) {
+                    activeEndTicks.set(c.id, snPreMoveEndTick);
+                }
             });
-        }
+        });
 
         if (hasBlackHole) {
             const bhTick = bhPreMoveEndTick !== null ? bhPreMoveEndTick : 0;
@@ -1076,7 +1251,7 @@ function simulateGimmickBlockMoves() {
             });
         }
 
-        // 道を空ける・スイッチを切り替えるなど、特殊演出ブロックの移動に因果関与するブロックを連鎖的に収集
+        // 道を空ける・スイッチを切り替える・ストッパー壁になるなど、特殊演出ブロックの移動に因果関与するブロックを連鎖的に収集
         const originMap = new Map();
         const blockById = new Map();
         blocks.forEach(b => {
@@ -1096,10 +1271,7 @@ function simulateGimmickBlockMoves() {
                     if (t >= 1) {
                         const blocker = originMap.get(`${pos.col},${pos.row}`);
                         if (blocker && blocker.id !== b.id && !snColliderIds.has(blocker.id) && !bhLoopBlockIds.has(blocker.id)) {
-                            let reqTick = endTick;
-                            if (hasSupernova) {
-                                reqTick = Math.max(reqTick, Math.min(maxExplosionTick, blocker.path.length - 1));
-                            }
+                            const reqTick = Math.max(endTick, Math.min(maxExplosionTick, blocker.path.length - 1));
                             const prevTick = activeEndTicks.get(blocker.id);
                             if (prevTick === undefined || reqTick > prevTick) {
                                 activeEndTicks.set(blocker.id, reqTick);
@@ -1113,10 +1285,7 @@ function simulateGimmickBlockMoves() {
                             const curPos = other.path[Math.min(t, other.path.length - 1)];
                             if (prevPos && prevPos.col === pos.col && prevPos.row === pos.row &&
                                 curPos && (curPos.col !== pos.col || curPos.row !== pos.row)) {
-                                let reqTick = Math.min(t, other.path.length - 1);
-                                if (hasSupernova) {
-                                    reqTick = Math.max(reqTick, Math.min(maxExplosionTick, other.path.length - 1));
-                                }
+                                const reqTick = Math.max(Math.min(t, other.path.length - 1), Math.min(maxExplosionTick, other.path.length - 1));
                                 const prevTick = activeEndTicks.get(other.id);
                                 if (prevTick === undefined || reqTick > prevTick) {
                                     activeEndTicks.set(other.id, reqTick);
@@ -1126,15 +1295,21 @@ function simulateGimmickBlockMoves() {
                         });
                     }
 
-                    // スイッチマスを通過・出発している場合、それ以前にそのスイッチを切り替えたブロックも因果関与として追跡する
+                    // スイッチマスを通過・出発している場合、それより前にそのスイッチを切り替えたブロックも因果関与として追跡する
                     const g = getGimmick(pos.col, pos.row);
                     if (g && g.type === 'switch') {
+                        const selfEvAtT = switchEvents.find(e => e.blockId === b.id && e.col === pos.col && e.row === pos.row && (e.tick === t || (t === 0 && e.isDeparture && e.tick === 1)));
+                        const maxSubOrder = selfEvAtT ? selfEvAtT.subOrder : Infinity;
                         switchEvents.forEach(ev => {
-                            if (ev.col === pos.col && ev.row === pos.row && ev.tick <= t && ev.blockId && ev.blockId !== b.id) {
+                            const occurredBefore = (ev.tick < t) || (ev.tick === t && ev.subOrder < maxSubOrder);
+                            if (ev.col === pos.col && ev.row === pos.row && occurredBefore && ev.blockId && ev.blockId !== b.id) {
                                 if (snColliderIds.has(ev.blockId) || bhLoopBlockIds.has(ev.blockId)) return;
                                 const trigBlock = blockById.get(ev.blockId);
                                 if (!trigBlock) return;
-                                const reqTick = Math.min(ev.tick, trigBlock.path.length - 1);
+                                const reqTick = Math.max(
+                                    Math.min(ev.tick, trigBlock.path.length - 1),
+                                    Math.min(maxExplosionTick, trigBlock.path.length - 1)
+                                );
                                 const prevTick = activeEndTicks.get(ev.blockId);
                                 if (prevTick === undefined || reqTick > prevTick) {
                                     activeEndTicks.set(ev.blockId, reqTick);
@@ -1144,6 +1319,67 @@ function simulateGimmickBlockMoves() {
                         });
                     }
                 }
+
+                // 物理シミュレーションで実際に停止要因として記録されたストッパーブロックのみを因果関与として追跡する
+                b.stopBlockers.forEach(sb => {
+                    if (sb.tick > endTick + 1) return;
+                    if (sb.blockerId === b.id || snColliderIds.has(sb.blockerId) || bhLoopBlockIds.has(sb.blockerId)) return;
+                    const stopper = blockById.get(sb.blockerId);
+                    if (!stopper) return;
+                    const reqTick = Math.max(
+                        Math.min(sb.tick, stopper.path.length - 1),
+                        Math.min(maxExplosionTick, stopper.path.length - 1)
+                    );
+                    const prevTick = activeEndTicks.get(stopper.id);
+                    if (prevTick === undefined || reqTick > prevTick) {
+                        activeEndTicks.set(stopper.id, reqTick);
+                        changed = true;
+                    }
+                });
+            }
+        }
+
+        // Dual Event時はblock_move完了時点のmaxActiveMoveTickまでループブロックを先行移動させ、ループ開始座標も回転整列する
+        if (hasBlackHole) {
+            let maxActiveMoveTick = 0;
+            for (const tVal of activeEndTicks.values()) {
+                if (tVal > maxActiveMoveTick) maxActiveMoveTick = tVal;
+            }
+            const bhTick = bhPreMoveEndTick !== null ? bhPreMoveEndTick : 0;
+            if (maxActiveMoveTick > bhTick) {
+                const deltaTicks = maxActiveMoveTick - bhTick;
+                blackHoleLoops.forEach(lp => {
+                    const pLen = lp.loopPath.length;
+                    if (pLen > 0) {
+                        const rotP = ((deltaTicks % pLen) + pLen) % pLen;
+                        if (rotP > 0) {
+                            lp.loopPath = [...lp.loopPath.slice(rotP), ...lp.loopPath.slice(0, rotP)];
+                        }
+                    }
+                    if (Array.isArray(lp.loopBlockOffsets)) {
+                        lp.loopBlockOffsets.forEach(o => {
+                            const lb = blockById.get(o.id);
+                            const targetTick = lb ? Math.min(maxActiveMoveTick, lb.path.length - 1) : maxActiveMoveTick;
+                            activeEndTicks.set(o.id, targetTick);
+                            const stepDelta = Math.max(0, targetTick - bhTick);
+                            if (o.customLoopPath && o.customLoopPath.length > 0) {
+                                const cLen = o.customLoopPath.length;
+                                const rotC = ((stepDelta % cLen) + cLen) % cLen;
+                                if (rotC > 0) {
+                                    o.customLoopPath = [...o.customLoopPath.slice(rotC), ...o.customLoopPath.slice(0, rotC)];
+                                }
+                                const headPt = o.customLoopPath[(o.loopOffset || 0) % cLen];
+                                o.col = headPt.col;
+                                o.row = headPt.row;
+                            } else if (pLen > 0) {
+                                const headPt = lp.loopPath[(o.loopOffset || 0) % pLen];
+                                o.col = headPt.col;
+                                o.row = headPt.row;
+                            }
+                        });
+                    }
+                });
+                bhPreMoveEndTick = maxActiveMoveTick;
             }
         }
 
@@ -1168,14 +1404,38 @@ function simulateGimmickBlockMoves() {
                     });
                 }
             } else {
-                // 爆発やブラックホール等の特殊演出に関与しないブロックは初期位置にとどまり、移動アニメーションを行わない
+                // 超新星爆発に関与しないブロックは初期位置にとどまり、移動アニメーションを行わない
                 b.col = b.originCol;
                 b.row = b.originRow;
                 b.path = [{ col: b.originCol, row: b.originRow }];
             }
         });
+    } else if (hasBlackHole) {
+        // ブラックホール単独発生時：ループ外の移動ブロック（途中で壁停止・スイッチ切替を行うブロック等）も含め、全ブロックを bhPreMoveEndTick まで物理通りに移動させる
+        const bhEndTick = bhPreMoveEndTick !== null ? bhPreMoveEndTick : tickCount;
+        const totalDuration = Math.max(260, bhEndTick * stepDuration);
+        blocks.forEach(b => {
+            const clampedEnd = Math.min(bhEndTick, b.path.length - 1);
+            b.path = b.path.slice(0, clampedEnd + 1);
+            const lastPos = b.path[b.path.length - 1];
+            b.col = lastPos.col;
+            b.row = lastPos.row;
+            const hasMoved = b.path.some(p => p.col !== b.originCol || p.row !== b.originRow);
+            if (hasMoved && bhEndTick > 0) {
+                actualMoves.push({
+                    id: b.id,
+                    fromCol: b.originCol,
+                    fromRow: b.originRow,
+                    toCol: b.col,
+                    toRow: b.row,
+                    path: b.path,
+                    endTick: clampedEnd,
+                    duration: totalDuration
+                });
+            }
+        });
     } else {
-        // 通常時（超新星爆発なし）
+        // 通常時（超新星爆発もブラックホールもなし）
         const maxSteps = tickCount;
         const totalDuration = Math.max(260, maxSteps * stepDuration);
         blocks.forEach(b => {
@@ -1212,8 +1472,9 @@ function simulateGimmickBlockMoves() {
         finalSwitchIndices.set(key, 0);
     });
 
-    const filteredSwitchEvents = (hasSupernova || hasBlackHole)
-        ? switchEvents.filter(ev => {
+    let filteredSwitchEvents = switchEvents;
+    if (hasSupernova) {
+        filteredSwitchEvents = switchEvents.filter(ev => {
             if (!ev.blockId) return false;
             const b = blocks.find(blk => blk.id === ev.blockId);
             if (!b) return false;
@@ -1225,8 +1486,11 @@ function simulateGimmickBlockMoves() {
                 return true;
             }
             return ev.tick <= 0;
-        })
-        : switchEvents;
+        });
+    } else if (hasBlackHole) {
+        const bhEndTick = bhPreMoveEndTick !== null ? bhPreMoveEndTick : tickCount;
+        filteredSwitchEvents = switchEvents.filter(ev => ev.tick <= bhEndTick);
+    }
 
     if (hasSupernova || hasBlackHole) {
         filteredSwitchEvents.forEach(ev => {
@@ -1383,7 +1647,17 @@ function renderBlockMoveState(activeMoves, progress, elapsedOverride) {
             const p1 = m.path[segIdx + 1];
             currentC = p0.col + (p1.col - p0.col) * subT;
             currentR = p0.row + (p1.row - p0.row) * subT;
-            if (segProgress >= totalSegments) {
+            let alreadySettled = segProgress >= totalSegments;
+            if (!alreadySettled && p0.col === m.toCol && p0.row === m.toRow) {
+                alreadySettled = true;
+                for (let k = segIdx + 1; k <= totalSegments; k++) {
+                    if (m.path[k].col !== m.toCol || m.path[k].row !== m.toRow) {
+                        alreadySettled = false;
+                        break;
+                    }
+                }
+            }
+            if (alreadySettled) {
                 const endR = Math.round(currentR);
                 const endC = Math.round(currentC);
                 if (endR >= 0 && endR < ROWS && endC >= 0 && endC < COLS) {
@@ -2862,6 +3136,7 @@ function getMultiBlackHoleTimeline(holeCount) {
 
 function startBlackHole(loopDataOrList) {
     if (animId) { cancelAnimationFrame(animId); animId = null; }
+    applyFinalSwitchStates();
     phase = 'blackhole';
     if (startBtn) startBtn.disabled = true;
     updateResetCancelButtonUI();
@@ -2884,6 +3159,7 @@ function startBlackHole(loopDataOrList) {
             id: l.id || (idx + 1),
             loopPath: l.loopPath,
             loopBlockOffsets: l.loopBlockOffsets,
+            minLoopLen: getClusterMinLoopLen(l),
             centerCol: l.centerCol,
             centerRow: l.centerRow,
             centerX: l.centerX,
@@ -3312,6 +3588,62 @@ function renderHierarchicalBinaryBlackHoles(ctx, elapsed, holes, midX, midY, T_G
     drawEvaluatedBinaryBlackHoles(ctx, evalResult, elapsed, midX, midY, TM, BH_COLLAPSE_START, BH_COLLAPSE_END);
 }
 
+// 同一クラスタ内の異周期ブロック間で位相ロックを維持するため、クラスタ内の最小周回長を返す
+function getClusterMinLoopLen(hole, placedBlocks = null, holeIdx = -1) {
+    let minLen = (hole && Array.isArray(hole.loopPath) && hole.loopPath.length >= 2) ? hole.loopPath.length : Infinity;
+    if (hole && Array.isArray(hole.loopBlockOffsets)) {
+        hole.loopBlockOffsets.forEach(o => {
+            if (o && Array.isArray(o.customLoopPath) && o.customLoopPath.length >= 2 && o.customLoopPath.length < minLen) {
+                minLen = o.customLoopPath.length;
+            }
+        });
+    }
+    if (Array.isArray(placedBlocks)) {
+        placedBlocks.forEach(b => {
+            if (!b || !b.isLoopBlock) return;
+            if (holeIdx >= 0 && b.loopIndex !== undefined && b.loopIndex !== holeIdx) return;
+            if (Array.isArray(b.customLoopPath) && b.customLoopPath.length >= 2 && b.customLoopPath.length < minLen) {
+                minLen = b.customLoopPath.length;
+            }
+        });
+    }
+    return Number.isFinite(minLen) ? Math.max(2, minLen) : 2;
+}
+
+// 先行移動(10マス/秒)から速度段差ゼロで接続し、ナイキスト限界内で滑らかに指数加速する周回進行計算
+function computeBlackHoleLoopProgress(elapsed, loopLen, maxHalfMs = 500) {
+    const lN = Math.max(2, loopLen || 2);
+    const halfN = lN / 2;
+    const v0 = 10;
+    const effTHalf = Math.max(220, Math.min(maxHalfMs, (halfN / v0) * 1000));
+    const sAtHalf = v0 * (effTHalf / 1000);
+    const k = 1.85;
+    const maxSpeed = Math.max(15, Math.min(25, lN * 4.5));
+
+    if (elapsed < effTHalf) {
+        return {
+            loopS: v0 * (Math.max(0, elapsed) / 1000),
+            loopSpeed: 1,
+            effTHalf
+        };
+    }
+
+    const dtSec = (elapsed - effTHalf) / 1000;
+    const tCap = maxSpeed > v0 ? Math.log(maxSpeed / v0) / k : 0;
+    if (dtSec <= tCap) {
+        return {
+            loopS: sAtHalf + (v0 / k) * (Math.exp(k * dtSec) - 1),
+            loopSpeed: Math.exp(k * dtSec),
+            effTHalf
+        };
+    }
+    return {
+        loopS: sAtHalf + (v0 / k) * (Math.exp(k * tCap) - 1) + maxSpeed * (dtSec - tCap),
+        loopSpeed: maxSpeed / v0,
+        effTHalf
+    };
+}
+
 function getMultiHoleLoopBlockPosition(b, holes, elapsed, T_half, T_GROW_END, TM, forceCenter = null) {
     const targetHole = (b.loopIndex >= 0 && b.loopIndex < holes.length) ? holes[b.loopIndex] : null;
     const lp = (b.customLoopPath && b.customLoopPath.length > 0)
@@ -3323,33 +3655,17 @@ function getMultiHoleLoopBlockPosition(b, holes, elapsed, T_half, T_GROW_END, TM
             by: GY + (b.row + 0.5) * CELL,
             scale: 1,
             speed: 1,
+            effTHalf: T_half,
             col: b.col,
             row: b.row
         };
     }
 
     const lN = lp.length;
-    const halfN = lN / 2;
-    const v0 = halfN / Math.max(0.05, T_half / 1000);
-    const k = 2.2;
-    const maxSpeed = 14;
-
-    let loopS = 0;
-    let loopSpeed = 1;
-    if (elapsed < T_half) {
-        loopS = (halfN / T_half) * elapsed;
-        loopSpeed = 1;
-    } else {
-        const dtSec = (elapsed - T_half) / 1000;
-        const tCap = maxSpeed > v0 ? Math.log(maxSpeed / v0) / k : 0;
-        if (dtSec <= tCap) {
-            loopS = halfN + (v0 / k) * (Math.exp(k * dtSec) - 1);
-            loopSpeed = Math.exp(k * dtSec);
-        } else {
-            loopS = halfN + (v0 / k) * (Math.exp(k * tCap) - 1) + maxSpeed * (dtSec - tCap);
-            loopSpeed = maxSpeed / Math.max(0.1, v0);
-        }
-    }
+    const clusterMinLen = (typeof targetHole.minLoopLen === 'number' && targetHole.minLoopLen >= 2)
+        ? targetHole.minLoopLen
+        : getClusterMinLoopLen(targetHole);
+    const { loopS, loopSpeed, effTHalf } = computeBlackHoleLoopProgress(elapsed, clusterMinLen, T_half);
 
     const getCoordAt = (sVal) => {
         const modS = ((sVal % lN) + lN) % lN;
@@ -3386,6 +3702,7 @@ function getMultiHoleLoopBlockPosition(b, holes, elapsed, T_half, T_GROW_END, TM
         by: holeCurY + relY * orbitScale,
         scale: blockScale,
         speed: loopSpeed,
+        effTHalf,
         orbitScale,
         s_b,
         holeCurX,
@@ -3608,7 +3925,17 @@ function renderMultiBlackHoleState(elapsed) {
     }
 
     // 5. 矢印ギミック (Gimmicks)
-    const gimmickOccGrid = (elapsed < SUCK_BLOCKS_START) ? grid : EMPTY_DISPLAY_GRID;
+    const bhStaticGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+    if (elapsed < SUCK_BLOCKS_START) {
+        bhState.placedBlocks.forEach(b => {
+            if (!(b.isLoopBlock && b.loopIndex >= 0 && b.loopIndex < holes.length)) {
+                if (b.row >= 0 && b.row < ROWS && b.col >= 0 && b.col < COLS) {
+                    bhStaticGrid[b.row][b.col] = true;
+                }
+            }
+        });
+    }
+    const gimmickOccGrid = (elapsed < SUCK_BLOCKS_START) ? bhStaticGrid : EMPTY_DISPLAY_GRID;
     (st.gimmicks || []).forEach(g => {
         const arrowOrigX = GX + (g.col + 0.5) * CELL;
         const arrowOrigY = GY + (g.row + 0.5) * CELL;
@@ -3626,14 +3953,14 @@ function renderMultiBlackHoleState(elapsed) {
     });
 
     // 6. ブロック (Blocks) の描画（全ループブロックも最新ブラックホール位置に同期しワープゼロ）
-    const bhStaticGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
     const bhMovingRects = [];
     if (elapsed < SUCK_BLOCKS_START) {
         bhState.placedBlocks.forEach(b => {
             if (b.isLoopBlock && b.loopIndex >= 0 && b.loopIndex < holes.length) {
                 const pos = getMultiHoleLoopBlockPosition(b, holes, elapsed, T_half, T_GROW_END, TM);
-                if (elapsed >= T_half && pos.speed > 2.5 && pos.getCoordAt) {
-                    const trailCount = Math.min(4, Math.floor(pos.speed * 0.35));
+                const effHalf = typeof pos.effTHalf === 'number' ? pos.effTHalf : T_half;
+                if (elapsed >= effHalf && pos.speed > 1.35 && pos.getCoordAt) {
+                    const trailCount = Math.min(4, Math.max(1, Math.floor((pos.speed - 1.15) * 2.8)));
                     for (let t = trailCount; t >= 1; t--) {
                         const trailS = pos.s_b - t * Math.min(0.32, 1.0 / trailCount);
                         const tc = pos.getCoordAt(trailS);
@@ -3648,7 +3975,6 @@ function renderMultiBlackHoleState(elapsed) {
                 bhMovingRects.push({ x: pos.bx - sz / 2, y: pos.by - sz / 2, w: sz, h: sz });
                 drawBlockAtPixelCenter(pos.bx, pos.by, pos.scale, 0, 1, false, b.col, b.row);
             } else {
-                bhStaticGrid[b.row][b.col] = true;
                 drawMarioBlock(b.col, b.row);
             }
         });
@@ -3789,24 +4115,15 @@ function renderBlackHoleState(elapsed) {
         bhRadius = Math.max(0, 60 * Math.pow(1 - t, 2));
     }
 
-    // --- ループ回転の進行マス数 (s) の計算 ---
+    // --- ループ回転の進行マス数 (s) の計算（先行移動と速度連続・上限キャップ付き）---
     const loopPath = bhState.loopPath;
     const N = loopPath.length;
-    const halfN = N / 2;
     const T_half = 500;
-    let loopS = 0;
-    let loopSpeed = 1;
-
-    if (elapsed < T_half) {
-        loopS = (halfN / T_half) * elapsed;
-        loopSpeed = 1;
-    } else {
-        const dtSec = (elapsed - T_half) / 1000;
-        const v0 = halfN / 0.5; // マス/秒
-        const k = 2.2;
-        loopS = halfN + (v0 / k) * (Math.exp(k * dtSec) - 1);
-        loopSpeed = Math.exp(k * dtSec);
-    }
+    const primaryHole = (Array.isArray(bhState.holes) && bhState.holes[0]) ? bhState.holes[0] : bhState;
+    const clusterMinLen = getClusterMinLoopLen(primaryHole, bhState.placedBlocks, 0);
+    const primaryProg = computeBlackHoleLoopProgress(elapsed, clusterMinLen, T_half);
+    const loopS = primaryProg.loopS;
+    const loopSpeed = primaryProg.loopSpeed;
 
     const getLoopCoord = (sVal) => {
         const modS = ((sVal % N) + N) % N;
@@ -3927,7 +4244,15 @@ function renderBlackHoleState(elapsed) {
     }
 
     // 5. ギミック矢印 (Arrows) の描画
-    const singleBhOccGrid = (elapsed < SUCK_BLOCKS_START) ? grid : EMPTY_DISPLAY_GRID;
+    const singleStaticGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+    if (elapsed < SUCK_BLOCKS_START) {
+        bhState.placedBlocks.forEach(b => {
+            if (!b.isLoopBlock && b.row >= 0 && b.row < ROWS && b.col >= 0 && b.col < COLS) {
+                singleStaticGrid[b.row][b.col] = true;
+            }
+        });
+    }
+    const singleBhOccGrid = (elapsed < SUCK_BLOCKS_START) ? singleStaticGrid : EMPTY_DISPLAY_GRID;
     bhState.gimmicks.forEach(g => {
         const arrowOrigX = GX + (g.col + 0.5) * CELL;
         const arrowOrigY = GY + (g.row + 0.5) * CELL;
@@ -3946,8 +4271,8 @@ function renderBlackHoleState(elapsed) {
     });
 
     // 6. ブロック (Blocks) の描画
-    const singleStaticGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
     const singleMovingRects = [];
+    const getSingleBlockLoopLen = (b) => (b.customLoopPath && b.customLoopPath.length > 0) ? b.customLoopPath.length : N;
     const getSingleLoopCoord = (b, sVal) => {
         if (b.customLoopPath && b.customLoopPath.length > 0) {
             const lp = b.customLoopPath;
@@ -3968,12 +4293,13 @@ function renderBlackHoleState(elapsed) {
         // 回転中: 各ループブロックの高速周回＆残像描画
         bhState.placedBlocks.forEach(b => {
             if (b.isLoopBlock) {
-                const s_b = loopS + b.loopOffset;
+                const bProg = primaryProg;
+                const s_b = bProg.loopS + b.loopOffset;
                 const curCoord = getSingleLoopCoord(b, s_b);
 
                 // 加速時の残像 (モーションブラー)
-                if (elapsed >= T_half && loopSpeed > 3) {
-                    const trailCount = Math.min(5, Math.floor(loopSpeed * 0.35));
+                if (elapsed >= bProg.effTHalf && bProg.loopSpeed > 1.35) {
+                    const trailCount = Math.min(5, Math.max(1, Math.floor((bProg.loopSpeed - 1.15) * 3.2)));
                     for (let t = trailCount; t >= 1; t--) {
                         const trailS = s_b - t * Math.min(0.35, 1.2 / trailCount);
                         const tc = getSingleLoopCoord(b, trailS);
@@ -3994,17 +4320,13 @@ function renderBlackHoleState(elapsed) {
                 drawMarioBlock(curCoord.col, curCoord.row, false);
             } else {
                 // ループ外の静止ブロック
-                singleStaticGrid[b.row][b.col] = true;
                 drawMarioBlock(b.col, b.row);
             }
         });
     } else {
         // 吸引中: 各ブロックがその瞬間の位置からブラックホール中心へ吸い込まれる
         if (elapsed < SUCK_BLOCKS_END) {
-            const dtSecSuck = (SUCK_BLOCKS_START - T_half) / 1000;
-            const v0 = halfN / 0.5;
-            const k = 2.2;
-            const loopSAtSuck = halfN + (v0 / k) * (Math.exp(k * dtSecSuck) - 1);
+            const primarySuckProg = computeBlackHoleLoopProgress(SUCK_BLOCKS_START, clusterMinLen, T_half);
 
             bhState.placedBlocks.forEach(b => {
                 let bOrigX = GX + (b.col + 0.5) * CELL;
@@ -4012,7 +4334,8 @@ function renderBlackHoleState(elapsed) {
                 let curCoordAtSuck = null;
 
                 if (b.isLoopBlock) {
-                    const s_b_suck = loopSAtSuck + b.loopOffset;
+                    const suckLoopS = primarySuckProg.loopS;
+                    const s_b_suck = suckLoopS + b.loopOffset;
                     curCoordAtSuck = getSingleLoopCoord(b, s_b_suck);
                     bOrigX = GX + (curCoordAtSuck.col + 0.5) * CELL;
                     bOrigY = GY + (curCoordAtSuck.row + 0.5) * CELL;
@@ -4262,6 +4585,7 @@ function getDualEventTimeline(extraTime, holeCount) {
 
 function startDualSupernovaBlackHole(snData, bhData) {
     if (animId) { cancelAnimationFrame(animId); animId = null; }
+    applyFinalSwitchStates();
     phase = 'dual_event';
     if (startBtn) startBtn.disabled = true;
     updateResetCancelButtonUI();
@@ -4333,6 +4657,7 @@ function startDualSupernovaBlackHole(snData, bhData) {
             id: l.id || (idx + 1),
             loopPath: l.loopPath,
             loopBlockOffsets: l.loopBlockOffsets,
+            minLoopLen: getClusterMinLoopLen(l),
             centerCol: l.centerCol,
             centerRow: l.centerRow,
             centerX: l.centerX,
@@ -4776,24 +5101,14 @@ function renderDualEventState(elapsed, dtScale = 1) {
 
     const loopPath = bh.loopPath;
     const N = loopPath.length;
-    const halfN = N / 2;
-    const v0 = halfN / (T_HALF / 1000);
-    const k = 2.25;
-    let loopS = 0;
-    let loopSpeed = 1;
+    const effectiveDualElapsed = Math.min(elapsed, LOOP_FREEZE_TIME);
+    const dualPrimaryHole = (Array.isArray(deState.holes) && deState.holes[0]) ? deState.holes[0] : bh;
+    const dualClusterMinLen = getClusterMinLoopLen(dualPrimaryHole, deState.placedBlocks, 0);
+    const dualPrimaryProg = computeBlackHoleLoopProgress(effectiveDualElapsed, dualClusterMinLen, T_HALF);
+    const loopS = dualPrimaryProg.loopS;
+    const loopSpeed = dualPrimaryProg.loopSpeed;
 
-    if (elapsed < T_HALF) {
-        loopS = (halfN / T_HALF) * elapsed;
-        loopSpeed = 1;
-    } else {
-        const effectiveElapsed = Math.min(elapsed, LOOP_FREEZE_TIME);
-        const dtSec = (effectiveElapsed - T_HALF) / 1000;
-        loopS = halfN + (v0 / k) * (Math.exp(k * dtSec) - 1);
-        loopSpeed = Math.exp(k * dtSec);
-    }
-
-    const getHoleLoopCoord = (holeData, sVal) => {
-        const lp = holeData.loopPath;
+    const getPathCoord = (lp, sVal) => {
         const lN = lp.length;
         const modS = ((sVal % lN) + lN) % lN;
         const idx = Math.floor(modS);
@@ -4805,9 +5120,17 @@ function renderDualEventState(elapsed, dtScale = 1) {
             row: p0.row + (p1.row - p0.row) * sub
         };
     };
-    const getLoopCoord = (sVal, holeIdx = 0) => {
-        const targetHole = (deState.holes && deState.holes[holeIdx]) ? deState.holes[holeIdx] : bh;
-        return getHoleLoopCoord(targetHole, sVal);
+    const getDualBlockLoopPath = (b) => {
+        if (b && b.customLoopPath && b.customLoopPath.length > 0) return b.customLoopPath;
+        const hIdx = (b && b.loopIndex !== undefined && b.loopIndex >= 0) ? b.loopIndex : 0;
+        const targetHole = (deState.holes && deState.holes[hIdx]) ? deState.holes[hIdx] : bh;
+        return targetHole.loopPath;
+    };
+    const getDualBlockClusterMinLen = (b) => {
+        const hIdx = (b && b.loopIndex !== undefined && b.loopIndex >= 0) ? b.loopIndex : 0;
+        if (hIdx === 0) return dualClusterMinLen;
+        const targetHole = (deState.holes && deState.holes[hIdx]) ? deState.holes[hIdx] : bh;
+        return getClusterMinLoopLen(targetHole, deState.placedBlocks, hIdx);
     };
 
     // --- レンダリング開始 ---
@@ -4924,7 +5247,15 @@ function renderDualEventState(elapsed, dtScale = 1) {
     }
 
     // 5. ギミック矢印 (Arrows)
-    const dualOccGrid = (elapsed < SUCK_BLOCKS_START) ? grid : EMPTY_DISPLAY_GRID;
+    const dualStaticGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+    if (elapsed < SUCK_BLOCKS_START) {
+        deState.placedBlocks.forEach(b => {
+            if (!b.isCollider && !b.isLoopBlock && b.row >= 0 && b.row < ROWS && b.col >= 0 && b.col < COLS) {
+                dualStaticGrid[b.row][b.col] = true;
+            }
+        });
+    }
+    const dualOccGrid = (elapsed < SUCK_BLOCKS_START) ? dualStaticGrid : EMPTY_DISPLAY_GRID;
     deState.gimmicks.forEach(g => {
         const arrowOrigX = GX + (g.col + 0.5) * CELL;
         const arrowOrigY = GY + (g.row + 0.5) * CELL;
@@ -4942,7 +5273,6 @@ function renderDualEventState(elapsed, dtScale = 1) {
     });
 
     // 6. ループブロック & 他のブロック達の描画
-    const dualStaticGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
     const dualMovingRects = [];
     if (isMultiBH && bhEval) {
         const dualGrowEnd = bhEval.plan.T_GROW_END;
@@ -4951,8 +5281,9 @@ function renderDualEventState(elapsed, dtScale = 1) {
                 if (b.isCollider) return;
                 if (b.isLoopBlock) {
                     const pos = getMultiHoleLoopBlockPosition(b, holes, elapsed, T_HALF, dualGrowEnd, TM_DUAL);
-                    if (elapsed >= T_HALF && pos.speed > 2.5 && pos.getCoordAt) {
-                        const trailCount = Math.min(4, Math.floor(pos.speed * 0.35));
+                    const effHalf = typeof pos.effTHalf === 'number' ? pos.effTHalf : T_HALF;
+                    if (elapsed >= effHalf && pos.speed > 1.35 && pos.getCoordAt) {
+                        const trailCount = Math.min(4, Math.max(1, Math.floor((pos.speed - 1.15) * 2.8)));
                         for (let t = trailCount; t >= 1; t--) {
                             const trailS = pos.s_b - t * Math.min(0.32, 1.0 / trailCount);
                             const tc = pos.getCoordAt(trailS);
@@ -4967,7 +5298,6 @@ function renderDualEventState(elapsed, dtScale = 1) {
                     dualMovingRects.push({ x: pos.bx - sz / 2, y: pos.by - sz / 2, w: sz, h: sz });
                     drawBlockAtPixelCenter(pos.bx, pos.by, pos.scale, 0, 1, false, b.col, b.row);
                 } else {
-                    dualStaticGrid[b.row][b.col] = true;
                     drawMarioBlock(b.col, b.row);
                 }
             });
@@ -4993,15 +5323,19 @@ function renderDualEventState(elapsed, dtScale = 1) {
         deState.placedBlocks.forEach(b => {
             if (b.isCollider) return;
             if (b.isLoopBlock) {
-                const hIdx = (b.loopIndex !== undefined && b.loopIndex >= 0) ? b.loopIndex : 0;
-                const s_b = loopS + b.loopOffset;
-                const curCoord = getLoopCoord(s_b, hIdx);
+                const bLp = getDualBlockLoopPath(b);
+                const bClusterMinLen = getDualBlockClusterMinLen(b);
+                const bProg = bClusterMinLen === dualClusterMinLen
+                    ? dualPrimaryProg
+                    : computeBlackHoleLoopProgress(effectiveDualElapsed, bClusterMinLen, T_HALF);
+                const s_b = bProg.loopS + b.loopOffset;
+                const curCoord = getPathCoord(bLp, s_b);
 
-                if (elapsed >= T_HALF && loopSpeed > 3) {
-                    const trailCount = Math.min(5, Math.floor(loopSpeed * 0.35));
+                if (elapsed >= bProg.effTHalf && bProg.loopSpeed > 1.35) {
+                    const trailCount = Math.min(5, Math.max(1, Math.floor((bProg.loopSpeed - 1.15) * 3.2)));
                     for (let t = trailCount; t >= 1; t--) {
                         const trailS = s_b - t * Math.min(0.35, 1.2 / trailCount);
-                        const tc = getLoopCoord(trailS, hIdx);
+                        const tc = getPathCoord(bLp, trailS);
                         ctx.save();
                         ctx.globalAlpha = 0.12 * (1 - t / (trailCount + 1));
                         drawMarioBlock(tc.col, tc.row, false);
@@ -5016,13 +5350,11 @@ function renderDualEventState(elapsed, dtScale = 1) {
                 });
                 drawMarioBlock(curCoord.col, curCoord.row, false);
             } else {
-                dualStaticGrid[b.row][b.col] = true;
                 drawMarioBlock(b.col, b.row);
             }
         });
     } else if (elapsed < SUCK_BLOCKS_END) {
-        const dtSecFreeze = (LOOP_FREEZE_TIME - T_HALF) / 1000;
-        const loopSAtFreeze = halfN + (v0 / k) * (Math.exp(k * dtSecFreeze) - 1);
+        const freezePrimaryProg = computeBlackHoleLoopProgress(LOOP_FREEZE_TIME, dualClusterMinLen, T_HALF);
 
         let pullEase = 0;
         let rotAngle = 0;
@@ -5049,9 +5381,13 @@ function renderDualEventState(elapsed, dtScale = 1) {
             let drawRow = b.row;
 
             if (b.isLoopBlock) {
-                const hIdx = (b.loopIndex !== undefined && b.loopIndex >= 0) ? b.loopIndex : 0;
-                const s_b_freeze = loopSAtFreeze + b.loopOffset;
-                const curCoordAtFreeze = getLoopCoord(s_b_freeze, hIdx);
+                const bLp = getDualBlockLoopPath(b);
+                const bClusterMinLen = getDualBlockClusterMinLen(b);
+                const freezeLoopS = bClusterMinLen === dualClusterMinLen
+                    ? freezePrimaryProg.loopS
+                    : computeBlackHoleLoopProgress(LOOP_FREEZE_TIME, bClusterMinLen, T_HALF).loopS;
+                const s_b_freeze = freezeLoopS + b.loopOffset;
+                const curCoordAtFreeze = getPathCoord(bLp, s_b_freeze);
                 drawCol = curCoordAtFreeze.col;
                 drawRow = curCoordAtFreeze.row;
             }
@@ -9253,7 +9589,7 @@ function computeStageSolvableUncached(stage) {
     const getDirsAt = (r, c) => {
         const g = gimmickAt[r][c];
         if (!g) return null;
-        if (g.type === 'switch') return getSwitchDirSequence(g);
+        if (g.type === 'switch') return Array.from(new Set(getSwitchDirSequence(g)));
         if (g.type === 'step' || g.type === 'dash') return [g.dir];
         return null;
     };
@@ -9468,7 +9804,7 @@ function computeStageSolvableUncached(stage) {
                 if (!dirs) continue;
                 let hasBoundaryOrPresent = false;
                 const candStoppers = [];
-                for (const d of dirs) {
+                for (const d of Array.from(new Set(dirs))) {
                     const dv = DELTA[d];
                     if (!dv) continue;
                     const nr = r + dv[0], nc = c + dv[1];

@@ -221,12 +221,17 @@
             return parts.join('|');
         };
 
-        const consumeSwitchAt = (col, row) => {
+        let lastSwitchAdvanceTick = 0;
+        const consumeSwitchAt = (col, row, tick = 0) => {
             const sw = simSwitches.get(`${col},${row}`);
             if (!sw) return null;
+            const prevIdx = sw.index;
             const activeDir = sw.seq[sw.index];
             if (sw.index < sw.seq.length - 1) {
                 sw.index++;
+            }
+            if (sw.index !== prevIdx) {
+                lastSwitchAdvanceTick = Math.max(lastSwitchAdvanceTick, tick);
             }
             return { dir: activeDir, mode: sw.moveType, steps: sw.steps };
         };
@@ -281,7 +286,7 @@
             }
         }
 
-        const maxTicks = 300;
+        const maxTicks = 1200;
         let tickCount = 0;
         let lastStopTick = 0;
         const supernovas = [];
@@ -412,12 +417,13 @@
                     if (grp.length > 1) {
                         const nc = cellIdx % COLS;
                         const nr = (cellIdx - nc) / COLS;
+                        const colliderIds = grp.map(b => b.id);
                         for (let k = 0; k < grp.length; k++) {
                             grp[k].isMoving = false;
                             intentions.delete(grp[k].id);
                         }
                         collided = true;
-                        candidateSpots.push({ nc, nr });
+                        candidateSpots.push({ nc, nr, colliderIds });
                     }
                 });
                 if (collided) {
@@ -433,6 +439,15 @@
                         }
                         if (hasStuckOccupant) continue;
                         if (!supernovas.some(s => s.col === sp.nc && s.row === sp.nr)) {
+                            for (let ci = 0; ci < sp.colliderIds.length; ci++) {
+                                const cid = sp.colliderIds[ci];
+                                for (let bi = 0; bi < blocks.length; bi++) {
+                                    if (blocks[bi].id === cid && blocks[bi].startedOnSwitch) {
+                                        consumeSwitchAt(blocks[bi].col, blocks[bi].row, tickCount);
+                                        blocks[bi].startedOnSwitch = false;
+                                    }
+                                }
+                            }
                             supernovas.push({ col: sp.nc, row: sp.nr, tick: tickCount });
                             sameCellCollisionOccurred = true;
                         }
@@ -455,7 +470,7 @@
             for (let i = 0; i < blocks.length; i++) {
                 const b = blocks[i];
                 if (b.isMoving && intentions.has(b.id) && b.startedOnSwitch) {
-                    consumeSwitchAt(b.col, b.row);
+                    consumeSwitchAt(b.col, b.row, tickCount);
                     b.startedOnSwitch = false;
                 }
             }
@@ -471,7 +486,7 @@
 
                     const g = gimmickAt[b.row][b.col];
                     if (g && g.type === 'switch') {
-                        const swRes = consumeSwitchAt(b.col, b.row);
+                        const swRes = consumeSwitchAt(b.col, b.row, tickCount);
                         if (swRes) {
                             b.dir = swRes.dir;
                             b.mode = swRes.mode;
@@ -520,19 +535,116 @@
                     });
                 }
 
-                let prevSystemTick = -1;
-                for (let hi = systemHistory.length - 2; hi >= 0; hi--) {
-                    const sh = systemHistory[hi];
-                    if (sh.tick < lastStopTick) break;
-                    if (sh.key === sysStateKey && (tickCount - sh.tick) >= 2) {
-                        prevSystemTick = sh.tick;
+                const stableBaseTick = Math.max(lastStopTick, lastSwitchAdvanceTick);
+                if ((tickCount - stableBaseTick) >= 2) {
+                    let prevSystemTick = -1;
+                    for (let hi = systemHistory.length - 2; hi >= 0; hi--) {
+                        const sh = systemHistory[hi];
+                        if (sh.tick < stableBaseTick) break;
+                        if (sh.key === sysStateKey && (tickCount - sh.tick) >= 2) {
+                            prevSystemTick = sh.tick;
+                            break;
+                        }
+                    }
+
+                    if (prevSystemTick !== -1) {
+                        blackHoleCount = stillMoving.length;
                         break;
                     }
-                }
 
-                if (prevSystemTick !== -1) {
-                    blackHoleCount = stillMoving.length;
-                    break;
+                    // 独立クラスタ分解による高速確定（互いに素な異周期多重ループ対応）
+                    let allHaveCycle = true;
+                    const indPeriods = new Array(stillMoving.length);
+                    const indCellMasks = new Array(stillMoving.length);
+                    for (let i = 0; i < stillMoving.length; i++) {
+                        const b = stillMoving[i];
+                        const curH = b.history[tickCount];
+                        let foundPrev = -1;
+                        for (let t = tickCount - 2; t >= stableBaseTick; t--) {
+                            const h = b.history[t];
+                            if (
+                                h &&
+                                h.col === curH.col &&
+                                h.row === curH.row &&
+                                h.dir === curH.dir &&
+                                h.mode === curH.mode &&
+                                h.remainingSteps === curH.remainingSteps
+                            ) {
+                                foundPrev = t;
+                                break;
+                            }
+                        }
+                        if (foundPrev === -1) {
+                            allHaveCycle = false;
+                            break;
+                        }
+                        const p = tickCount - foundPrev;
+                        indPeriods[i] = p;
+                        let cm = 0;
+                        for (let k = 0; k < p; k++) {
+                            const hk = b.history[foundPrev + k];
+                            cm |= (1 << (hk.row * COLS + hk.col));
+                        }
+                        indCellMasks[i] = cm;
+                    }
+
+                    if (allHaveCycle) {
+                        let usedBits = 0;
+                        let allClustersOk = true;
+                        for (let i = 0; i < stillMoving.length; i++) {
+                            if (usedBits & (1 << i)) continue;
+                            usedBits |= (1 << i);
+                            const grpIndices = [i];
+                            let unionCells = indCellMasks[i];
+                            let added = true;
+                            while (added) {
+                                added = false;
+                                for (let j = 0; j < stillMoving.length; j++) {
+                                    if (usedBits & (1 << j)) continue;
+                                    if (unionCells & indCellMasks[j]) {
+                                        usedBits |= (1 << j);
+                                        grpIndices.push(j);
+                                        unionCells |= indCellMasks[j];
+                                        added = true;
+                                    }
+                                }
+                            }
+                            if (grpIndices.length > 1) {
+                                let clusterMatched = false;
+                                for (let t = tickCount - 2; t >= stableBaseTick; t--) {
+                                    let same = true;
+                                    for (let gi = 0; gi < grpIndices.length; gi++) {
+                                        const lb = stillMoving[grpIndices[gi]];
+                                        const hPrev = lb.history[t];
+                                        const hCur = lb.history[tickCount];
+                                        if (
+                                            !hPrev || !hCur ||
+                                            hPrev.col !== hCur.col ||
+                                            hPrev.row !== hCur.row ||
+                                            hPrev.dir !== hCur.dir ||
+                                            hPrev.mode !== hCur.mode ||
+                                            hPrev.remainingSteps !== hCur.remainingSteps
+                                        ) {
+                                            same = false;
+                                            break;
+                                        }
+                                    }
+                                    if (same) {
+                                        clusterMatched = true;
+                                        break;
+                                    }
+                                }
+                                if (!clusterMatched) {
+                                    allClustersOk = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if (allClustersOk) {
+                            blackHoleCount = stillMoving.length;
+                            break;
+                        }
+                    }
                 }
             }
         }
@@ -1045,7 +1157,7 @@
         const getDirsAt = (r, c) => {
             const g = gimmickAt[r][c];
             if (!g) return null;
-            if (g.type === 'switch') return getSwitchDirSequence(g);
+            if (g.type === 'switch') return Array.from(new Set(getSwitchDirSequence(g)));
             if (g.type === 'step' || g.type === 'dash') return [g.dir];
             return null;
         };
@@ -1066,8 +1178,9 @@
                     if (!dirs) continue;
                     const isDash = (g.type === 'dash' || (g.type === 'switch' && getEffectiveGimmickMoveType(g) === 'dash'));
                     const maxSteps = isDash ? ROWS + COLS : Math.max(1, Number(g.steps) || 1);
-                    for (let di = 0; di < dirs.length; di++) {
-                        const dv = DIR_DELTA[dirs[di]];
+                    const uniqueDirs = Array.from(new Set(dirs));
+                    for (let di = 0; di < uniqueDirs.length; di++) {
+                        const dv = DIR_DELTA[uniqueDirs[di]];
                         if (!dv) continue;
                         let nr = r + dv[0];
                         let nc = c + dv[1];
@@ -1103,8 +1216,9 @@
                     if (!dirs) continue;
                     const isDash = (g.type === 'dash' || (g.type === 'switch' && getEffectiveGimmickMoveType(g) === 'dash'));
                     const maxSteps = isDash ? ROWS + COLS : Math.max(1, Number(g.steps) || 1);
-                    for (let di = 0; di < dirs.length; di++) {
-                        const dv = DIR_DELTA[dirs[di]];
+                    const uniqueDirs = Array.from(new Set(dirs));
+                    for (let di = 0; di < uniqueDirs.length; di++) {
+                        const dv = DIR_DELTA[uniqueDirs[di]];
                         if (!dv) continue;
                         let nr = cur.r + dv[0];
                         let nc = cur.c + dv[1];
@@ -1348,8 +1462,9 @@
                     if (!dirs) continue;
                     let satisfied = false;
                     const cands = [];
-                    for (let di = 0; di < dirs.length; di++) {
-                        const dv = DIR_DELTA[dirs[di]];
+                    const uniqueDirs = Array.from(new Set(dirs));
+                    for (let di = 0; di < uniqueDirs.length; di++) {
+                        const dv = DIR_DELTA[uniqueDirs[di]];
                         if (!dv) continue;
                         const nr = r + dv[0];
                         const nc = c + dv[1];

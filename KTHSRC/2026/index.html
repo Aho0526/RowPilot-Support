@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高知工業漕艇部 | Kochi Kogyo Rowing Club</title>
+    <meta name="description" content="高知県立高知工業高等学校 漕艇部（ボート部）公式紹介ページ。11年連続インターハイ出場、男子・女子それぞれの活動や競技の魅力を紹介します。">
+    <link rel="canonical" href="https://rowpilot.jp/KTHSRC/2026/">
+    <meta property="og:title" content="高知工業漕艇部 | Kochi Kogyo Rowing Club">
+    <meta property="og:description" content="高知県立高知工業高等学校 漕艇部（ボート部）公式紹介ページ。男子・女子それぞれの活動や競技の魅力を紹介します。">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://rowpilot.jp/KTHSRC/2026/">
+    <meta property="og:image" content="https://rowpilot.jp/KTHSRC/2026/pictures/anyway/PV%E5%86%99%E7%9C%9F260314_19.webp">
+    <link rel="icon" href="kasuityou/rowing.webp" type="image/webp">
+    <link rel="preload" as="image" href="Movies/posters/DJI_0597.webp">
+    <link rel="preload" as="image" href="Movies/posters/DJI_0334.webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Outfit:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=3">
+    <style>
+        .landing-page {
+            background: var(--bg-dark);
+        }
+
+        .landing-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 28px;
+            pointer-events: none;
+            background: linear-gradient(180deg, rgba(3, 7, 18, 0.72) 0%, rgba(3, 7, 18, 0) 100%);
+        }
+
+        .landing-header img {
+            width: 44px;
+            height: auto;
+        }
+
+        .landing-header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.02rem;
+            font-weight: 900;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            line-height: 1.2;
+        }
+
+        .landing-header p {
+            font-size: 0.74rem;
+            letter-spacing: 0.3em;
+            color: #cbd5e1;
+            margin-top: 2px;
+        }
+
+        .split {
+            display: flex;
+            height: 100vh;
+            height: 100dvh;
+            min-height: 540px;
+        }
+
+        .split-panel {
+            position: relative;
+            flex: 1;
+            display: flex;
+            align-items: flex-end;
+            overflow: hidden;
+            isolation: isolate;
+            color: #ffffff;
+            transition: flex 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .split-panel + .split-panel {
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .split-bg,
+        .split-video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -2;
+            transition: transform 1.2s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.6s ease;
+        }
+
+        .split-video {
+            opacity: 0;
+        }
+
+        .split-panel.is-playing .split-video {
+            opacity: 1;
+        }
+
+        .split-shade {
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            background: linear-gradient(180deg, rgba(3, 7, 18, 0.25) 0%, rgba(3, 7, 18, 0.15) 45%, rgba(3, 7, 18, 0.88) 100%);
+            transition: background 0.5s ease;
+        }
+
+        .split-content {
+            width: 100%;
+            padding: 0 56px 56px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+        }
+
+        .split-label {
+            font-family: 'Outfit', sans-serif;
+            font-size: clamp(3.6rem, 7.5vw, 6.8rem);
+            font-weight: 900;
+            line-height: 0.92;
+            text-transform: uppercase;
+            letter-spacing: 0.01em;
+            text-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        .split-sub {
+            margin-top: 10px;
+            font-size: 0.92rem;
+            letter-spacing: 0.34em;
+            color: #cbd5e1;
+        }
+
+        .split-arrow {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.6rem;
+            color: rgba(255, 255, 255, 0.55);
+            padding-bottom: 6px;
+            transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1), color 0.35s ease;
+        }
+
+        .split-panel:hover .split-arrow,
+        .split-panel:focus-visible .split-arrow {
+            transform: translateX(10px);
+            color: var(--accent-bright);
+        }
+
+        @media (hover: hover) and (min-width: 769px) {
+            .split:hover .split-panel {
+                flex: 0.84;
+            }
+
+            .split .split-panel:hover {
+                flex: 1.32;
+            }
+
+            .split-panel:hover .split-bg,
+            .split-panel:hover .split-video {
+                transform: scale(1.04);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .landing-header {
+                justify-content: flex-start;
+                padding: 18px 22px;
+            }
+
+            .landing-header img {
+                width: 36px;
+            }
+
+            .landing-header h1 {
+                font-size: 0.9rem;
+            }
+
+            .split {
+                flex-direction: column;
+            }
+
+            .split-panel + .split-panel {
+                border-left: none;
+                border-top: 1px solid rgba(255, 255, 255, 0.12);
+            }
+
+            .split-content {
+                padding: 0 26px 30px;
+            }
+
+            .split-label {
+                font-size: clamp(3rem, 13vw, 4.4rem);
+            }
+
+            .split-sub {
+                margin-top: 6px;
+                font-size: 0.84rem;
+            }
+        }
+    </style>
+</head>
+
+<body class="landing-page">
+    <header class="landing-header">
+        <img src="kasuityou/rowing.webp" alt="高知工業漕艇部 エンブレム" fetchpriority="high">
+        <div>
+            <h1>Kochi Kogyo Rowing</h1>
+            <p>高知工業漕艇部</p>
+        </div>
+    </header>
+
+    <main class="split">
+        <a href="boys/" class="split-panel boys">
+            <img class="split-bg" src="Movies/posters/DJI_0597.webp" alt="" aria-hidden="true">
+            <video class="split-video" muted loop playsinline preload="none" data-src="Movies/DJI_0597.mp4" aria-hidden="true"></video>
+            <div class="split-shade" aria-hidden="true"></div>
+            <div class="split-content">
+                <div>
+                    <h2 class="split-label">Boys</h2>
+                    <p class="split-sub">男子</p>
+                </div>
+                <span class="split-arrow" aria-hidden="true">→</span>
+            </div>
+        </a>
+        <a href="girls/" class="split-panel girls">
+            <img class="split-bg" src="Movies/posters/DJI_0334.webp" alt="" aria-hidden="true">
+            <video class="split-video" muted loop playsinline preload="none" data-src="Movies/DJI_0334.mp4" aria-hidden="true"></video>
+            <div class="split-shade" aria-hidden="true"></div>
+            <div class="split-content">
+                <div>
+                    <h2 class="split-label">Girls</h2>
+                    <p class="split-sub">女子</p>
+                </div>
+                <span class="split-arrow" aria-hidden="true">→</span>
+            </div>
+        </a>
+    </main>
+
+    <script>
+        (function () {
+            var canHover = window.matchMedia('(hover: hover) and (min-width: 769px)').matches;
+            var saveData = navigator.connection && navigator.connection.saveData;
+            if (!canHover || saveData) return;
+
+            document.querySelectorAll('.split-panel').forEach(function (panel) {
+                var video = panel.querySelector('.split-video');
+                if (!video) return;
+                panel.addEventListener('mouseenter', function () {
+                    if (!video.dataset.loaded) {
+                        video.src = video.dataset.src;
+                        video.dataset.loaded = '1';
+                    }
+                    video.play().then(function () {
+                        panel.classList.add('is-playing');
+                    }).catch(function () {});
+                });
+                panel.addEventListener('mouseleave', function () {
+                    panel.classList.remove('is-playing');
+                    video.pause();
+                });
+            });
+        })();
+    </script>
+</body>
+
+</html>

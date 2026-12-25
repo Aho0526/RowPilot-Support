@@ -3,7 +3,7 @@ import thinkHtml from "./private/think.html";
 const SUPPORTED_LANGS = new Set(["en", "de", "fr", "es", "it", "zh", "ko"]);
 const STATIC_ASSET_EXT_RE = /\.(?:css|js|mjs|json|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|mp4|webm|pdf|txt|xml|map)$/i;
 const VIDEO_EXT_RE = /\.(?:mp4|webm|mov)$/i;
-const R2_MEDIA_PATH_RE = /^\/2027KTHSRC\/(?:Movies|pictures|kasuityou)\/.+/;
+const R2_MEDIA_PATH_RE = /^\/KTHSRC\/\d{4}\/(?:Movies|pictures|kasuityou)\/.+/;
 
 const MIME_BY_EXT = {
   ".mp4": "video/mp4",
@@ -364,6 +364,52 @@ function isTeamsSpaRoute(pathname) {
   return false;
 }
 
+async function handleWebApiProxy(request, env, url) {
+  if (request.method !== "OPTIONS" && request.headers.get("X-RowPilot-Web") !== "1") {
+    return new Response(JSON.stringify({ error: "Invalid web API request" }), {
+      status: 403,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+  const strippedPath = url.pathname.slice("/web-api".length) || "/";
+  const headers = new Headers(request.headers);
+  headers.set("X-RowPilot-Proxy-Prefix", "/web-api");
+
+  if (env.API && typeof env.API.fetch === "function") {
+    const targetUrl = new URL(strippedPath + url.search, url.origin);
+    const forwardInit = {
+      method: request.method,
+      headers,
+      redirect: "manual"
+    };
+    if (request.cf && typeof request.cf === "object") {
+      forwardInit.cf = request.cf;
+    }
+    if (request.method !== "GET" && request.method !== "HEAD" && request.body) {
+      forwardInit.body = request.body;
+      forwardInit.duplex = "half";
+    }
+    const forwarded = new Request(targetUrl.toString(), forwardInit);
+    if (request.cf && typeof request.cf === "object" && !forwarded.cf) {
+      Object.defineProperty(forwarded, "cf", { value: request.cf, configurable: true });
+    }
+    return env.API.fetch(forwarded);
+  }
+  const fallbackBase = env.API_FALLBACK_ORIGIN || "https://rowpilot-api.rowpilot-jp.workers.dev";
+  const targetUrl = new URL(strippedPath + url.search, fallbackBase);
+  headers.delete("host");
+  const init = {
+    method: request.method,
+    headers,
+    redirect: "manual"
+  };
+  if (request.method !== "GET" && request.method !== "HEAD" && request.body) {
+    init.body = request.body;
+    init.duplex = "half";
+  }
+  return fetch(targetUrl.toString(), init);
+}
+
 
 // ---- /think のパスワード保護 ----
 const THINK_COOKIE = "think_session";
@@ -476,8 +522,26 @@ async function handleThink(request, env, url) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/web-api/")) {
+      return handleWebApiProxy(request, env, url);
+    }
     if (url.pathname === "/think" || url.pathname.startsWith("/think/")) {
       return handleThink(request, env, url);
+    }
+    if (url.pathname === "/KTHSRC" || url.pathname === "/KTHSRC/") {
+      return Response.redirect(`${url.origin}/KTHSRC/2026/${url.search}`, 302);
+    }
+    if (url.pathname === "/kthsrc" || url.pathname === "/kthsrc/") {
+      return Response.redirect(`${url.origin}/KTHSRC/2026/${url.search}`, 301);
+    }
+    if (url.pathname.startsWith("/kthsrc/")) {
+      return Response.redirect(`${url.origin}/KTHSRC/${url.pathname.slice("/kthsrc/".length)}${url.search}`, 301);
+    }
+    if (url.pathname === "/2027KTHSRC" || url.pathname === "/2027KTHSRC/") {
+      return Response.redirect(`${url.origin}/KTHSRC/2026/${url.search}`, 301);
+    }
+    if (url.pathname.startsWith("/2027KTHSRC/")) {
+      return Response.redirect(`${url.origin}/KTHSRC/2026/${url.pathname.slice("/2027KTHSRC/".length)}${url.search}`, 301);
     }
     if (R2_MEDIA_PATH_RE.test(url.pathname)) {
       return handleR2MediaRequest(request, env, ctx, url);
@@ -490,6 +554,8 @@ export default {
       const assetRes = await env.ASSETS.fetch(target);
       const headers = new Headers(assetRes.headers);
       headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+      headers.set("Referrer-Policy", "no-referrer");
+      headers.set("X-Frame-Options", "DENY");
       return new Response(assetRes.body, {
         status: 200,
         headers
