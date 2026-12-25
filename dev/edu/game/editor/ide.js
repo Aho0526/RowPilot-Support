@@ -214,6 +214,30 @@ const STAGES = [
             defaultContent: '<!-- loading... -->',
             baselineContent: '<!-- loading... -->',
             isSystemFile: true
+        },
+        'editor/LICENSE': {
+            name: 'LICENSE',
+            type: 'text',
+            content: 'loading...',
+            defaultContent: 'loading...',
+            baselineContent: 'loading...',
+            isSystemFile: true
+        },
+        'package.json': {
+            name: 'package.json',
+            type: 'json',
+            content: '{\n  "name": "hako-game-studio",\n  "version": "1.0.0"\n}',
+            defaultContent: '{\n  "name": "hako-game-studio",\n  "version": "1.0.0"\n}',
+            baselineContent: '{\n  "name": "hako-game-studio",\n  "version": "1.0.0"\n}',
+            isSystemFile: true
+        },
+        'LICENSE': {
+            name: 'LICENSE',
+            type: 'text',
+            content: 'loading...',
+            defaultContent: 'loading...',
+            baselineContent: 'loading...',
+            isSystemFile: true
         }
     };
 
@@ -698,6 +722,7 @@ const STAGES = [
                     }
                     files[key].content = clean;
                     files[key].baselineContent = clean;
+                    files[key].prevStepContent = clean;
                 }
             } catch (e) { /* ignore */ }
         });
@@ -719,6 +744,9 @@ const STAGES = [
             'editor/docs-content.js': './docs-content.js',
             'editor/share-ui.js': './share-ui.js',
             'editor/stage-solver.js': './stage-solver.js',
+            'editor/LICENSE': './LICENSE',
+            'package.json': '../package.json',
+            'LICENSE': '../LICENSE',
             'tests/share-codec.test.js': '../tests/share-codec.test.js',
             'CHANGES_MEMO.md': '../CHANGES_MEMO.md',
             'how-to-play.html': '../how-to-play.html',
@@ -761,6 +789,17 @@ const STAGES = [
                     } else {
                         files[key].content = rawText;
                         files[key].baselineContent = rawText;
+                    }
+                    files[key].prevStepContent = files[key].content;
+                    if (!files[key].isSystemFile) {
+                        // 初期状態がエラーなしなら現在コードを lastValidContent に、壊れた保存状態なら公式 defaultContent を基準にする
+                        const initIssues = (typeof window.Linter !== 'undefined')
+                            ? window.Linter.lint(key, files[key].content, { baselineCode: rawText })
+                            : [];
+                        const hasInitErr = initIssues.some(d => d.severity === 'error');
+                        files[key].lastValidContent = hasInitErr ? rawText : files[key].content;
+                        files[key].errorOnsetLines = null;
+                        files[key].recentEditLines = null;
                     }
                     if (!files[key].isSystemFile && (!fileHistory[key] || fileHistory[key].undo.length <= 1)) {
                         fileHistory[key] = {
@@ -859,6 +898,20 @@ const STAGES = [
                 const isMinimized = localStorage.getItem('hako_system_banner_minimized') === '1';
                 systemBannerContainer.classList.toggle('is-minimized', isMinimized);
                 if (systemBanner) systemBanner.classList.toggle('is-minimized', isMinimized);
+                const bannerTextEl = document.getElementById('system-banner-text');
+                if (bannerTextEl) {
+                    if (fileKey === 'editor/index.html') {
+                        bannerTextEl.innerHTML = 'エディタ本体の内部設定ファイルです。ゲーム画面の変更は <button type="button" class="banner-link-btn" data-jump-file="index.html">ゲーム側の index.html</button>、ステージ編集は <button type="button" class="banner-link-btn" data-jump-file="stages.js">stages.js</button> を開いてください。';
+                    } else if (fileKey === 'editor/LICENSE') {
+                        bannerTextEl.textContent = 'エディタ本体のライセンス文書です。変更はできません。';
+                    } else if (fileKey === 'LICENSE') {
+                        bannerTextEl.textContent = 'プロジェクトのライセンス文書です。変更はできません。';
+                    } else if (fileKey === 'package.json') {
+                        bannerTextEl.textContent = 'プロジェクトのパッケージ設定ファイルです。変更はできません。';
+                    } else {
+                        bannerTextEl.textContent = 'エディタ本体の内部設定ファイルです。変更はできません。';
+                    }
+                }
             }
         }
         if (codeTextarea) {
@@ -888,10 +941,12 @@ const STAGES = [
             return '<span class="tab-file-icon icon-css">{ }</span>';
         } else if (fileKey.endsWith('.json')) {
             return '<span class="tab-file-icon icon-json">{ }</span>';
+        } else if (fileKey.endsWith('LICENSE')) {
+            return '<span class="tab-file-icon icon-lic">©</span>';
         } else if (file && file.isBinary) {
             return '<span class="tab-file-icon icon-img"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3zm10 9l-3-3-2 2-2-2-2 3h9z"/></svg></span>';
         }
-        return '<span class="tab-file-icon">📄</span>';
+        return '<span class="tab-file-icon"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 2.5h7.5l3 3V13.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z"/><path d="M10 2.5v3.5h3.5"/></svg></span>';
     }
 
     function getTabFolderPath(fileKey) {
@@ -2110,20 +2165,75 @@ const STAGES = [
         }
     }
 
-    // ── Linter 構文・横断チェック & 診断パネル ──
+    // ── Linter 構文・横断チェック & エラー発生前後の動きからの原因特定 ──
+    function evaluateFileDiagnosticsWithMotion(fileKey) {
+        const f = files[fileKey];
+        if (!f || f.isSystemFile || typeof window.Linter === 'undefined') return [];
+
+        const refCode = f.lastValidContent || f.defaultContent || f.baselineContent || '';
+        const prevIssues = allFilesDiagnostics[fileKey] || [];
+        const hadErrorsBefore = prevIssues.some(d => d.severity === 'error');
+
+        let issues = window.Linter.lint(fileKey, f.content, {
+            baselineCode: refCode,
+            onsetLines: f.errorOnsetLines || null,
+            recentLines: f.recentEditLines || null,
+            allFiles: files
+        });
+
+        const hasErrorsNow = issues.some(d => d.severity === 'error');
+        if (!hasErrorsNow) {
+            // エラー0件の正常状態に到達したら基準スナップショットを更新し、次のエラー発生前後の比較基点にする
+            f.lastValidContent = f.content;
+            f.errorOnsetLines = null;
+        } else if (!hadErrorsBefore) {
+            // 正常状態 -> エラー発生状態へ遷移した瞬間、その前後の動き（トリガー行）を固定記録して再評価
+            let onset = null;
+            if (typeof window.Linter.computeDiffInfo === 'function' && refCode) {
+                const dInfo = window.Linter.computeDiffInfo(refCode, f.content);
+                if (dInfo.activeAnchors && dInfo.activeAnchors.size > 0) {
+                    onset = new Set(dInfo.activeAnchors);
+                }
+            }
+            if (!onset && f.recentEditLines && f.recentEditLines.size > 0) {
+                onset = new Set(f.recentEditLines);
+            }
+            if (onset) {
+                f.errorOnsetLines = onset;
+                issues = window.Linter.lint(fileKey, f.content, {
+                    baselineCode: refCode,
+                    onsetLines: f.errorOnsetLines,
+                    recentLines: f.recentEditLines || null,
+                    allFiles: files
+                });
+            }
+        }
+        return issues;
+    }
+
     function runLinter() {
         if (typeof window.Linter === 'undefined') return;
         const f = files[currentFile];
         if (!f) return;
 
-        currentDiagnostics = f.isSystemFile
-            ? []
-            : window.Linter.lint(currentFile, f.content, {
-                baselineCode: f.baselineContent,
+        currentDiagnostics = f.isSystemFile ? [] : evaluateFileDiagnosticsWithMotion(currentFile);
+        allFilesDiagnostics[currentFile] = currentDiagnostics;
+
+        // 他ファイルへの横断的な影響も同期更新
+        Object.keys(files).forEach(key => {
+            if (key === currentFile) return;
+            if (files[key].isSystemFile) {
+                allFilesDiagnostics[key] = [];
+                return;
+            }
+            const ref = files[key].lastValidContent || files[key].defaultContent || files[key].baselineContent || '';
+            allFilesDiagnostics[key] = window.Linter.lint(key, files[key].content, {
+                baselineCode: ref,
+                onsetLines: files[key].errorOnsetLines || null,
+                recentLines: files[key].recentEditLines || null,
                 allFiles: files
             });
-
-        allFilesDiagnostics[currentFile] = currentDiagnostics;
+        });
 
         errorLineSet.clear();
         warningLineSet.clear();
@@ -2144,10 +2254,7 @@ const STAGES = [
                 allFilesDiagnostics[key] = [];
                 return;
             }
-            allFilesDiagnostics[key] = window.Linter.lint(key, files[key].content, {
-                baselineCode: files[key].baselineContent,
-                allFiles: files
-            });
+            allFilesDiagnostics[key] = evaluateFileDiagnosticsWithMotion(key);
         });
         runLinter();
     }
@@ -2198,11 +2305,24 @@ const STAGES = [
         }
     }
 
+    function getOtherFilesDiagnostics(excludeKey) {
+        const others = [];
+        Object.keys(allFilesDiagnostics).forEach(k => {
+            if (k === excludeKey || files[k]?.isSystemFile) return;
+            const list = allFilesDiagnostics[k] || [];
+            list.forEach(item => others.push(item));
+        });
+        return others;
+    }
+
     function updateDiagnosticsUI() {
         if (!diagnosticsBar || !diagnosticsStatusDot || !diagnosticsStatusText) return;
 
         const errors = currentDiagnostics.filter(d => d.severity === 'error');
         const warnings = currentDiagnostics.filter(d => d.severity === 'warning');
+        const otherIssues = getOtherFilesDiagnostics(currentFile);
+        const otherErrors = otherIssues.filter(d => d.severity === 'error');
+        const otherWarnings = otherIssues.filter(d => d.severity === 'warning');
 
         diagnosticsBar.classList.remove('has-errors', 'has-error', 'has-warnings', 'has-warning', 'is-ok');
         diagnosticsStatusDot.className = 'diagnostics-status-dot';
@@ -2211,12 +2331,23 @@ const STAGES = [
             diagnosticsBar.classList.add('has-errors');
             diagnosticsStatusDot.classList.add('error');
             const first = errors[0];
-            diagnosticsStatusText.textContent = `エラー ${errors.length}件: 行${first.line} — ${first.message}`;
+            const otherSuffix = otherErrors.length > 0 ? ` ／ 他ファイルにエラー ${otherErrors.length}件` : '';
+            diagnosticsStatusText.textContent = `エラー ${errors.length}件: 行${first.line} — ${first.message}${otherSuffix}`;
         } else if (warnings.length > 0) {
             diagnosticsBar.classList.add('has-warnings');
             diagnosticsStatusDot.classList.add('warning');
             const first = warnings[0];
-            diagnosticsStatusText.textContent = `注意 ${warnings.length}件: 行${first.line} — ${first.message}`;
+            const otherSuffix = otherErrors.length > 0 ? ` ／ 他ファイルにエラー ${otherErrors.length}件` : '';
+            diagnosticsStatusText.textContent = `注意 ${warnings.length}件: 行${first.line} — ${first.message}${otherSuffix}`;
+        } else if (otherErrors.length > 0) {
+            diagnosticsBar.classList.add('has-errors');
+            diagnosticsStatusDot.classList.add('error');
+            const firstOther = otherErrors[0];
+            diagnosticsStatusText.textContent = `[${currentFile}] エラーなし ／ [${firstOther.filename}] 行${firstOther.line} にエラー（計 ${otherErrors.length}件）`;
+        } else if (otherWarnings.length > 0) {
+            diagnosticsBar.classList.add('has-warnings');
+            diagnosticsStatusDot.classList.add('warning');
+            diagnosticsStatusText.textContent = `[${currentFile}] 正常 ／ 他ファイルに注意 ${otherWarnings.length}件`;
         } else {
             diagnosticsBar.classList.add('is-ok');
             diagnosticsStatusDot.classList.add('ok');
@@ -2227,53 +2358,70 @@ const STAGES = [
         updateUnsavedUI();
     }
 
+    function createDiagnosticRowElement(iss) {
+        const item = document.createElement('div');
+        const isErr = iss.severity === 'error';
+        item.className = `diagnostic-item ${isErr ? 'severity-error' : 'severity-warning'}${iss.isChangedByUser ? ' is-edited' : ''}`;
+
+        const editedBadge = iss.isChangedByUser
+            ? `<span class="diagnostic-edited-badge" title="エラー発生前後の編集から特定された原因箇所">編集箇所</span>`
+            : '';
+
+        const hintHtml = iss.hint
+            ? `<div class="diagnostic-hint">直し方: ${escapeHtml(iss.hint)}</div>`
+            : '';
+
+        const codePreviewHtml = iss.lineText
+            ? `<div class="diagnostic-code-preview">&gt; ${escapeHtml(iss.lineText.trim())}</div>`
+            : '';
+
+        item.innerHTML = `
+            <div class="diagnostic-badges">
+                <span class="diagnostic-file-badge">${escapeHtml(iss.filename || currentFile)}</span>
+                <span class="diagnostic-line-badge">行 ${iss.line}</span>
+                ${editedBadge}
+            </div>
+            <div class="diagnostic-content">
+                <div class="diagnostic-message">${escapeHtml(iss.message)}</div>
+                ${hintHtml}
+                ${codePreviewHtml}
+            </div>
+        `;
+
+        item.addEventListener('click', () => {
+            if (iss.filename && iss.filename !== currentFile && files[iss.filename]) {
+                switchFile(iss.filename);
+            }
+            jumpToLine(iss.line, iss.col || 1);
+        });
+
+        return item;
+    }
+
     function renderDiagnosticsList() {
         if (!diagnosticsList) return;
         diagnosticsList.innerHTML = '';
 
-        if (currentDiagnostics.length === 0) {
-            diagnosticsList.innerHTML = `<div class="diagnostics-empty">現在開いているファイルに構文エラーや警告はありません。</div>`;
+        const otherIssues = getOtherFilesDiagnostics(currentFile);
+
+        if (currentDiagnostics.length === 0 && otherIssues.length === 0) {
+            diagnosticsList.innerHTML = `<div class="diagnostics-empty">現在開いているファイルおよびプロジェクト全体に構文エラーや警告はありません。</div>`;
             return;
         }
 
         currentDiagnostics.forEach(iss => {
-            const item = document.createElement('div');
-            item.className = `diagnostic-item ${iss.severity === 'error' ? 'error' : 'warning'}${iss.isChangedByUser ? ' is-user-edited' : ''}`;
-
-            const editedBadge = iss.isChangedByUser
-                ? `<span class="diagnostic-edited-badge">✎ 編集中</span>`
-                : '';
-
-            const hintHtml = iss.hint
-                ? `<div class="diagnostic-hint">💡 直し方: ${escapeHtml(iss.hint)}</div>`
-                : '';
-
-            const codePreviewHtml = iss.lineText
-                ? `<div class="diagnostic-code-preview">${escapeHtml(iss.lineText.trim())}</div>`
-                : '';
-
-            item.innerHTML = `
-                <div class="diagnostic-badges">
-                    <span class="diagnostic-file-badge">${escapeHtml(iss.filename || currentFile)}</span>
-                    <span class="diagnostic-line-badge">行 ${iss.line}</span>
-                    ${editedBadge}
-                </div>
-                <div class="diagnostic-content">
-                    <div class="diagnostic-message">${escapeHtml(iss.message)}</div>
-                    ${hintHtml}
-                    ${codePreviewHtml}
-                </div>
-            `;
-
-            item.addEventListener('click', () => {
-                if (iss.filename && iss.filename !== currentFile && files[iss.filename]) {
-                    switchFile(iss.filename);
-                }
-                jumpToLine(iss.line, iss.col || 1);
-            });
-
-            diagnosticsList.appendChild(item);
+            diagnosticsList.appendChild(createDiagnosticRowElement(iss));
         });
+
+        if (otherIssues.length > 0) {
+            const sep = document.createElement('div');
+            sep.style.cssText = 'padding: 6px 12px; background: rgba(30, 41, 59, 0.7); color: #94a3b8; font-size: 11px; font-weight: 600; border-top: 1px solid #334155; border-bottom: 1px solid #334155;';
+            sep.textContent = '他ファイルのエラー・警告（クリックで該当ファイルへ移動）';
+            diagnosticsList.appendChild(sep);
+            otherIssues.forEach(iss => {
+                diagnosticsList.appendChild(createDiagnosticRowElement(iss));
+            });
+        }
     }
 
     let isDraggingDiagnostics = false;
@@ -2665,14 +2813,29 @@ const STAGES = [
 
         let debounceTimer = null;
         codeTextarea.addEventListener('input', () => {
-            if (files[currentFile].isSystemFile) return;
-            files[currentFile].content = codeTextarea.value;
+            const f = files[currentFile];
+            if (!f || f.isSystemFile) return;
+
+            const prevText = typeof f.prevStepContent === 'string' ? f.prevStepContent : f.content;
+            const nextText = codeTextarea.value;
+            if (typeof window.Linter !== 'undefined' && typeof window.Linter.computeDiffInfo === 'function') {
+                const stepDiff = window.Linter.computeDiffInfo(prevText, nextText);
+                const anchors = new Set(stepDiff.activeAnchors);
+                if (anchors.size === 0) {
+                    const caretLine = nextText.slice(0, codeTextarea.selectionStart || 0).split('\n').length;
+                    anchors.add(Math.max(1, caretLine));
+                }
+                f.recentEditLines = anchors;
+            }
+            f.prevStepContent = nextText;
+            f.content = nextText;
+
             updateHighlightAndLines();
             updateUnsavedUI();
-            recordFileHistory(currentFile, codeTextarea.value, codeTextarea.selectionStart, codeTextarea.selectionEnd);
+            recordFileHistory(currentFile, nextText, codeTextarea.selectionStart, codeTextarea.selectionEnd);
 
             if (stickyScrollController) {
-                stickyScrollController.updateFile(currentFile, files[currentFile].content, files[currentFile].type);
+                stickyScrollController.updateFile(currentFile, f.content, f.type);
             }
 
             if (debounceTimer) clearTimeout(debounceTimer);
@@ -2745,6 +2908,17 @@ const STAGES = [
         if (bannerBtnGotoGame) {
             bannerBtnGotoGame.addEventListener('click', () => {
                 switchFile('stages.js');
+            });
+        }
+        if (systemBannerContainer) {
+            systemBannerContainer.addEventListener('click', (e) => {
+                const jumpBtn = e.target.closest('[data-jump-file]');
+                if (jumpBtn) {
+                    const targetKey = jumpBtn.getAttribute('data-jump-file');
+                    if (targetKey && files[targetKey]) {
+                        switchFile(targetKey);
+                    }
+                }
             });
         }
 
@@ -2858,7 +3032,12 @@ const STAGES = [
         if (prevSnap) {
             codeTextarea.value = prevSnap.text;
             if (files[currentFile]) {
+                const prevText = files[currentFile].content;
                 files[currentFile].content = prevSnap.text;
+                files[currentFile].prevStepContent = prevSnap.text;
+                if (typeof window.Linter !== 'undefined' && typeof window.Linter.computeDiffInfo === 'function') {
+                    files[currentFile].recentEditLines = new Set(window.Linter.computeDiffInfo(prevText, prevSnap.text).activeAnchors);
+                }
             }
             codeTextarea.setSelectionRange(prevSnap.selStart || 0, prevSnap.selEnd || 0);
             renderCurrentFile();
@@ -2887,7 +3066,12 @@ const STAGES = [
 
         codeTextarea.value = nextSnap.text;
         if (files[currentFile]) {
+            const prevText = files[currentFile].content;
             files[currentFile].content = nextSnap.text;
+            files[currentFile].prevStepContent = nextSnap.text;
+            if (typeof window.Linter !== 'undefined' && typeof window.Linter.computeDiffInfo === 'function') {
+                files[currentFile].recentEditLines = new Set(window.Linter.computeDiffInfo(prevText, nextSnap.text).activeAnchors);
+            }
         }
         codeTextarea.setSelectionRange(nextSnap.selStart || 0, nextSnap.selEnd || 0);
         renderCurrentFile();
@@ -2935,6 +3119,10 @@ const STAGES = [
                 if (!confirm(`「${currentFile}」を初期状態のコードに戻しますか？`)) return;
                 files[currentFile].content = files[currentFile].defaultContent;
                 files[currentFile].baselineContent = files[currentFile].defaultContent;
+                files[currentFile].lastValidContent = files[currentFile].defaultContent;
+                files[currentFile].prevStepContent = files[currentFile].defaultContent;
+                files[currentFile].errorOnsetLines = null;
+                files[currentFile].recentEditLines = null;
                 recordFileHistory(currentFile, files[currentFile].content, 0, 0, true);
                 localStorage.removeItem(STORAGE_KEY_PREFIX + currentFile);
                 renderCurrentFile();

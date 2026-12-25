@@ -364,6 +364,14 @@
             editable: false,
             isDirty: false,
             desc: 'スティッキースクロールエンジン'
+        },
+        'editor/LICENSE': {
+            name: 'LICENSE',
+            path: './LICENSE',
+            type: 'text',
+            editable: false,
+            isDirty: false,
+            desc: 'エディタMITライセンス文書'
         }
     };
 
@@ -491,6 +499,10 @@
                     const isHtml = files[key].type === 'html' || key.endsWith('.html');
                     files[key].content = isHtml ? cleanInjectedPlatformScripts(rawText) : rawText;
                     files[key].baselineContent = files[key].content;
+                    files[key].lastValidContent = files[key].content;
+                    files[key].prevStepContent = files[key].content;
+                    files[key].errorOnsetLines = null;
+                    files[key].recentEditLines = null;
                     if (!files[key].cleanProductionText) {
                         files[key].cleanProductionText = files[key].content;
                     }
@@ -1010,6 +1022,57 @@
     const fileWarningCountMap = {};
     const fileIssuesMap = {};
 
+    function evaluateTrialFileWithMotion(fileKey) {
+        const f = files[fileKey];
+        if (!f || !window.Linter || f.editable === false || f.isBinary || f.type === 'xml' || f.type === 'text' || typeof f.content !== 'string') {
+            return [];
+        }
+        const refCode = f.lastValidContent || f.baselineContent || f.cleanProductionText || '';
+        const prevIssues = fileIssuesMap[fileKey] || [];
+        const hadErrorsBefore = prevIssues.some(i => i.severity === 'error');
+
+        let issues = window.Linter.lint(fileKey, f.content, {
+            baselineCode: refCode,
+            onsetLines: f.errorOnsetLines || null,
+            recentLines: f.recentEditLines || null,
+            allFiles: initialFilesLoaded ? files : null
+        }) || [];
+
+        // 体験入学モードの未回答課題（core.js未読込）以外の構文エラーが0件かどうか判定
+        const syntaxOrEditErrors = issues.filter(i =>
+            i.severity === 'error' &&
+            !(isTrialAdmissionBroken() && fileKey === 'index.html' && i.message.includes('core.js が読み込まれていません'))
+        );
+
+        if (syntaxOrEditErrors.length === 0) {
+            f.lastValidContent = f.content;
+            f.errorOnsetLines = null;
+        } else if (!hadErrorsBefore || (isTrialAdmissionBroken() && prevIssues.filter(i => i.severity === 'error' && !i.message.includes('core.js が読み込まれていません')).length === 0)) {
+            let onset = null;
+            if (typeof window.Linter.computeDiffInfo === 'function' && refCode) {
+                const dInfo = window.Linter.computeDiffInfo(refCode, f.content);
+                if (dInfo.activeAnchors && dInfo.activeAnchors.size > 0) {
+                    onset = new Set(dInfo.activeAnchors);
+                }
+            }
+            if (!onset && f.recentEditLines && f.recentEditLines.size > 0) {
+                onset = new Set(f.recentEditLines);
+            }
+            if (onset) {
+                f.errorOnsetLines = onset;
+                issues = window.Linter.lint(fileKey, f.content, {
+                    baselineCode: refCode,
+                    onsetLines: f.errorOnsetLines,
+                    recentLines: f.recentEditLines || null,
+                    allFiles: initialFilesLoaded ? files : null
+                }) || [];
+            }
+        }
+
+        issues.forEach(iss => { iss.filename = fileKey; });
+        return issues;
+    }
+
     function runDiagnostics(fileKey, skipHighlightUpdate) {
         const file = files[fileKey];
         if (!file || !window.Linter || file.editable === false || file.isBinary || file.type === 'xml' || file.type === 'text' || typeof file.content !== 'string' || (!initialFilesLoaded && !file.isLoaded)) {
@@ -1021,20 +1084,10 @@
             return;
         }
 
-        // ベースラインとの差分行を計算（あなたが編集した箇所を推測）
-        const changedLines = window.Linter.computeChangedLines(file.baselineContent || '', file.content);
-
-        // 差分だけでなくファイル全体＋他ファイルとの横断整合性 (allFiles) をセーブ前に即時チェック
-        currentFileIssues = window.Linter.lint(fileKey, file.content, {
-            baselineCode: file.baselineContent,
-            changedLines: changedLines,
-            allFiles: initialFilesLoaded ? files : null
-        });
-
-        // 各issueにファイル名を明示
-        currentFileIssues.forEach(item => {
-            item.filename = fileKey;
-        });
+        currentFileIssues = evaluateTrialFileWithMotion(fileKey);
+        fileIssuesMap[fileKey] = currentFileIssues;
+        fileErrorCountMap[fileKey] = currentFileIssues.filter(i => i.severity === 'error').length;
+        fileWarningCountMap[fileKey] = currentFileIssues.filter(i => i.severity === 'warning').length;
 
         errorLineSet.clear();
         warningLineSet.clear();
@@ -1048,7 +1101,7 @@
         });
 
         // 見ているファイルに関係なく、全ファイルのエラー＆ファイル横断整合性をディレクトリツリーと診断パネルに即時反映
-        updateAllFilesDiagnostics();
+        updateAllFilesDiagnostics(fileKey);
         updateDiagnosticsUI(fileKey);
 
         if (!skipHighlightUpdate) {
@@ -1056,7 +1109,7 @@
         }
     }
 
-    function updateAllFilesDiagnostics() {
+    function updateAllFilesDiagnostics(alreadyEvaluatedKey) {
         if (!window.Linter) return;
 
         // 初回fetch完了前は未取得ファイルを誤って空ファイルエラーと判定しないよう待機
@@ -1066,6 +1119,7 @@
         }
 
         for (let k in files) {
+            if (k === alreadyEvaluatedKey) continue;
             const f = files[k];
             if (!f || f.editable === false || f.isBinary || f.type === 'xml' || f.type === 'text' || typeof f.content !== 'string') {
                 fileErrorCountMap[k] = 0;
@@ -1074,10 +1128,11 @@
                 continue;
             }
             try {
-                const changedLines = window.Linter.computeChangedLines(f.baselineContent || '', f.content);
+                const refCode = f.lastValidContent || f.baselineContent || f.cleanProductionText || '';
                 const issues = window.Linter.lint(k, f.content, {
-                    baselineCode: f.baselineContent,
-                    changedLines: changedLines,
+                    baselineCode: refCode,
+                    onsetLines: f.errorOnsetLines || null,
+                    recentLines: f.recentEditLines || null,
                     allFiles: files
                 }) || [];
                 issues.forEach(iss => { iss.filename = k; });
@@ -1237,13 +1292,16 @@
         const warningDotSvg = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" style="vertical-align: -2px; margin-right: 2px;"><path d="M12 2.5L1.5 21h21L12 2.5z" fill="#f97316" stroke="#ea580c" stroke-width="1.5" stroke-linejoin="round"/><line x1="12" y1="9" x2="12" y2="14" stroke="#1c1917" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.5" r="1.2" fill="#1c1917"/></svg>`;
 
         if (errorCount > 0) {
-            // 開いているファイル自体にエラーがある場合 -> 赤色
+            // 開いているファイル自体にエラーがある場合 -> 赤色（最優先の原因行・内容を即時表示）
             diagnosticsBar.classList.add('has-errors');
             diagnosticsPanelResizer?.classList.add('has-errors');
             diagnosticsStatusDot.className = 'diagnostics-status-dot error';
             diagnosticsStatusDot.textContent = '●';
-            const otherSuffix = otherErrorCount > 0 ? `（他ファイルにエラー ${otherErrorCount} 件）` : '';
-            diagnosticsStatusText.textContent = `[${fileKey}] エラーが ${errorCount} 件あります${otherSuffix}`;
+            const firstErr = currentFileIssues.find(i => i.severity === 'error');
+            const otherSuffix = otherErrorCount > 0 ? ` ／ 他ファイルにエラー ${otherErrorCount}件` : '';
+            diagnosticsStatusText.textContent = firstErr
+                ? `[${fileKey}] エラー ${errorCount}件: 行${firstErr.line} — ${firstErr.message}${otherSuffix}`
+                : `[${fileKey}] エラーが ${errorCount} 件あります${otherSuffix}`;
         } else if (warningCount > 0) {
             // 開いているファイルに警告がある場合 -> オレンジ色
             diagnosticsBar.classList.add('has-warnings');
@@ -1251,9 +1309,12 @@
             diagnosticsStatusDot.className = 'diagnostics-status-dot warning';
             diagnosticsStatusDot.innerHTML = warningDotSvg;
 
-            const otherErrSuffix = otherErrorCount > 0 ? ` ／ 他ファイルにエラーが ${otherErrorCount} 件あります` : '';
-            const otherWarnSuffix = (otherErrorCount === 0 && otherWarningCount > 0) ? `（他ファイルに警告 ${otherWarningCount} 件）` : '';
-            diagnosticsStatusText.textContent = `[${fileKey}] 警告が ${warningCount} 件あります${otherErrSuffix}${otherWarnSuffix}`;
+            const firstWarn = currentFileIssues.find(i => i.severity === 'warning');
+            const otherErrSuffix = otherErrorCount > 0 ? ` ／ 他ファイルにエラー ${otherErrorCount}件` : '';
+            const otherWarnSuffix = (otherErrorCount === 0 && otherWarningCount > 0) ? ` ／ 他ファイルに警告 ${otherWarningCount}件` : '';
+            diagnosticsStatusText.textContent = firstWarn
+                ? `[${fileKey}] 警告 ${warningCount}件: 行${firstWarn.line} — ${firstWarn.message}${otherErrSuffix}${otherWarnSuffix}`
+                : `[${fileKey}] 警告が ${warningCount} 件あります${otherErrSuffix}${otherWarnSuffix}`;
         } else if (otherErrorCount > 0) {
             // 開いているファイルは正常だが他ファイルにエラーがある場合 -> 赤色
             diagnosticsBar.classList.add('has-errors');
@@ -1653,8 +1714,13 @@
         if (prevSnap) {
             codeTextarea.value = prevSnap.text;
             if (files[currentFileKey]) {
+                const prevText = files[currentFileKey].content;
                 files[currentFileKey].content = prevSnap.text;
+                files[currentFileKey].prevStepContent = prevSnap.text;
                 files[currentFileKey].isDirty = (files[currentFileKey].content !== files[currentFileKey].baselineContent);
+                if (window.Linter && typeof window.Linter.computeDiffInfo === 'function') {
+                    files[currentFileKey].recentEditLines = new Set(window.Linter.computeDiffInfo(prevText, prevSnap.text).activeAnchors);
+                }
             }
             codeTextarea.setSelectionRange(prevSnap.selStart, prevSnap.selEnd);
             updateCodeHighlight();
@@ -1687,8 +1753,13 @@
 
         codeTextarea.value = nextSnap.text;
         if (files[currentFileKey]) {
+            const prevText = files[currentFileKey].content;
             files[currentFileKey].content = nextSnap.text;
+            files[currentFileKey].prevStepContent = nextSnap.text;
             files[currentFileKey].isDirty = (files[currentFileKey].content !== files[currentFileKey].baselineContent);
+            if (window.Linter && typeof window.Linter.computeDiffInfo === 'function') {
+                files[currentFileKey].recentEditLines = new Set(window.Linter.computeDiffInfo(prevText, nextSnap.text).activeAnchors);
+            }
         }
         codeTextarea.setSelectionRange(nextSnap.selStart, nextSnap.selEnd);
         updateCodeHighlight();
@@ -1746,7 +1817,19 @@
     codeTextarea.addEventListener('input', () => {
         const file = files[currentFileKey];
         if (file && file.editable) {
-            file.content = codeTextarea.value;
+            const prevText = typeof file.prevStepContent === 'string' ? file.prevStepContent : file.content;
+            const nextText = codeTextarea.value;
+            if (window.Linter && typeof window.Linter.computeDiffInfo === 'function') {
+                const stepDiff = window.Linter.computeDiffInfo(prevText, nextText);
+                const anchors = new Set(stepDiff.activeAnchors);
+                if (anchors.size === 0) {
+                    const caretLine = nextText.slice(0, codeTextarea.selectionStart || 0).split('\n').length;
+                    anchors.add(Math.max(1, caretLine));
+                }
+                file.recentEditLines = anchors;
+            }
+            file.prevStepContent = nextText;
+            file.content = nextText;
             file.isDirty = (file.content !== file.baselineContent);
             updateCodeHighlight();
             if (stickyScrollController) {
@@ -1881,10 +1964,12 @@
             return '<span class="tab-file-icon icon-css">{ }</span>';
         } else if (key.endsWith('.json')) {
             return '<span class="tab-file-icon icon-json">{ }</span>';
+        } else if (key.endsWith('LICENSE')) {
+            return '<span class="tab-file-icon icon-lic">©</span>';
         } else if (file && file.isBinary) {
             return '<span class="tab-file-icon icon-img"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3zm10 9l-3-3-2 2-2-2-2 3h9z"/></svg></span>';
         }
-        return '<span class="tab-file-icon">📄</span>';
+        return '<span class="tab-file-icon"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 2.5h7.5l3 3V13.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z"/><path d="M10 2.5v3.5h3.5"/></svg></span>';
     }
 
     function getTabFolderPath(key) {
@@ -2110,15 +2195,21 @@
         }
         showCodeEditorPane();
 
-        // システムファイル警告バナーの制御 (editor/ 配下の内部ファイルを開いた時のみ表示)
+        // システムファイル警告バナーの制御 (editor/ 配下の内部ファイルや閲覧専用ファイルを開いた時に表示)
         const systemFileBannerContainer = document.getElementById('system-file-banner-container');
         const systemBannerText = document.getElementById('system-banner-text');
         if (systemFileBannerContainer) {
-            const isEditorFile = key.startsWith('editor/');
-            systemFileBannerContainer.style.display = isEditorFile ? 'block' : 'none';
-            if (isEditorFile && systemBannerText) {
+            const isReadonlyDoc = key.startsWith('editor/') || key === 'LICENSE' || key === 'package.json';
+            systemFileBannerContainer.style.display = isReadonlyDoc ? 'block' : 'none';
+            if (isReadonlyDoc && systemBannerText) {
                 if (key === 'editor/index.html') {
                     systemBannerText.innerHTML = 'エディタ本体の内部設定ファイルです。ゲーム画面の変更は <button type="button" class="banner-link-btn" id="banner-btn-goto-game-html">こっちの index.html</button> を編集してください。';
+                } else if (key === 'editor/LICENSE') {
+                    systemBannerText.textContent = 'エディタ本体のライセンス文書です。変更はできません。';
+                } else if (key === 'LICENSE') {
+                    systemBannerText.textContent = 'プロジェクトのライセンス文書です。変更はできません。';
+                } else if (key === 'package.json') {
+                    systemBannerText.textContent = 'プロジェクトのパッケージ設定ファイルです。変更はできません。';
                 } else {
                     systemBannerText.textContent = 'エディタ本体の内部設定ファイルです。変更はできません。';
                 }
@@ -2526,6 +2617,11 @@
         for (let k in files) {
             if (files[k] && !files[k].isBinary) {
                 files[k].baselineContent = files[k].content;
+                // 無理やり保存時も、エラーが残っているファイルの lastValidContent は壊れたコードで上書きせず保護する
+                if ((fileErrorCountMap[k] || 0) === 0) {
+                    files[k].lastValidContent = files[k].content;
+                    files[k].errorOnsetLines = null;
+                }
             }
             files[k].isDirty = false;
         }
@@ -3571,6 +3667,10 @@
         for (let k in files) {
             if (files[k] && !files[k].isBinary) {
                 files[k].baselineContent = files[k].content;
+                files[k].lastValidContent = files[k].content;
+                files[k].prevStepContent = files[k].content;
+                files[k].errorOnsetLines = null;
+                files[k].recentEditLines = null;
                 files[k].isDirty = false;
             }
         }
@@ -3606,6 +3706,10 @@
                     files[k].content = files[k].cleanProductionText;
                     files[k].productionContent = files[k].cleanProductionText;
                     files[k].baselineContent = files[k].cleanProductionText;
+                    files[k].lastValidContent = files[k].cleanProductionText;
+                    files[k].prevStepContent = files[k].cleanProductionText;
+                    files[k].errorOnsetLines = null;
+                    files[k].recentEditLines = null;
                     files[k].isDirty = false;
                 }
             }
@@ -4010,13 +4114,22 @@
         const maxMinimapScroll = Math.max(0, totalMinimapHeight - rect.height);
         const minimapOffsetY = totalMinimapHeight > rect.height ? scrollRatio * maxMinimapScroll : 0;
 
-        const topLine = codeTextarea.scrollTop / EDITOR_LINE_HEIGHT;
-        const visibleLines = codeTextarea.clientHeight / EDITOR_LINE_HEIGHT;
+        const computed = window.getComputedStyle(codeTextarea);
+        const lh = parseFloat(computed.lineHeight) || EDITOR_LINE_HEIGHT;
+        const visibleLines = codeTextarea.clientHeight / lh;
 
-        // エディタで見えている行範囲を正確に反映する白枠の高さ
-        const sliderHeight = Math.max(20, Math.min(rect.height, visibleLines * MINIMAP_LINE_PITCH));
-        // ミニマップ上の実際の描画行位置と完全一致するTop位置
-        const sliderTop = Math.max(0, (topLine * MINIMAP_LINE_PITCH) - minimapOffsetY + 6);
+        let sliderHeight;
+        let sliderTop;
+        if (totalMinimapHeight <= rect.height) {
+            sliderHeight = Math.max(20, Math.min(rect.height, visibleLines * MINIMAP_LINE_PITCH));
+            const trackHeight = Math.max(0, totalMinimapHeight - sliderHeight);
+            sliderTop = 6 + (scrollRatio * trackHeight);
+        } else {
+            sliderHeight = Math.max(24, Math.min(rect.height * 0.8, visibleLines * MINIMAP_LINE_PITCH));
+            const trackHeight = Math.max(1, rect.height - sliderHeight);
+            sliderTop = scrollRatio * trackHeight;
+        }
+        sliderTop = Math.max(0, Math.min(rect.height - sliderHeight, sliderTop));
 
         editorMinimapSlider.style.top = `${sliderTop}px`;
         editorMinimapSlider.style.height = `${sliderHeight}px`;

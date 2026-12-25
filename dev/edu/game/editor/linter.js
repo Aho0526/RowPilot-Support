@@ -64,14 +64,27 @@
         'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hgroup', 'search', 'address', 'ul', 'ol', 'li', 'dl', 'dt', 'dd',
         'a', 'button', 'input', 'select', 'option', 'optgroup', 'textarea', 'label', 'form', 'fieldset', 'legend',
         'datalist', 'output', 'progress', 'meter',
-        'canvas', 'img', 'Picture', 'picture', 'source', 'audio', 'video', 'track', 'iframe', 'embed', 'object', 'param',
+        'canvas', 'img', 'picture', 'source', 'audio', 'video', 'track', 'iframe', 'embed', 'object', 'param',
         'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption', 'colgroup', 'col',
         'br', 'hr', 'pre', 'code', 'kbd', 'samp', 'var', 'blockquote', 'q', 'cite', 'abbr', 'dfn', 'time', 'data',
         'strong', 'em', 'b', 'i', 'u', 's', 'small', 'sub', 'sup', 'mark', 'ins', 'del', 'ruby', 'rt', 'rp', 'bdi', 'bdo',
         'figure', 'figcaption', 'details', 'summary', 'dialog', 'template', 'slot', 'wbr', 'area', 'map',
         // SVG関連
         'svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'tspan',
-        'defs', 'use', 'symbol', 'clippath', 'mask', 'pattern', 'lineargradient', 'radialgradient', 'stop', 'filter', 'feBlend', 'feColorMatrix', 'feGaussianBlur', 'feMerge', 'feMergeNode', 'feOffset'
+        'defs', 'use', 'symbol', 'clippath', 'clipPath', 'mask', 'pattern', 'lineargradient', 'linearGradient',
+        'radialgradient', 'radialGradient', 'stop', 'filter', 'feblend', 'feBlend', 'fecolormatrix', 'feColorMatrix',
+        'fegaussianblur', 'feGaussianBlur', 'femerge', 'feMerge', 'femergenode', 'feMergeNode', 'feoffset', 'feOffset'
+    ]);
+
+    // 学習・Web開発で頻出する主要HTMLタグ（同距離候補のタイブレーク優先用）
+    const COMMON_HTML_TAGS = new Set([
+        'html', 'head', 'body', 'title', 'meta', 'link', 'style', 'script',
+        'header', 'footer', 'main', 'nav', 'section', 'article', 'aside', 'div', 'span', 'p',
+        'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li',
+        'a', 'button', 'input', 'select', 'option', 'textarea', 'label', 'form',
+        'canvas', 'img', 'audio', 'video', 'iframe',
+        'table', 'thead', 'tbody', 'tr', 'th', 'td',
+        'br', 'hr', 'pre', 'code', 'strong', 'em', 'svg', 'path', 'g'
     ]);
 
     // よくあるHTML属性のスペルミスマップ
@@ -86,7 +99,7 @@
         'tabindx': 'tabindex', 'tabinex': 'tabindex',
         'onclik': 'onclick', 'onlcick': 'onclick',
         'placholder': 'placeholder', 'placehoder': 'placeholder',
-        ' disabeld': 'disabled', 'diabled': 'disabled',
+        'disabeld': 'disabled', 'diabled': 'disabled',
         'chcked': 'checked', 'checekd': 'checked'
     };
 
@@ -204,7 +217,7 @@
         'valid', 'invalid', 'in-range', 'out-of-range', 'required', 'optional', 'read-only', 'read-write',
         'first-child', 'last-child', 'only-child', 'first-of-type', 'last-of-type', 'only-of-type',
         'nth-child', 'nth-last-child', 'nth-of-type', 'nth-last-of-type',
-        'empty', 'root', ' scope', 'scope', 'not', 'is', 'where', 'has', 'lang', 'dir', 'fullscreen', 'modal',
+        'empty', 'root', 'scope', 'not', 'is', 'where', 'has', 'lang', 'dir', 'fullscreen', 'modal',
         'before', 'after', 'first-letter', 'first-line', 'selection', 'placeholder', 'marker', 'backdrop',
         'webkit-scrollbar', 'webkit-scrollbar-thumb', 'webkit-scrollbar-track', 'webkit-scrollbar-corner'
     ]);
@@ -229,17 +242,114 @@
         'tomato', 'turquoise', 'violet', 'wheat', 'whitesmoke', 'yellowgreen', 'transparent', 'currentcolor'
     ]);
 
-    function findClosestInCollection(input, collection, maxDist) {
+    /**
+     * Damerau-Levenshtein距離（隣接文字の入れ替わりも距離1として扱う高精度編集距離）
+     */
+    function damerauLevenshtein(a, b) {
+        const lenA = a.length;
+        const lenB = b.length;
+        if (lenA === 0) return lenB;
+        if (lenB === 0) return lenA;
+        const dp = Array.from({ length: lenB + 1 }, () => new Int32Array(lenA + 1));
+        for (let i = 0; i <= lenB; i++) dp[i][0] = i;
+        for (let j = 0; j <= lenA; j++) dp[0][j] = j;
+
+        for (let i = 1; i <= lenB; i++) {
+            for (let j = 1; j <= lenA; j++) {
+                const cost = b.charAt(i - 1) === a.charAt(j - 1) ? 0 : 1;
+                let val = Math.min(
+                    dp[i - 1][j] + 1,
+                    dp[i][j - 1] + 1,
+                    dp[i - 1][j - 1] + cost
+                );
+                if (i > 1 && j > 1 &&
+                    b.charAt(i - 1) === a.charAt(j - 2) &&
+                    b.charAt(i - 2) === a.charAt(j - 1)) {
+                    val = Math.min(val, dp[i - 2][j - 2] + 1);
+                }
+                dp[i][j] = val;
+            }
+        }
+        return dp[lenB][lenA];
+    }
+
+    function commonSubsequenceLen(a, b) {
+        const m = a.length;
+        const n = b.length;
+        if (m === 0 || n === 0) return 0;
+        const dp = new Int32Array(n + 1);
+        for (let i = 1; i <= m; i++) {
+            let prev = 0;
+            for (let j = 1; j <= n; j++) {
+                const temp = dp[j];
+                if (a[i - 1] === b[j - 1]) {
+                    dp[j] = prev + 1;
+                } else if (dp[j - 1] > dp[j]) {
+                    dp[j] = dp[j - 1];
+                }
+                prev = temp;
+            }
+        }
+        return dp[n];
+    }
+
+    function findClosestInCollection(input, collection, maxDist, preferredSet) {
+        if (!input || !collection) return null;
         const low = input.toLowerCase();
+        const inLen = low.length;
+        const allowedMax = maxDist !== undefined ? maxDist : 2;
+
         let bestMatch = null;
-        let minDistance = (maxDist !== undefined ? maxDist : 2) + 1;
+        let bestScore = Infinity;
+
         for (const item of collection) {
-            const itemLow = item.toLowerCase();
-            if (itemLow.startsWith(low) && Math.abs(itemLow.length - low.length) <= 3) return item;
-            if (low.startsWith(itemLow) && Math.abs(itemLow.length - low.length) <= 3) return item;
-            const dist = levenshtein(low, itemLow);
-            if (dist < minDistance) {
-                minDistance = dist;
+            if (!item || typeof item !== 'string') continue;
+            const itemLow = item.toLowerCase().trim();
+            if (!itemLow) continue;
+            const candLen = itemLow.length;
+
+            // 1文字候補（<b>, <a>, <p>, <i>, <s> 等）への誤爆防止: 3文字以上の入力には絶対にマッチさせない
+            if (candLen === 1) {
+                if (inLen > 2) continue;
+                if (low[0] !== itemLow[0] && low[inLen - 1] !== itemLow[0]) continue;
+            }
+            // 2文字候補（<br>, <dl>, <dd>, <tr> 等）への誤爆防止
+            if (candLen === 2) {
+                if (inLen >= 4) continue;
+                if (inLen === 3 && commonSubsequenceLen(low, itemLow) < 2) continue;
+            }
+            if (inLen === 1 && candLen > 3) continue;
+
+            if (Math.abs(inLen - candLen) > allowedMax + 1) continue;
+
+            const dist = damerauLevenshtein(low, itemLow);
+            const isLongPrefix = inLen >= 4 && candLen >= 5 &&
+                (itemLow.startsWith(low) || low.startsWith(itemLow)) &&
+                Math.abs(candLen - inLen) <= 3;
+
+            const maxAllowedForPair = Math.min(
+                allowedMax,
+                Math.max(1, Math.floor((inLen + candLen) / 3))
+            );
+            if (dist > maxAllowedForPair && !isLongPrefix) continue;
+
+            const lcs = commonSubsequenceLen(low, itemLow);
+            if (lcs === 0) continue;
+
+            let score = dist * 100;
+            score += Math.abs(inLen - candLen) * 12;
+            score -= lcs * 8;
+            if (low[0] === itemLow[0]) score -= 6;
+            if (low[inLen - 1] === itemLow[candLen - 1]) score -= 5;
+            if (preferredSet && (preferredSet.has(itemLow) || preferredSet.has(item))) {
+                score -= 18;
+            }
+            if (isLongPrefix) {
+                score = Math.min(score, 85 + Math.abs(candLen - inLen) * 10);
+            }
+
+            if (score < bestScore) {
+                bestScore = score;
                 bestMatch = item;
             }
         }
@@ -254,24 +364,7 @@
      * 文字列の類似度（Levenshtein距離）
      */
     function levenshtein(a, b) {
-        const matrix = [];
-        for (let i = 0; i <= b.length; i++) matrix[i] = [i];
-        for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
-
-        for (let i = 1; i <= b.length; i++) {
-            for (let j = 1; j <= a.length; j++) {
-                if (b.charAt(i - 1) === a.charAt(j - 1)) {
-                    matrix[i][j] = matrix[i - 1][j - 1];
-                } else {
-                    matrix[i][j] = Math.min(
-                        matrix[i - 1][j - 1] + 1,
-                        matrix[i][j - 1] + 1,
-                        matrix[i - 1][j] + 1
-                    );
-                }
-            }
-        }
-        return matrix[b.length][a.length];
+        return damerauLevenshtein(a, b);
     }
 
     /**
@@ -302,13 +395,15 @@
     }
 
     /**
-     * 変更された行（差分行）と削除境界行を検出する（先頭・末尾の共通行を除外して行ズレを防止）
+     * エラー発生前後の差分行・削除境界・変更ハンクを精密に検出する（先頭・末尾の共通行を除外して行ズレを防止）
      */
     function computeDiffInfo(oldCode, newCode) {
         const changed = new Set();
         const deletedAnchors = new Set();
+        const activeAnchors = new Set();
+        const hunks = [];
         if (!oldCode || oldCode === newCode) {
-            return { changed, deletedAnchors };
+            return { changed, deletedAnchors, activeAnchors, hunks };
         }
 
         const oldLines = oldCode.split('\n');
@@ -334,20 +429,40 @@
         const n = newEnd - prefix + 1;
 
         if (m <= 0 && n <= 0) {
-            return { changed, deletedAnchors };
+            return { changed, deletedAnchors, activeAnchors, hunks };
         }
         if (m <= 0) {
             // 純粋な行追加
             for (let j = prefix; j <= newEnd; j++) {
                 changed.add(j + 1);
+                activeAnchors.add(j + 1);
             }
-            return { changed, deletedAnchors };
+            hunks.push({
+                oldStart: prefix + 1,
+                oldEnd: prefix,
+                newStart: prefix + 1,
+                newEnd: newEnd + 1,
+                oldLinesSlice: [],
+                newLinesSlice: newLines.slice(prefix, newEnd + 1),
+                anchorNewLine: prefix + 1
+            });
+            return { changed, deletedAnchors, activeAnchors, hunks };
         }
         if (n <= 0) {
             // 純粋な行削除：削除が発生した境界行（1-indexed）を記録
             const anchor = Math.min(newLen, Math.max(1, prefix + 1));
             deletedAnchors.add(anchor);
-            return { changed, deletedAnchors };
+            activeAnchors.add(anchor);
+            hunks.push({
+                oldStart: prefix + 1,
+                oldEnd: oldEnd + 1,
+                newStart: anchor,
+                newEnd: anchor - 1,
+                oldLinesSlice: oldLines.slice(prefix, oldEnd + 1),
+                newLinesSlice: [],
+                anchorNewLine: anchor
+            });
+            return { changed, deletedAnchors, activeAnchors, hunks };
         }
 
         // 差分領域が極端に大きい場合は簡易比較にフォールバック
@@ -356,15 +471,27 @@
             for (let j = prefix; j <= newEnd; j++) {
                 if (!oldSet.has(newLines[j])) {
                     changed.add(j + 1);
+                    activeAnchors.add(j + 1);
                 }
             }
+            const anchor = Math.min(newLen, Math.max(1, prefix + 1));
             if (changed.size === 0) {
-                deletedAnchors.add(Math.min(newLen, Math.max(1, prefix + 1)));
+                deletedAnchors.add(anchor);
+                activeAnchors.add(anchor);
             }
-            return { changed, deletedAnchors };
+            hunks.push({
+                oldStart: prefix + 1,
+                oldEnd: oldEnd + 1,
+                newStart: prefix + 1,
+                newEnd: newEnd + 1,
+                oldLinesSlice: oldLines.slice(prefix, oldEnd + 1),
+                newLinesSlice: newLines.slice(prefix, newEnd + 1),
+                anchorNewLine: changed.size > 0 ? Math.min(...changed) : anchor
+            });
+            return { changed, deletedAnchors, activeAnchors, hunks };
         }
 
-        // LCS DPテーブル（1次元ロール配列でマッチ復元はバックトラック用にInt32Array使用）
+        // LCS DPテーブル
         const cols = n + 1;
         const dp = new Int32Array((m + 1) * cols);
         for (let i = 1; i <= m; i++) {
@@ -382,13 +509,13 @@
             }
         }
 
-        // バックトラックして newLines の未マッチ行（変更・追加行）を抽出
-        const matchedNew = new Uint8Array(n);
+        // バックトラックして対応ペア (oldIdx, newIdx) を復元し、ハンクと削除境界を正確に抽出
+        const pairs = [];
         let i = m;
         let j = n;
         while (i > 0 && j > 0) {
             if (oldLines[prefix + i - 1] === newLines[prefix + j - 1]) {
-                matchedNew[j - 1] = 1;
+                pairs.push([i - 1, j - 1]);
                 i--;
                 j--;
             } else if (dp[(i - 1) * cols + j] >= dp[i * cols + (j - 1)]) {
@@ -397,18 +524,44 @@
                 j--;
             }
         }
+        pairs.reverse();
+        pairs.push([m, n]); // 番兵
 
-        for (let k = 0; k < n; k++) {
-            if (!matchedNew[k]) {
-                changed.add(prefix + k + 1);
+        let prevOld = 0;
+        let prevNew = 0;
+        for (let p = 0; p < pairs.length; p++) {
+            const [curOld, curNew] = pairs[p];
+            if (curOld > prevOld || curNew > prevNew) {
+                const oStart = prefix + prevOld;
+                const oEnd = prefix + curOld;
+                const nStart = prefix + prevNew;
+                const nEnd = prefix + curNew;
+                for (let k = nStart; k < nEnd; k++) {
+                    changed.add(k + 1);
+                    activeAnchors.add(k + 1);
+                }
+                const anchor = nEnd > nStart
+                    ? (nStart + 1)
+                    : Math.min(newLen, Math.max(1, nStart + 1));
+                if (nEnd === nStart && oEnd > oStart) {
+                    deletedAnchors.add(anchor);
+                    activeAnchors.add(anchor);
+                }
+                hunks.push({
+                    oldStart: oStart + 1,
+                    oldEnd: oEnd,
+                    newStart: nStart + 1,
+                    newEnd: nEnd,
+                    oldLinesSlice: oldLines.slice(oStart, oEnd),
+                    newLinesSlice: newLines.slice(nStart, nEnd),
+                    anchorNewLine: anchor
+                });
             }
+            prevOld = curOld + 1;
+            prevNew = curNew + 1;
         }
 
-        if (changed.size === 0 && m > n) {
-            deletedAnchors.add(Math.min(newLen, Math.max(1, prefix + 1)));
-        }
-
-        return { changed, deletedAnchors };
+        return { changed, deletedAnchors, activeAnchors, hunks };
     }
 
     /**
@@ -819,9 +972,23 @@
     }
 
     /**
-     * 3. 括弧の対応チェック ({ }, [ ], ( ))
+     * コード行配列からコメント・文字列・正規表現を除いた有効な括弧の出現数を集計するヘルパー
      */
-    function checkBracketPairs(filename, code) {
+    function countCleanBracketsInLines(linesArr) {
+        const counts = { '{': 0, '}': 0, '[': 0, ']': 0, '(': 0, ')': 0 };
+        if (!Array.isArray(linesArr) || linesArr.length === 0) return counts;
+        const text = stripJsCommentsAndLiterals(linesArr.join('\n'));
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (counts[ch] !== undefined) counts[ch]++;
+        }
+        return counts;
+    }
+
+    /**
+     * 3. 括弧の対応チェック ({ }, [ ], ( )) + エラー発生前後の差分ハンクによる原因箇所特定
+     */
+    function checkBracketPairs(filename, code, diffInfo) {
         // HTMLはタグ体系が別なので対象外
         if (filename.endsWith('.html')) return [];
 
@@ -834,6 +1001,30 @@
             ']': { open: '[', name: '角括弧 [ ]' },
             ')': { open: '(', name: '丸括弧 ( )' }
         };
+        const OPEN_TO_CLOSE = { '{': '}', '[': ']', '(': ')' };
+
+        // エラー発生前後の各変更ハンクにおける括弧の増減を計算（どの編集行で括弧が消えた・増えたかを追跡）
+        const hunkDeltas = (diffInfo && Array.isArray(diffInfo.hunks))
+            ? diffInfo.hunks.map(h => {
+                const oldC = countCleanBracketsInLines(h.oldLinesSlice);
+                const newC = countCleanBracketsInLines(h.newLinesSlice);
+                return {
+                    anchorLine: Math.min(lines.length, Math.max(1, h.anchorNewLine || 1)),
+                    newStart: h.newStart,
+                    newEnd: h.newEnd,
+                    delta: {
+                        '{': newC['{'] - oldC['{'],
+                        '}': newC['}'] - oldC['}'],
+                        '[': newC['['] - oldC['['],
+                        ']': newC[']'] - oldC[']'],
+                        '(': newC['('] - oldC['('],
+                        ')': newC[')'] - oldC[')']
+                    }
+                };
+            })
+            : [];
+
+        const isLineTouched = (ln) => Boolean(diffInfo && diffInfo.activeAnchors && diffInfo.activeAnchors.has(ln));
 
         let inMultiComment = false;
         const templateStack = [];
@@ -945,26 +1136,97 @@
                     stack.push({ char: ch, line: i + 1, col: c + 1, lineText: line });
                 } else if (ch === '}' || ch === ']' || ch === ')') {
                     const expected = BRACKET_PAIRS[ch];
+                    const curLine = i + 1;
                     if (stack.length === 0) {
-                        issues.push(createIssue(
-                            i + 1,
-                            c + 1,
-                            `余分な閉じ括弧「 ${ch} 」があります`,
-                            `対応する開き括弧がないため、この「 ${ch} 」を削除するか確認してください`,
-                            'error',
-                            line
-                        ));
-                    } else {
-                        const top = stack.pop();
-                        if (top.char !== expected.open) {
+                        // 余分な閉じ括弧が見つかったが、この行自体は未編集で、手前の編集ハンクで開き括弧が削除されていた場合は原因行を特定
+                        let causeHunk = null;
+                        if (!isLineTouched(curLine)) {
+                            for (let hIdx = hunkDeltas.length - 1; hIdx >= 0; hIdx--) {
+                                const hd = hunkDeltas[hIdx];
+                                if (hd.anchorLine <= curLine && hd.delta[expected.open] < 0) {
+                                    causeHunk = hd;
+                                    hd.delta[expected.open]++;
+                                    break;
+                                }
+                            }
+                        }
+                        if (causeHunk) {
+                            const cLine = causeHunk.anchorLine;
                             issues.push(createIssue(
-                                i + 1,
-                                c + 1,
-                                `括弧の種類が一致していません（行 ${top.line} の「${top.char}」に対して「${ch}」で閉じています）`,
-                                `「${top.char}」に対応する正しい閉じ括弧を使用してください`,
+                                cLine,
+                                1,
+                                `この付近にあった開き括弧「 ${expected.open} 」が消えているため、括弧の対応が崩れています（行 ${curLine} の「${ch}」が余っています）`,
+                                `直前に編集した行 ${cLine} 付近に開き括弧「 ${expected.open} 」を補うか確認してください`,
                                 'error',
-                                line
+                                lines[cLine - 1] || '',
+                                true
                             ));
+                        } else {
+                            issues.push(createIssue(
+                                curLine,
+                                c + 1,
+                                `余分な閉じ括弧「 ${ch} 」があります`,
+                                `対応する開き括弧がないため、この「 ${ch} 」を削除するか開き括弧「 ${expected.open} 」を確認してください`,
+                                'error',
+                                line,
+                                isLineTouched(curLine)
+                            ));
+                        }
+                    } else {
+                        const top = stack[stack.length - 1];
+                        if (top.char === expected.open) {
+                            stack.pop();
+                        } else {
+                            // 括弧の種類不一致: top.line と curLine の間の編集ハンクで top.char に対応する閉じ括弧が消されたケースを検出
+                            const neededClose = OPEN_TO_CLOSE[top.char];
+                            let missingCloseHunk = null;
+                            for (let hIdx = 0; hIdx < hunkDeltas.length; hIdx++) {
+                                const hd = hunkDeltas[hIdx];
+                                if (hd.anchorLine >= top.line && hd.anchorLine <= curLine && hd.delta[neededClose] < 0) {
+                                    missingCloseHunk = hd;
+                                    hd.delta[neededClose]++;
+                                    break;
+                                }
+                            }
+                            if (missingCloseHunk) {
+                                // 内側の未閉じ開き括弧を消化し、外側の括弧と再度マッチを試みる（連鎖ズレ防止）
+                                stack.pop();
+                                if (stack.length > 0 && stack[stack.length - 1].char === expected.open) {
+                                    stack.pop();
+                                }
+                                const cLine = missingCloseHunk.anchorLine;
+                                issues.push(createIssue(
+                                    cLine,
+                                    1,
+                                    `この付近にあった閉じ括弧「 ${neededClose} 」が消えているため、行 ${top.line} の「 ${top.char} 」が閉じられていません`,
+                                    `直前に編集した行 ${cLine} 付近に閉じ括弧「 ${neededClose} 」を追加してください`,
+                                    'error',
+                                    lines[cLine - 1] || '',
+                                    true
+                                ));
+                            } else if (isLineTouched(top.line) && !isLineTouched(curLine)) {
+                                stack.pop();
+                                issues.push(createIssue(
+                                    top.line,
+                                    top.col,
+                                    `括弧の種類が一致していません（この「${top.char}」に対して行 ${curLine} が「${ch}」で閉じています）`,
+                                    `行 ${top.line} の開き括弧を「${expected.open}」にするか、対応する閉じ括弧「${neededClose}」を追加してください`,
+                                    'error',
+                                    top.lineText,
+                                    true
+                                ));
+                            } else {
+                                stack.pop();
+                                issues.push(createIssue(
+                                    curLine,
+                                    c + 1,
+                                    `括弧の種類が一致していません（行 ${top.line} の「${top.char}」に対して「${ch}」で閉じています）`,
+                                    `「${top.char}」に対応する閉じ括弧「${neededClose}」を使用してください`,
+                                    'error',
+                                    line,
+                                    isLineTouched(curLine)
+                                ));
+                            }
                         }
                     }
                 }
@@ -982,15 +1244,44 @@
 
         while (stack.length > 0) {
             const unclosed = stack.pop();
+            const neededClose = OPEN_TO_CLOSE[unclosed.char];
             const pairName = unclosed.char === '{' ? '波括弧「 } 」' : (unclosed.char === '[' ? '角括弧「 ] 」' : '丸括弧「 ) 」');
-            issues.push(createIssue(
-                unclosed.line,
-                unclosed.col,
-                `開き括弧「 ${unclosed.char} 」が最後まで閉じられていません`,
-                `対応する位置に閉じ括弧 ${pairName} を追加してください`,
-                'error',
-                unclosed.lineText
-            ));
+
+            // 開き括弧の行自体は未編集で、それ以降の編集ハンクで閉じ括弧が削除されていた場合は削除発生箇所を特定
+            let causeHunk = null;
+            if (!isLineTouched(unclosed.line)) {
+                for (let hIdx = 0; hIdx < hunkDeltas.length; hIdx++) {
+                    const hd = hunkDeltas[hIdx];
+                    if (hd.anchorLine >= unclosed.line && hd.delta[neededClose] < 0) {
+                        causeHunk = hd;
+                        hd.delta[neededClose]++;
+                        break;
+                    }
+                }
+            }
+
+            if (causeHunk) {
+                const cLine = causeHunk.anchorLine;
+                issues.push(createIssue(
+                    cLine,
+                    1,
+                    `この付近にあった閉じ括弧「 ${neededClose} 」が消えているため、行 ${unclosed.line} の「 ${unclosed.char} 」が閉じられていません`,
+                    `直前に編集した行 ${cLine} 付近に閉じ${pairName}を補ってください`,
+                    'error',
+                    lines[cLine - 1] || '',
+                    true
+                ));
+            } else {
+                issues.push(createIssue(
+                    unclosed.line,
+                    unclosed.col,
+                    `開き括弧「 ${unclosed.char} 」が最後まで閉じられていません`,
+                    `対応する位置に閉じ括弧 ${pairName} を追加してください`,
+                    'error',
+                    unclosed.lineText,
+                    isLineTouched(unclosed.line)
+                ));
+            }
         }
 
         return issues;
@@ -2426,7 +2717,7 @@
                 if (tok === '*' || /^[\d.%]+$/.test(tok)) continue;
                 const lowTok = tok.toLowerCase();
                 if (!KNOWN_HTML_TAGS.has(lowTok) && !KNOWN_HTML_TAGS.has(tok)) {
-                    const closestTag = findClosestInCollection(lowTok, KNOWN_HTML_TAGS, 2);
+                    const closestTag = findClosestInCollection(lowTok, KNOWN_HTML_TAGS, 2, COMMON_HTML_TAGS);
                     issues.push(createIssue(
                         offset + lineIdx + 1,
                         Math.max(1, rawLine.indexOf(tok) + 1),
@@ -2447,6 +2738,7 @@
         let atMediaDepth = 0;
         let insideAtKeyframes = false;
         let atKeyframesDepth = 0;
+        let suppressConsecutiveOutsideProps = false;
 
         for (let i = 0; i < lines.length; i++) {
             const rawLine = lines[i];
@@ -2456,6 +2748,9 @@
 
             const hasOpenBrace = clean.includes('{');
             const hasCloseBrace = clean.includes('}');
+            if (hasOpenBrace || hasCloseBrace) {
+                suppressConsecutiveOutsideProps = false;
+            }
             const depthBeforeLine = braceDepth;
 
             if (hasOpenBrace && /^@media\b/i.test(clean)) {
@@ -2537,14 +2832,17 @@
                     const afterColon = clean.substring(colonIdx);
                     const isPseudoSelector = /^:(?:not|is|where|has|hover|focus|active|visited|disabled|checked|first-child|last-child|nth-child|root|empty|before|after)\b/i.test(afterColon);
                     if (!isPseudoSelector && !clean.endsWith(',') && /^[a-zA-Z-]+$/.test(propCandidate)) {
-                        issues.push(createIssue(
-                            offset + i + 1,
-                            Math.max(1, rawLine.indexOf(propCandidate) + 1),
-                            `CSSプロパティ「${propCandidate}」が波括弧「 { ... } 」の外に書かれています`,
-                            `セレクタの後ろに開き波括弧「 { 」があるか確認してください`,
-                            'error',
-                            rawLine
-                        ));
+                        if (!suppressConsecutiveOutsideProps) {
+                            issues.push(createIssue(
+                                offset + i + 1,
+                                Math.max(1, rawLine.indexOf(propCandidate) + 1),
+                                `CSSプロパティ「${propCandidate}」が波括弧「 { ... } 」の外に書かれています`,
+                                `直前のセレクタの後ろに開き波括弧「 { 」が抜けていないか確認してください`,
+                                'error',
+                                rawLine
+                            ));
+                            suppressConsecutiveOutsideProps = true;
+                        }
                         checkSingleCssDeclaration(clean, i, rawLine, true);
                         continue;
                     }
@@ -2864,10 +3162,29 @@
     ]);
 
     /**
-     * 7. HTML (index.html) チェック
-     * （タグ対応・タグ名タイポ・属性タイポ・属性クォート・未閉じ山括弧・未閉じコメント・重複ID・不要な文字・インラインScript・インラインStyle）
+     * HTMLの行配列から開始タグ・閉じタグの出現マップを抽出するヘルパー（エラー発生前後のタグ比較用）
      */
-    function checkHTML(code, changedLines) {
+    function extractHtmlTagTokensFromLines(linesArr) {
+        const openTags = [];
+        const closeTags = [];
+        if (!Array.isArray(linesArr) || linesArr.length === 0) return { openTags, closeTags };
+        const joined = linesArr.join('\n').replace(/<!--[\s\S]*?-->/g, ' ');
+        const tagRe = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)\b[\s\S]*?>/g;
+        let m;
+        while ((m = tagRe.exec(joined)) !== null) {
+            const isClose = m[1] === '/';
+            const tLow = m[2].toLowerCase();
+            if (isClose) closeTags.push(tLow);
+            else openTags.push(tLow);
+        }
+        return { openTags, closeTags };
+    }
+
+    /**
+     * 7. HTML (index.html) チェック
+     * （エラー発生前後の差分・ペア文脈による原因特定、タグタイポ時のスタック自動回復、連鎖エラー抑止）
+     */
+    function checkHTML(code, changedLines, diffInfo) {
         const issues = [];
         const lines = code.split('\n');
 
@@ -2883,6 +3200,80 @@
         const tagStack = [];
         const seenHtmlIds = new Map(); // id -> lineNum
 
+        const isLineTouched = (ln) => Boolean(
+            (diffInfo && diffInfo.activeAnchors && diffInfo.activeAnchors.has(ln)) ||
+            (changedLines && changedLines.has(ln))
+        );
+
+        // エラー発生前後のハンクごとに、失われた既知タグ・追加されたタグを事前集計
+        const htmlHunks = (diffInfo && Array.isArray(diffInfo.hunks))
+            ? diffInfo.hunks.map(h => {
+                const oldT = extractHtmlTagTokensFromLines(h.oldLinesSlice);
+                const newT = extractHtmlTagTokensFromLines(h.newLinesSlice);
+                const removedOpen = [...oldT.openTags];
+                for (const nt of newT.openTags) {
+                    const idx = removedOpen.indexOf(nt);
+                    if (idx !== -1) removedOpen.splice(idx, 1);
+                }
+                const removedClose = [...oldT.closeTags];
+                for (const nt of newT.closeTags) {
+                    const idx = removedClose.indexOf(nt);
+                    if (idx !== -1) removedClose.splice(idx, 1);
+                }
+                return {
+                    anchorLine: Math.min(lines.length, Math.max(1, h.anchorNewLine || 1)),
+                    newStart: h.newStart,
+                    newEnd: h.newEnd,
+                    removedOpen: removedOpen.filter(t => KNOWN_HTML_TAGS.has(t)),
+                    removedClose: removedClose.filter(t => KNOWN_HTML_TAGS.has(t))
+                };
+            })
+            : [];
+
+        // 指定行以降の未ペア閉じタグまたは特定の閉じタグが存在するかを調べる軽量ルックアヘッド
+        const commentMaskedFull = code.replace(/<!--[\s\S]*?-->/g, m => m.replace(/[^\n]/g, ' '));
+        const commentMaskedLines = commentMaskedFull.split('\n');
+
+        function hasExactClosingTagAhead(fromLineIdx, targetTagLow) {
+            const re = new RegExp(`<\\/${targetTagLow.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*>`, 'i');
+            for (let k = fromLineIdx; k < commentMaskedLines.length; k++) {
+                if (re.test(commentMaskedLines[k])) return true;
+            }
+            return false;
+        }
+
+        function inferUnmatchedClosingTagAhead(fromLineIdx, typoTagLow) {
+            const localOpenCounts = new Map();
+            for (const st of tagStack) {
+                localOpenCounts.set(st.tag, (localOpenCounts.get(st.tag) || 0) + 1);
+            }
+            // 複数行にまたがる開始タグ（<a\n href="..."> 等）も正確に認識できるよう fromLineIdx+1 以降の全文で走査
+            const tailText = commentMaskedLines.slice(fromLineIdx + 1).join('\n');
+            if (!tailText) return null;
+            const unmatchedCloseCandidates = new Set();
+            const tagScanRe = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)\b[\s\S]*?>/g;
+            let tm;
+            while ((tm = tagScanRe.exec(tailText)) !== null) {
+                const fullTag = tm[0];
+                const isCl = tm[1] === '/';
+                const isSelfCl = !isCl && /\/\s*>$/.test(fullTag);
+                const tName = tm[2].toLowerCase();
+                if (VOID_HTML_TAGS.has(tName) || isSelfCl) continue;
+                if (!isCl) {
+                    localOpenCounts.set(tName, (localOpenCounts.get(tName) || 0) + 1);
+                } else {
+                    const cur = localOpenCounts.get(tName) || 0;
+                    if (cur > 0) {
+                        localOpenCounts.set(tName, cur - 1);
+                    } else if (KNOWN_HTML_TAGS.has(tName)) {
+                        unmatchedCloseCandidates.add(tName);
+                    }
+                }
+            }
+            if (unmatchedCloseCandidates.size === 0) return null;
+            return findClosestInCollection(typoTagLow, unmatchedCloseCandidates, 2, COMMON_HTML_TAGS);
+        }
+
         function checkOutsideTagSegment(segText, lineIdx, segStartCol, rawLine) {
             if (!segText) return;
             // タグ外に孤立した「>」がある場合（例: <div id="a">> や </div>>）
@@ -2894,18 +3285,20 @@
                     `HTMLタグの外に余分な閉じ山括弧「 > 」があります`,
                     `「 > 」が2つ連続していないか、または開始の「 < 」が消えていないか確認してください`,
                     'error',
-                    rawLine
+                    rawLine,
+                    isLineTouched(lineIdx + 1)
                 ));
             }
-            // <body> の外、または <body> / <head> / <html> / <select> / <svg> 直下に書かれた不要なテキスト・開始 '<' 抜けタグの検出
+            // トップレベル（どのタグにも入っていない）、または <html> / <head> / <select> / <svg> / <tr> / <ul> / <ol> 直下に書かれた不要テキスト・'<'抜けの検出
+            // ※ <body> が壊れた場合でも <div> や <span> や <h1> 等の内部テキストに大量の偽エラーが連鎖しないよう topTag で正確に判定する
             const trimmedSeg = segText.replace(/>/g, '').trim();
             if (trimmedSeg) {
-                const insideBody = tagStack.some(t => t.tag === 'body');
                 const topTag = tagStack.length > 0 ? tagStack[tagStack.length - 1].tag : null;
                 const looksLikeBrokenTag = /\b(?:id|class|src|href|style|type|rel|width|height|data-[a-z-]+)\s*=/i.test(trimmedSeg) ||
                     /^(?:div|span|canvas|script|link|meta|title|head|body|html|button|img|a|p|h[1-6])\b/i.test(trimmedSeg);
-                const isDirectContainerText = topTag === 'body' || topTag === 'head' || topTag === 'html' || topTag === 'select' || topTag === 'svg' || topTag === 'tr' || topTag === 'ul' || topTag === 'ol';
-                if ((!insideBody && topTag !== 'title') || looksLikeBrokenTag || isDirectContainerText) {
+                const isOutsideContentContainer = tagStack.length === 0 || topTag === 'html' || topTag === 'head';
+                const isStrictElementOnlyParent = topTag === 'select' || topTag === 'svg' || topTag === 'tr' || topTag === 'ul' || topTag === 'ol';
+                if ((isOutsideContentContainer && topTag !== 'title') || looksLikeBrokenTag || isStrictElementOnlyParent) {
                     issues.push(createIssue(
                         lineIdx + 1,
                         Math.max(1, rawLine.indexOf(trimmedSeg) + 1),
@@ -2914,7 +3307,8 @@
                             : `HTMLタグの外に不要な文字「${trimmedSeg.slice(0, 25)}」が書かれています`,
                         `タグの先頭に「 < 」があるか確認するか、不要な文字を削除してください`,
                         'error',
-                        rawLine
+                        rawLine,
+                        isLineTouched(lineIdx + 1)
                     ));
                 }
             }
@@ -3201,21 +3595,77 @@
                 }
 
                 const rawTagName = nameMatch[1];
-                const tagName = rawTagName.toLowerCase();
+                let tagName = rawTagName.toLowerCase();
+                let isUnknownTag = false;
+                let inferredKnownTag = null;
+                let inferredFromBefore = false;
 
                 // HTMLタグ名のスペルミス検証（カスタム要素のハイフン入りは除外）
                 if (!tagName.includes('-') && !KNOWN_HTML_TAGS.has(tagName) && !KNOWN_HTML_TAGS.has(rawTagName)) {
-                    const closestTag = findClosestInCollection(tagName, KNOWN_HTML_TAGS, 2);
+                    isUnknownTag = true;
+                    const curTagLine = tagLineIdx + 1;
+
+                    // 1. エラー発生前後の動き（この行を含むハンクで元のコードから消えた既知タグ）を最優先で照合
+                    for (const hh of htmlHunks) {
+                        if (curTagLine >= Math.max(1, hh.newStart - 1) && curTagLine <= Math.max(hh.anchorLine, hh.newEnd) + 1) {
+                            const pool = isClosing ? hh.removedClose : hh.removedOpen;
+                            if (pool.length === 1) {
+                                inferredKnownTag = pool[0];
+                                inferredFromBefore = true;
+                                break;
+                            } else if (pool.length > 1) {
+                                const bestInPool = findClosestInCollection(tagName, pool, 4, COMMON_HTML_TAGS);
+                                if (bestInPool) {
+                                    inferredKnownTag = bestInPool;
+                                    inferredFromBefore = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    // 2. HTML構造のペア文脈（閉じタグなら現在の未閉じ開始タグ、開始タグなら後続の未ペア閉じタグ）から推論
+                    if (!inferredKnownTag) {
+                        if (isClosing && tagStack.length > 0) {
+                            const topOpen = tagStack[tagStack.length - 1];
+                            if (damerauLevenshtein(tagName, topOpen.tag) <= 3 || !hasExactClosingTagAhead(i + 1, topOpen.tag)) {
+                                inferredKnownTag = topOpen.tag;
+                            }
+                        } else if (!isClosing) {
+                            inferredKnownTag = inferUnmatchedClosingTagAhead(i, tagName);
+                        }
+                    }
+
+                    // 3. 辞書類似度（1文字タグ誤爆防止・主要タグ優先の Damerau-Levenshtein）
+                    if (!inferredKnownTag) {
+                        inferredKnownTag = findClosestInCollection(tagName, KNOWN_HTML_TAGS, 2, COMMON_HTML_TAGS);
+                    }
+
+                    let typoHint = 'HTMLタグ名のスペルを確認してください';
+                    if (inferredKnownTag) {
+                        const sug = `<${isClosing ? '/' : ''}${inferredKnownTag}>`;
+                        typoHint = inferredFromBefore
+                            ? `編集前は「${sug}」でした。「${sug}」のスペルミスではありませんか？`
+                            : `「${sug}」のスペルミスではありませんか？`;
+                    }
+
                     issues.push(createIssue(
-                        tagLineIdx + 1,
+                        curTagLine,
                         ltIdx + 2,
                         `HTMLタグ「<${isClosing ? '/' : ''}${rawTagName}>」は存在しないタグ名です`,
-                        closestTag
-                            ? `「<${isClosing ? '/' : ''}${closestTag}>」のスペルミスではありませんか？`
-                            : `HTMLタグ名のスペルを確認してください`,
+                        typoHint,
                         'error',
-                        tagRawLine
+                        tagRawLine,
+                        true
                     ));
+
+                    // スタック破壊と100件超の連鎖偽エラーを防ぐための自動リカバリ
+                    if (inferredKnownTag && !hasExactClosingTagAhead(i + 1, tagName)) {
+                        tagName = inferredKnownTag.toLowerCase();
+                    } else if (!isClosing && !hasExactClosingTagAhead(i + 1, tagName)) {
+                        // 推測不能かつ閉じタグも存在しない孤立した不正タグはスタックを汚染させない
+                        continue;
+                    }
                 }
 
                 // 開始タグの属性チェック（スペルミス・クォート忘れ・重複ID・インラインstyle等）
@@ -3417,7 +3867,14 @@
                 }
 
                 if (!isClosing) {
-                    tagStack.push({ tag: tagName, line: i + 1, col: ltIdx + 1, lineText: rawLine });
+                    tagStack.push({
+                        tag: tagName,
+                        rawTag: rawTagName.toLowerCase(),
+                        isRecoveredTypo: isUnknownTag,
+                        line: i + 1,
+                        col: ltIdx + 1,
+                        lineText: rawLine
+                    });
                     if (tagName === 'script') {
                         const hasSrc = /\bsrc\s*=/i.test(tagContent);
                         const restOfLine = line.substring(pos);
@@ -3495,21 +3952,49 @@
                         }
                     }
                 } else {
+                    const curCloseLine = i + 1;
                     if (tagStack.length === 0) {
-                        issues.push(createIssue(
-                            i + 1,
-                            ltIdx + 1,
-                            `対応する開始タグがない閉じタグ </${tagName}> があります`,
-                            `<${tagName}> が消えていないか、または余分な </${tagName}> でないか確認してください`,
-                            'error',
-                            rawLine
-                        ));
+                        // 余分な閉じタグ: この閉じタグ自体は未編集で、手前のハンクで対応する開始タグが消されていた場合は削除箇所を原因として特定
+                        let deletedOpenHunk = null;
+                        if (!isLineTouched(curCloseLine)) {
+                            for (let hIdx = htmlHunks.length - 1; hIdx >= 0; hIdx--) {
+                                const hh = htmlHunks[hIdx];
+                                const rIdx = hh.removedOpen.indexOf(tagName);
+                                if (hh.anchorLine <= curCloseLine && rIdx !== -1) {
+                                    deletedOpenHunk = hh;
+                                    hh.removedOpen.splice(rIdx, 1);
+                                    break;
+                                }
+                            }
+                        }
+                        if (deletedOpenHunk) {
+                            const cLine = deletedOpenHunk.anchorLine;
+                            issues.push(createIssue(
+                                cLine,
+                                1,
+                                `この付近にあった開始タグ <${tagName}> が消えているため、後の </${tagName}>（行 ${curCloseLine}）と対応しなくなっています`,
+                                `直前に編集した行 ${cLine} 付近に開始タグ <${tagName}> を補うか確認してください`,
+                                'error',
+                                lines[cLine - 1] || '',
+                                true
+                            ));
+                        } else if (!isUnknownTag) {
+                            issues.push(createIssue(
+                                curCloseLine,
+                                ltIdx + 1,
+                                `対応する開始タグがない閉じタグ </${tagName}> があります`,
+                                `<${tagName}> が消えていないか、または余分な </${tagName}> でないか確認してください`,
+                                'error',
+                                rawLine,
+                                isLineTouched(curCloseLine)
+                            ));
+                        }
                     } else {
                         const top = tagStack[tagStack.length - 1];
-                        if (top.tag === tagName) {
+                        if (top.tag === tagName || top.rawTag === rawTagName.toLowerCase()) {
                             tagStack.pop();
                         } else {
-                            // スタック内に一致する開始タグがあるか探す（途中のタグの閉じ忘れ）
+                            // スタック内に一致する開始タグがあるか探す（途中のタグの閉じ忘れ・閉じタグ削除）
                             let matchIdx = -1;
                             for (let s = tagStack.length - 1; s >= 0; s--) {
                                 if (tagStack[s].tag === tagName) {
@@ -3520,25 +4005,113 @@
                             if (matchIdx !== -1) {
                                 while (tagStack.length > matchIdx + 1) {
                                     const unclosed = tagStack.pop();
-                                    issues.push(createIssue(
-                                        unclosed.line,
-                                        unclosed.col,
-                                        `<${unclosed.tag}> タグが閉じられていません（</${unclosed.tag}> が抜けています）`,
-                                        `行 ${unclosed.line} の <${unclosed.tag}> に対応する </${unclosed.tag}> を追加してください`,
-                                        'error',
-                                        unclosed.lineText
-                                    ));
+                                    // もし開始タグは未編集で、unclosed.line と curCloseLine の間で </unclosed.tag> が削除されていたら削除箇所を特定！
+                                    let deletedCloseHunk = null;
+                                    if (!isLineTouched(unclosed.line)) {
+                                        for (let hIdx = 0; hIdx < htmlHunks.length; hIdx++) {
+                                            const hh = htmlHunks[hIdx];
+                                            const rIdx = hh.removedClose.indexOf(unclosed.tag);
+                                            if (hh.anchorLine >= unclosed.line && hh.anchorLine <= curCloseLine && rIdx !== -1) {
+                                                deletedCloseHunk = hh;
+                                                hh.removedClose.splice(rIdx, 1);
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    if (deletedCloseHunk) {
+                                        const cLine = deletedCloseHunk.anchorLine;
+                                        issues.push(createIssue(
+                                            cLine,
+                                            1,
+                                            `この付近にあった閉じタグ </${unclosed.tag}> が消えているため、行 ${unclosed.line} の <${unclosed.tag}> が閉じられていません`,
+                                            `直前に編集した行 ${cLine} 付近に </${unclosed.tag}> を記述してください`,
+                                            'error',
+                                            lines[cLine - 1] || '',
+                                            true
+                                        ));
+                                    } else if (isLineTouched(unclosed.line) && htmlHunks.some(hh => Math.abs(hh.anchorLine - unclosed.line) <= 1 && hh.removedOpen.includes(tagName))) {
+                                        // 例: 30行目の <body> を実在タグ <b> に誤変更したせいで 295行目の </body> と合わなくなったケース
+                                        issues.push(createIssue(
+                                            unclosed.line,
+                                            unclosed.col,
+                                            `タグの対応が一致していません（編集前は <${tagName}> でしたが、<${unclosed.tag}> に変わっているため行 ${curCloseLine} の </${tagName}> と対応していません）`,
+                                            `行 ${unclosed.line} の <${unclosed.tag}> を <${tagName}> に戻すか確認してください`,
+                                            'error',
+                                            unclosed.lineText,
+                                            true
+                                        ));
+                                    } else if (!unclosed.isRecoveredTypo) {
+                                        issues.push(createIssue(
+                                            unclosed.line,
+                                            unclosed.col,
+                                            `<${unclosed.tag}> タグが閉じられていません（</${unclosed.tag}> が抜けています）`,
+                                            `行 ${unclosed.line} の <${unclosed.tag}> に対応する </${unclosed.tag}> を追加してください`,
+                                            'error',
+                                            unclosed.lineText,
+                                            isLineTouched(unclosed.line)
+                                        ));
+                                    }
                                 }
                                 tagStack.pop();
                             } else {
-                                issues.push(createIssue(
-                                    i + 1,
-                                    ltIdx + 1,
-                                    `タグの対応が一致していません（<${top.tag}> に対して </${tagName}> で閉じています）`,
-                                    `</${top.tag}> で閉じるか、タグ名を確認してください`,
-                                    'error',
-                                    rawLine
-                                ));
+                                // スタック内に tagName の開始タグがない場合:
+                                // 1) top.line がユーザー編集行で、旧コードでは <tagName> だった（例: <body> を <b> に書き換えた）なら top.line をエラー原因として報告！
+                                if (!isLineTouched(curCloseLine) && isLineTouched(top.line)) {
+                                    tagStack.pop();
+                                    issues.push(createIssue(
+                                        top.line,
+                                        top.col,
+                                        `タグの対応が一致していません（行 ${curCloseLine} の </${tagName}> に対して、ここが <${top.tag}> になっています）`,
+                                        `行 ${top.line} を <${tagName}> に修正するか、開始タグと閉じタグの名前を揃えてください`,
+                                        'error',
+                                        top.lineText,
+                                        true
+                                    ));
+                                } else if (!isLineTouched(curCloseLine)) {
+                                    // 2) 手前のハンクで開始タグ <tagName> が削除されていた場合（例: <body> 行を丸ごと削除した）は削除アンカー行を原因として報告！
+                                    let deletedOpenHunk = null;
+                                    for (let hIdx = htmlHunks.length - 1; hIdx >= 0; hIdx--) {
+                                        const hh = htmlHunks[hIdx];
+                                        const rIdx = hh.removedOpen.indexOf(tagName);
+                                        if (hh.anchorLine <= curCloseLine && rIdx !== -1) {
+                                            deletedOpenHunk = hh;
+                                            hh.removedOpen.splice(rIdx, 1);
+                                            break;
+                                        }
+                                    }
+                                    if (deletedOpenHunk) {
+                                        const cLine = deletedOpenHunk.anchorLine;
+                                        issues.push(createIssue(
+                                            cLine,
+                                            1,
+                                            `この付近にあった開始タグ <${tagName}> が消えているため、後の </${tagName}>（行 ${curCloseLine}）と対応しなくなっています`,
+                                            `直前に編集した行 ${cLine} 付近に <${tagName}> を補ってください`,
+                                            'error',
+                                            lines[cLine - 1] || '',
+                                            true
+                                        ));
+                                    } else if (!isUnknownTag) {
+                                        issues.push(createIssue(
+                                            curCloseLine,
+                                            ltIdx + 1,
+                                            `タグの対応が一致していません（<${top.tag}> に対して </${tagName}> で閉じています）`,
+                                            `</${top.tag}> で閉じるか、タグ名を確認してください`,
+                                            'error',
+                                            rawLine,
+                                            isLineTouched(curCloseLine)
+                                        ));
+                                    }
+                                } else if (!isUnknownTag) {
+                                    issues.push(createIssue(
+                                        curCloseLine,
+                                        ltIdx + 1,
+                                        `タグの対応が一致していません（<${top.tag}> に対して </${tagName}> で閉じています）`,
+                                        `</${top.tag}> で閉じるか、タグ名を確認してください`,
+                                        'error',
+                                        rawLine,
+                                        true
+                                    ));
+                                }
                             }
                         }
                     }
@@ -3553,20 +4126,51 @@
                 `HTMLコメント「 <!-- 」が閉じられていません（対応する「 --> 」がありません）`,
                 `コメントの終わりに「 --> 」を追加してください`,
                 'error',
-                lines[commentStartLine - 1] || ''
+                lines[commentStartLine - 1] || '',
+                isLineTouched(commentStartLine)
             ));
         }
 
         while (tagStack.length > 0) {
             const unclosed = tagStack.pop();
-            issues.push(createIssue(
-                unclosed.line,
-                unclosed.col,
-                `<${unclosed.tag}> タグが正しく閉じられていません（</${unclosed.tag}> がありません）`,
-                `行 ${unclosed.line} で開いた <${unclosed.tag}> に対応する </${unclosed.tag}> を追加してください`,
-                'error',
-                unclosed.lineText
-            ));
+            if (unclosed.isRecoveredTypo) continue;
+
+            // 開始タグ自体は未編集で、それ以降のハンクで閉じタグ </unclosed.tag> が削除されていた場合は削除箇所を原因行にする！
+            let deletedCloseHunk = null;
+            if (!isLineTouched(unclosed.line)) {
+                for (let hIdx = 0; hIdx < htmlHunks.length; hIdx++) {
+                    const hh = htmlHunks[hIdx];
+                    const rIdx = hh.removedClose.indexOf(unclosed.tag);
+                    if (hh.anchorLine >= unclosed.line && rIdx !== -1) {
+                        deletedCloseHunk = hh;
+                        hh.removedClose.splice(rIdx, 1);
+                        break;
+                    }
+                }
+            }
+
+            if (deletedCloseHunk) {
+                const cLine = deletedCloseHunk.anchorLine;
+                issues.push(createIssue(
+                    cLine,
+                    1,
+                    `この付近にあった閉じタグ </${unclosed.tag}> が消えているため、行 ${unclosed.line} の <${unclosed.tag}> が閉じられていません`,
+                    `直前に編集した行 ${cLine} 付近に </${unclosed.tag}> を記述してください`,
+                    'error',
+                    lines[cLine - 1] || '',
+                    true
+                ));
+            } else {
+                issues.push(createIssue(
+                    unclosed.line,
+                    unclosed.col,
+                    `<${unclosed.tag}> タグが正しく閉じられていません（</${unclosed.tag}> がありません）`,
+                    `行 ${unclosed.line} で開いた <${unclosed.tag}> に対応する </${unclosed.tag}> を追加してください`,
+                    'error',
+                    unclosed.lineText,
+                    isLineTouched(unclosed.line)
+                ));
+            }
         }
 
         return issues;
@@ -4313,17 +4917,22 @@
                             ));
                         }
                     } else if (!VALID_JS_MEMBER_NAMES.has(memName) && !declared.has(memName)) {
-                        const closestMem = findClosestInCollection(memName, VALID_JS_MEMBER_NAMES, 2);
-                        issues.push(createIssue(
-                            lineIdx + 1,
-                            Math.max(1, rawLine.lastIndexOf(memName) + 1),
-                            `プロパティまたはメソッド「.${memName}」は存在しません`,
-                            closestMem
-                                ? `「.${closestMem}」のスペルミスではありませんか？`
-                                : `プロパティ名・メソッド名のスペルを確認してください`,
-                            'error',
-                            rawLine
-                        ));
+                        const maxMemberDist = isCoreJs ? 2 : 1;
+                        const closestMem = (isCoreJs || memName.length >= 5)
+                            ? findClosestInCollection(memName, VALID_JS_MEMBER_NAMES, maxMemberDist)
+                            : null;
+                        if (isCoreJs || closestMem) {
+                            issues.push(createIssue(
+                                lineIdx + 1,
+                                Math.max(1, rawLine.lastIndexOf(memName) + 1),
+                                `プロパティまたはメソッド「.${memName}」は存在しません`,
+                                closestMem
+                                    ? `「.${closestMem}」のスペルミスではありませんか？`
+                                    : `プロパティ名・メソッド名のスペルを確認してください`,
+                                'error',
+                                rawLine
+                            ));
+                        }
                     }
                 }
 
@@ -5119,8 +5728,17 @@
         const diffInfo = options.baselineCode ? computeDiffInfo(options.baselineCode, code) : null;
         let changedLines = options.changedLines;
         if (!changedLines && diffInfo) {
-            changedLines = diffInfo.changed;
+            changedLines = diffInfo.activeAnchors || diffInfo.changed;
         }
+        const onsetLines = options.onsetLines instanceof Set ? options.onsetLines : null;
+        const recentLines = options.recentLines instanceof Set ? options.recentLines : null;
+
+        // 構文エラー行の特定精度を最大化するため、直前の動き（onsetLines / recentLines）も優先ヒントに統合
+        const effectiveChangedLines = new Set();
+        if (changedLines) changedLines.forEach(l => effectiveChangedLines.add(l));
+        if (diffInfo && diffInfo.deletedAnchors) diffInfo.deletedAnchors.forEach(l => effectiveChangedLines.add(l));
+        if (onsetLines) onsetLines.forEach(l => effectiveChangedLines.add(l));
+        if (recentLines) recentLines.forEach(l => effectiveChangedLines.add(l));
 
         let issues = [];
 
@@ -5130,18 +5748,18 @@
         // 2. クォート閉じ忘れチェック
         issues = issues.concat(checkUnclosedQuotes(filename, code));
 
-        // 3. 括弧対応チェック
-        issues = issues.concat(checkBracketPairs(filename, code));
+        // 3. 括弧対応チェック（エラー発生前後の差分ハンクによる原因特定付き）
+        issues = issues.concat(checkBracketPairs(filename, code, diffInfo));
 
         // 4. ファイルタイプ別チェック（差分だけでなくファイル全体を検証）
         if (filename.endsWith('stages.js') || filename.endsWith('config.js')) {
-            issues = issues.concat(checkStagesSchemaAndTraps(code, changedLines));
+            issues = issues.concat(checkStagesSchemaAndTraps(code, effectiveChangedLines));
             if (issues.filter(i => i.severity === 'error').length === 0) {
-                issues = issues.concat(checkJavaScriptNativeSyntax(code, changedLines, true));
+                issues = issues.concat(checkJavaScriptNativeSyntax(code, effectiveChangedLines, true));
             }
         } else if (filename.endsWith('.js')) {
             if (issues.filter(i => i.severity === 'error').length === 0) {
-                issues = issues.concat(checkJavaScriptNativeSyntax(code, changedLines, false));
+                issues = issues.concat(checkJavaScriptNativeSyntax(code, effectiveChangedLines, false));
             }
             if (issues.filter(i => i.severity === 'error').length === 0) {
                 issues = issues.concat(checkJavaScriptSemanticAndConfigRefs(filename, code, options));
@@ -5152,13 +5770,18 @@
         } else if (filename.endsWith('.css')) {
             issues = issues.concat(checkCSS(code, 0));
         } else if (filename.endsWith('.html')) {
-            issues = issues.concat(checkHTML(code, changedLines));
+            issues = issues.concat(checkHTML(code, effectiveChangedLines, diffInfo));
         } else if (filename.endsWith('.json')) {
             issues = issues.concat(checkJSON(code));
         }
 
-        // 5. ファイル横断（クロスファイル）整合性チェック（セーブ前のリアルタイム検証）
-        if (options.allFiles) {
+        // 5. ファイル横断（クロスファイル）整合性チェック（未閉じコメントや未閉じタグによる後半飲み込み時は二次偽エラーを抑制）
+        const hasSevereHtmlSwallow = filename.endsWith('.html') && issues.some(iss =>
+            iss.message.includes('HTMLコメント「 <!-- 」が閉じられていません') ||
+            iss.message.includes('に対応する閉じ「 > 」がありません') ||
+            iss.message.includes('属性を囲む')
+        );
+        if (options.allFiles && !hasSevereHtmlSwallow) {
             issues = issues.concat(checkCrossFileIssues(filename, code, options.allFiles));
         }
 
@@ -5168,13 +5791,19 @@
             issues = issues.concat(warnings);
         }
 
-        // 差分行マーク付け
-        if ((changedLines && changedLines.size > 0) || (diffInfo && diffInfo.deletedAnchors.size > 0)) {
-            for (const issue of issues) {
-                if ((changedLines && changedLines.has(issue.line)) ||
-                    (diffInfo && diffInfo.deletedAnchors.has(issue.line))) {
-                    issue.isChangedByUser = true;
-                }
+        // エラー発生前後の動きに基づく原因マーク付け（onsetLines > recentLines > diffInfo）
+        for (const issue of issues) {
+            const ln = issue.line;
+            const isNearSet = (s) => s && (s.has(ln) || s.has(ln - 1) || s.has(ln + 1));
+            if (onsetLines && (onsetLines.has(ln) || isNearSet(onsetLines))) {
+                issue.isChangedByUser = true;
+                issue.isOnsetCause = onsetLines.has(ln) ? 2 : 1;
+            } else if (recentLines && (recentLines.has(ln) || isNearSet(recentLines))) {
+                issue.isChangedByUser = true;
+                issue.isOnsetCause = 1;
+            } else if (effectiveChangedLines.has(ln) ||
+                (diffInfo && diffInfo.activeAnchors && diffInfo.activeAnchors.has(ln))) {
+                issue.isChangedByUser = true;
             }
         }
 
@@ -5192,15 +5821,20 @@
         }
 
         // ソート順：
-        // 1. ユーザーが編集した行 (isChangedByUser) を最優先！
-        // 2. エラー (severity === 'error') を警告より優先
-        // 3. 行番号順
+        // 1. エラー発生トリガーとなった直前の動きの行 (isOnsetCause) を最優先
+        // 2. ユーザーが変更・削除した行 (isChangedByUser) を優先
+        // 3. エラー (severity === 'error') を警告より優先
+        // 4. 行番号順
         unique.sort((a, b) => {
-            if (a.isChangedByUser && !b.isChangedByUser) return -1;
-            if (!a.isChangedByUser && b.isChangedByUser) return 1;
-
             if (a.severity === 'error' && b.severity !== 'error') return -1;
             if (a.severity !== 'error' && b.severity === 'error') return 1;
+
+            const aOnset = a.isOnsetCause || 0;
+            const bOnset = b.isOnsetCause || 0;
+            if (aOnset !== bOnset) return bOnset - aOnset;
+
+            if (a.isChangedByUser && !b.isChangedByUser) return -1;
+            if (!a.isChangedByUser && b.isChangedByUser) return 1;
 
             if (a.line !== b.line) return a.line - b.line;
             return a.col - b.col;
@@ -5262,7 +5896,8 @@
         lint: lint,
         lintProject: lintProject,
         createIssue: createIssue,
-        computeChangedLines: computeChangedLines
+        computeChangedLines: computeChangedLines,
+        computeDiffInfo: computeDiffInfo
     };
 
     if (typeof module !== 'undefined' && module.exports) {
@@ -5278,6 +5913,7 @@
                 'share-codec.js',
                 'main.js',
                 'style.css',
+                'package.json',
                 'editor/index.html',
                 'editor/ide.js',
                 'editor/linter.js',

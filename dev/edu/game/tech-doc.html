@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="../../../pictures/hako_man_icon.png?v=1" type="image/png">
     <title>ハコゲーム - 技術仕様ドキュメント & ライブエディタ</title>
-    <link rel="stylesheet" href="style.css?v=20">
+    <link rel="stylesheet" href="style.css?v=42">
     <style>
         /* ========================================================
            全体ベーススタイル（引き算のデザイン / ミニマル & クリーン）
@@ -140,7 +140,16 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 8px;
             flex-shrink: 0;
+        }
+
+        .pg-badge-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            overflow: hidden;
         }
 
         .pg-badge {
@@ -151,19 +160,23 @@
             padding: 3px 6px;
             border-radius: 4px;
             font-weight: bold;
+            flex-shrink: 0;
         }
 
         .pg-title-text {
             color: #f8fafc;
             font-size: 11.5px;
             font-weight: 700;
-            margin-left: 8px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .pg-actions {
             display: flex;
             align-items: center;
             gap: 6px;
+            flex-shrink: 0;
         }
 
         .pg-btn {
@@ -176,6 +189,8 @@
             font-weight: 600;
             cursor: pointer;
             transition: all 0.1s ease;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
         .pg-btn:hover {
             background: #475569;
@@ -674,22 +689,21 @@
         /* タブナビゲーション */
         .tab-bar {
             display: flex;
-            gap: 4px;
+            flex-wrap: wrap;
+            gap: 6px;
             border-bottom: 2px solid #0f172a;
             margin-bottom: 24px;
-            overflow-x: auto;
-            padding-bottom: 0;
+            padding-bottom: 10px;
         }
 
         .tab-btn {
             background: #f1f5f9;
             border: 1.5px solid #0f172a;
-            border-bottom: none;
-            border-radius: 6px 6px 0 0;
-            padding: 8px 12px;
+            border-radius: 6px;
+            padding: 7px 11px;
             font-size: 11.5px;
             font-weight: 700;
-            color: #64748b;
+            color: #475569;
             cursor: pointer;
             transition: all 0.1s ease;
             white-space: nowrap;
@@ -704,7 +718,6 @@
             background: #0f172a;
             color: #ffffff;
             border-color: #0f172a;
-            transform: translateY(1px);
         }
 
         .tab-content {
@@ -1091,6 +1104,19 @@
         }
 
         /* テーブル */
+        .table-scroll {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 14px 0;
+        }
+
+        .table-scroll .doc-table,
+        .table-scroll .dict-table {
+            margin: 0;
+            min-width: 520px;
+        }
+
         .doc-table {
             width: 100%;
             border-collapse: collapse;
@@ -1102,6 +1128,8 @@
             border: 1px solid #cbd5e1;
             padding: 8px 12px;
             text-align: left;
+            vertical-align: top;
+            overflow-wrap: break-word;
         }
 
         .doc-table th {
@@ -1112,6 +1140,18 @@
 
         .doc-table tr:nth-child(even) {
             background: #f8fafc;
+        }
+
+        body.playground-active .doc-table,
+        body.playground-active .dict-table {
+            font-size: 12px;
+        }
+
+        body.playground-active .doc-table th,
+        body.playground-active .doc-table td,
+        body.playground-active .dict-table th,
+        body.playground-active .dict-table td {
+            padding: 6px 8px;
         }
 
         /* 座標系図解 */
@@ -1162,6 +1202,86 @@
             font-size: 12px;
             color: #64748b;
         }
+
+        /* レスポンシブ調整（タブレット・モバイル） */
+        @media (max-width: 900px) {
+            body.playground-active {
+                padding: 8px !important;
+            }
+
+            body.playground-active .main-wrapper {
+                flex-direction: column;
+                height: calc(100vh - 16px);
+                gap: 8px;
+            }
+
+            body.playground-active .doc-container {
+                flex: 0 0 40% !important;
+                width: 100% !important;
+                height: auto;
+                min-height: 0;
+                padding: 14px 14px;
+            }
+
+            body.playground-active .h-resizer {
+                display: none !important;
+            }
+
+            body.playground-active .playground-panel {
+                flex: 1 1 60%;
+                width: 100%;
+                min-width: 0;
+                height: auto;
+                min-height: 0;
+            }
+
+            body.playground-active .preview-section {
+                height: 46%;
+                min-height: 150px;
+            }
+
+            body.playground-active .editor-section {
+                min-height: 130px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 12px 8px 48px;
+            }
+
+            .doc-container {
+                padding: 18px 14px;
+            }
+
+            .doc-title {
+                font-size: 17px;
+            }
+
+            .header-nav {
+                gap: 6px;
+            }
+
+            .header-link-btn {
+                font-size: 12px;
+                padding: 7px 12px;
+            }
+
+            .tab-btn {
+                font-size: 11px;
+                padding: 6px 9px;
+            }
+
+            .grid-visualizer {
+                grid-template-columns: repeat(5, 46px);
+                grid-template-rows: repeat(5, 46px);
+                padding: 8px;
+            }
+
+            .minimap-col {
+                width: 44px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -1180,7 +1300,7 @@
                     <a href="editor/" class="header-link-btn btn-nav-primary">本格Webエディタ (VS Code風)</a>
                     <a href="./" class="header-link-btn btn-nav-secondary">ゲーム本編を遊ぶ</a>
                     <a href="how-to-play.html" target="_blank" class="header-link-btn btn-nav-secondary">操作ガイド</a>
-                    <button type="button" class="header-link-btn btn-nav-secondary" id="openPlaygroundBtn" onclick="togglePlayground()">旧ライブエディタ</button>
+                    <button type="button" class="header-link-btn btn-nav-secondary" id="openPlaygroundBtn" onclick="togglePlayground()">ライブエディタを開く</button>
                 </div>
             </header>
 
@@ -1369,11 +1489,13 @@
                         <tr><td><code>{</code></td><td>ステージ1枚分の情報カードを開く</td></tr>
                         <tr><td><code>id: 1,</code></td><td>ステージ番号は 1</td></tr>
                         <tr><td><code>title: 'ステージ 1',</code></td><td>タイトルは「ステージ 1」（文字は <code>' '</code> で囲む）</td></tr>
+                        <tr><td><code>subtitle: 'ブロックが滑る新ギミック！',</code></td><td>タイトルの下に表示される一言メモ</td></tr>
                         <tr><td><code>maxBlocks: 7,</code></td><td>置けるブロックは最大 7 個</td></tr>
+                        <tr><td><code>targetBlocks: 7,</code></td><td>星2評価の目標ブロック数</td></tr>
                         <tr><td><code>startRow: 3,</code></td><td>スタートの土管は、上から数えて 3 の高さ（0 が一番上）</td></tr>
                         <tr><td><code>goalRow: 1,</code></td><td>ゴールは、上から数えて 1 の高さ</td></tr>
                         <tr><td><code>forbidden: [</code> … <code>],</code></td><td>置けないマスのリスト。中に <code>{ col: 3, row: 0 }</code> のようなマスカードを並べる</td></tr>
-                        <tr><td><code>gimmicks: [</code> … <code>],</code></td><td>矢印マスのリスト</td></tr>
+                        <tr><td><code>gimmicks: [</code> … <code>],</code></td><td>矢印マスやスイッチ、紫枠マスのリスト</td></tr>
                         <tr><td><code>solution: [</code> … <code>],</code></td><td>正解の置き方のリスト（次の節で説明）</td></tr>
                         <tr><td><code>legends: [</code> … <code>]</code></td><td>画面右の「マスの見方」の説明文</td></tr>
                         <tr><td><code>}</code></td><td>情報カードを閉じる</td></tr>
@@ -1566,9 +1688,14 @@
                 <!-- 2. 最低限必要な項目 -->
                 <div class="section" id="dict-basic">
                     <h2 class="section-heading">2. 最低限必要な項目</h2>
-                    <p>ステージ1つ分は、次の7項目で動きます。まずはこれだけ覚えれば大丈夫です。</p>
+                    <p>ステージ1つ分の最小テンプレートは、基本7項目と配列4項目の計11項目で構成されます。<code>targetBlocks</code> のような任意項目は省略することもできます。</p>
                     <div class="code-container">
-                        <div class="code-header"><span>最小のステージ（コピーして使えます）</span></div>
+                        <div class="code-header">
+                            <span>最小のステージ（コピーして使えます）</span>
+                            <div class="code-header-right">
+                                <button class="copy-btn" onclick="copyCode(this)">COPY</button>
+                            </div>
+                        </div>
                         <pre><code>{
     id: 27,
     title: 'ステージ 27',
@@ -1584,7 +1711,7 @@
 }</code></pre>
                     </div>
                     <div class="dict-note">
-                        配列の項目は、使わないときも <code>[]</code>（空の配列）と書いてください。項目ごと消すとゲームが止まることがあります。
+                        使わない配列項目も <code>[]</code>（空の配列）と書いておくと、構造が分かりやすく形式を統一できます。
                     </div>
 
                     <div class="param-table-card">
@@ -1632,7 +1759,7 @@
                         </div>
                         <div class="param-body">
                             <b>一言で:</b> プレイヤーが置けるブロックの数です。難易度を決める一番大事な数字です。<br>
-                            <b>値:</b> 0〜25の整数。公式の全26ステージでは主に 4〜7 です。目安もこの範囲です。<br>
+                            <b>値:</b> 0〜25の整数。公式の全26ステージでは 5〜7 です。目安もこの範囲です。<br>
                             <b>ポイント:</b> 正解（<code>solution</code>）の数より小さくするとクリアできません。同じか、少し多くします。
                             <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 13)">エディタで実物を見る</button></div>
                         </div>
@@ -1646,6 +1773,7 @@
                         <div class="param-body">
                             <b>一言で:</b> 星2の達成条件になる目標ブロック数です。<br>
                             <b>省略時:</b> <code>solution</code> の個数、それも無ければ <code>maxBlocks</code> が使われます。0個クリアのステージでは <code>targetBlocks: 0</code> も指定できます。
+                            <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 14)">エディタで実物を見る</button></div>
                         </div>
                     </div>
 
@@ -1657,7 +1785,7 @@
                         <div class="param-body">
                             <b>一言で:</b> スタート（緑の土管）の高さです。<br>
                             <b>値:</b> 0 が一番上、4 が一番下。<code>startRow: 3</code> なら下から2段目です。
-                            <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 14)">エディタで実物を見る</button></div>
+                            <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 15)">エディタで実物を見る</button></div>
                         </div>
                     </div>
 
@@ -1669,7 +1797,7 @@
                         <div class="param-body">
                             <b>一言で:</b> ゴールの高さです。右端にあります。<br>
                             <b>値:</b> 0〜4。<code>startRow</code> と同じ数え方です。
-                            <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 15)">エディタで実物を見る</button></div>
+                            <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 16)">エディタで実物を見る</button></div>
                         </div>
                     </div>
                 </div>
@@ -1695,7 +1823,7 @@
                                 <div class="dict-fig-cap">上のコードの見え方。赤いマスが置けない場所です。</div>
                             </div>
                             <b>よくある間違い:</b> 最後の要素以外にカンマがないと <code>Unexpected token</code> のエラーになります。
-                            <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 16)">エディタで実物を見る</button></div>
+                            <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 17)">エディタで実物を見る</button></div>
                         </div>
                     </div>
 
@@ -1714,9 +1842,9 @@
 
                 <!-- 4. ギミック -->
                 <div class="section" id="dict-gimmick">
-                    <h2 class="section-heading">4. ギミック（矢印マス）</h2>
+                    <h2 class="section-heading">4. ギミック（矢印・スイッチ・レーザー）</h2>
                     <p>
-                        <code>gimmicks</code> は、矢印などの特別なマスのリストです。1つのマスは <code>{ }</code> 1個で表し、使える項目は次の6つです。
+                        <code>gimmicks</code> は、矢印やスイッチ、紫枠などの特別なマスのリストです。1つのマスは <code>{ }</code> 1個で表し、主に次の項目を使います。
                     </p>
                     <table class="dict-table">
                         <tr><th>項目</th><th>必要？</th><th>意味</th></tr>
@@ -1739,7 +1867,7 @@
                                 &nbsp;&nbsp;&nbsp;&nbsp;{ col: 1, row: 3, type: 'dash', dir: 'right', purpleBorder: true },<br>
                                 &nbsp;&nbsp;&nbsp;&nbsp;{ col: 3, row: 1, type: 'step', dir: 'left', steps: 1 }<br>
                                 ]</div>
-                            <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 22)">エディタで実物を見る</button></div>
+                            <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 23)">エディタで実物を見る</button></div>
                         </div>
                     </div>
 
@@ -1781,17 +1909,19 @@
                         <div class="param-body">
                             <b>一言で:</b> 黄枠のスイッチ。ブロックが通過するたびに順番に次の向きへ切り替わり、最後の向きに到達した後はその向きに固定されます。<br>
                             <b>指定方法:</b> <code>dirs: ['right', 'down']</code> のように配列で並べるか、<code>dir: 'right', switchCount: 2</code> で時計回り回転を指定し、<code>moveType: 'step'</code> または <code>'dash'</code> で移動種別を選びます。
+                            <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', &quot;type: 'switch'&quot;)">エディタで実物を見る（ステージ24）</button></div>
                         </div>
                     </div>
 
                     <div class="param-table-card">
                         <div class="param-header">
-                            <span class="param-name">lasers <span class="dict-badge opt">任意</span></span>
+                            <span class="param-name">lasers <span class="dict-badge opt">任意・ステージ直下</span></span>
                             <span class="param-type">配列（照射装置のリスト）</span>
                         </div>
                         <div class="param-body">
-                            <b>一言で:</b> スタート後にマスの辺から直進ビームを発射するレーザーのリストです。<br>
+                            <b>一言で:</b> スタート後にマスの辺から直進ビームを発射するレーザーのリストです。<code>gimmicks</code> の中ではなく、<code>forbidden</code> や <code>gimmicks</code> と同じ階層に書きます。<br>
                             <b>書き方:</b> <code>[{ col: 4, row: 0, side: 'right' }]</code> のように座標と辺 <code>'top'</code> / <code>'right'</code> / <code>'bottom'</code> / <code>'left'</code> を指定します。経路上のブロックでビームを遮断できます。
+                            <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 'lasers: [')">エディタで実物を見る（ステージ23）</button></div>
                         </div>
                     </div>
 
@@ -1853,13 +1983,13 @@
                                 &nbsp;&nbsp;&nbsp;&nbsp;{ col: 3, row: 1 },<br>
                                 &nbsp;&nbsp;&nbsp;&nbsp;{ col: 1, row: 2 }<br>
                                 ]</div>
-                            <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 26)">エディタで実物を見る</button></div>
+                            <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 27)">エディタで実物を見る</button></div>
                         </div>
                     </div>
 
                     <div class="param-table-card">
                         <div class="param-header">
-                            <span class="param-name">legends <span class="dict-badge req">必須</span></span>
+                            <span class="param-name">legends <span class="dict-badge opt">任意</span></span>
                             <span class="param-type">配列（説明書きのリスト）</span>
                         </div>
                         <div class="param-body">
@@ -1868,12 +1998,11 @@
                             <div class="param-example">{ icon: '▢', type: 'purple', text: '紫枠：必ずブロックを設置' }</div>
                             <ul>
                                 <li><code>icon</code>: 先頭に出す記号（文字列）</li>
-                                <li><code>type</code>: 記号の色づけ。<code>'forbidden'</code>（赤）、<code>'dash'</code>（水色）、<code>'step'</code>（緑）、<code>'purple'</code>（紫）のどれか</li>
+                                <li><code>type</code>: 記号の色づけ。<code>'forbidden'</code>（赤）、<code>'dash'</code>（水色）、<code>'step'</code>（緑）、<code>'purple'</code>（紫）、<code>'switch'</code>（黄）、<code>'laser'</code>（赤ビーム）の6種類</li>
                                 <li><code>text</code>: 説明の文章（文字列）</li>
                             </ul>
-                            <b>ポイント:</b> そのステージで使う種類だけ書けば十分です。<code>text</code> の中の日本語や全角の「：」は、文字列の中なので書いて大丈夫です。<br>
-                            <b>注意:</b> 項目ごと消すとステージ表示でエラーになるため、使わないときも <code>legends: []</code> と書いてください。
-                            <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 31)">エディタで実物を見る</button></div>
+                            <b>ポイント:</b> 現行エンジンでは <code>forbidden</code>・<code>gimmicks</code>・<code>lasers</code> の設定から基本凡例が自動集約されるため、省略してもエラーにはなりません。公式ステージと形式を揃えたい場合や追加説明を書きたい場合は <code>legends: []</code> のように配列で記載します。
+                            <div class="dict-try"><button class="dict-try-btn" onclick="jumpToCode('stages.js', 32)">エディタで実物を見る</button></div>
                         </div>
                     </div>
                 </div>
@@ -2010,100 +2139,106 @@
                 </div>
 
                 <div class="section">
-                    <h2 class="section-heading">3. ゲームの「今なに中？」モード管理（phase）</h2>
+                    <h2 class="section-heading">3. 画面切り替え（switchView）とプレイ状態管理（phase）</h2>
                     <p>
-                        人間にも「授業中」「お昼休み」「テスト中」のモードがあるように、ゲームにも <b>phase（フェーズ）</b> という看板があります。<br>
-                        授業中に突然お弁当を食べ出したら大変なように、ブロックを置いている最中にキャラが勝手に走り出さないよう、モードを1つずつ順番に切り替えています。
+                        ハコゲームでは、画面全体の切り替えを <code>switchView('home' | 'select' | 'game')</code> で管理し、ゲームプレイ画面の中の進行状態を <b><code>phase</code></b> で管理しています。<br>
+                        ブロックを配置している最中にキャラクターが走り出さないよう、状態ごとにできる操作を厳密に分けています。
                     </p>
-                    <table class="doc-table">
-                        <thead>
-                            <tr>
-                                <th style="width: 130px;">モード名 (phase)</th>
-                                <th style="width: 140px;">日常で例えると</th>
-                                <th>何をしている時間？（できること）</th>
-                                <th style="width: 140px;">次のモードへ</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><code>'select'</code></td>
-                                <td>ステージ選び</td>
-                                <td>全26ステージの一覧から遊びたいステージを選びます。</td>
-                                <td>選んだら → <code>'place'</code></td>
-                            </tr>
-                            <tr>
-                                <td><code>'place'</code></td>
-                                <td>作戦タイム</td>
-                                <td>
-                                    プレイヤーがブロックを置いたり消したりして考える時間。答え合わせの電球ボタンも使えます。
-                                </td>
-                                <td>スタートを押すと → <code>'block_move'</code></td>
-                            </tr>
-                            <tr>
-                                <td><code>'block_move'</code></td>
-                                <td>仕掛けの発動</td>
-                                <td>
-                                    矢印マスの上に置いたブロックが、スルスルと移動するアニメーションの時間。操作はロックされます。
-                                </td>
-                                <td>動き終わったら → <code>'running'</code></td>
-                            </tr>
-                            <tr>
-                                <td><code>'running'</code></td>
-                                <td>いざ出発！</td>
-                                <td>
-                                    キャラクターが土管から飛び出して、ブロックの上をダッシュ！ ジャンプ・落下・レーザー被弾を判定します。
-                                </td>
-                                <td>ゴール → <code>'clear'</code><br>ミス → <code>'gameover'</code> / <code>'laser_death'</code></td>
-                            </tr>
-                            <tr>
-                                <td><code>'supernova'</code> / <code>'blackhole'</code> / <code>'dual_event'</code> / <code>'impossible_blackout'</code></td>
-                                <td>特殊演出</td>
-                                <td>
-                                    ブロック衝突による超新星爆発や無限ループによるブラックホール演出、解けない自作ステージの転送演出を実行します。
-                                </td>
-                                <td>演出終了 → <code>'place'</code></td>
-                            </tr>
-                            <tr>
-                                <td><code>'clear'</code></td>
-                                <td>大成功！</td>
-                                <td>
-                                    花火が上がって「クリアおめでとう！」とお祝いします。クリア状況がパソコンに記録されます。
-                                </td>
-                                <td>次のステージへ → <code>'place'</code></td>
-                            </tr>
-                            <tr>
-                                <td><code>'gameover'</code></td>
-                                <td>やり直し！</td>
-                                <td>
-                                    ミスしたキャラクターが放物線を描いて土管へ吸い込まれるリスポーン演出（約0.8秒）。
-                                </td>
-                                <td>自動で元の位置へ → <code>'place'</code></td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="table-scroll">
+                        <table class="doc-table">
+                            <thead>
+                                <tr>
+                                    <th style="min-width: 120px;">状態名 (phase)</th>
+                                    <th style="min-width: 110px;">役割</th>
+                                    <th>処理している内容とできること</th>
+                                    <th style="min-width: 130px;">次の状態へ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><code>'place'</code></td>
+                                    <td>配置・作戦タイム</td>
+                                    <td>
+                                        プレイヤーがブロックを置いたり消したりして考える時間。答え合わせの電球ボタンやリセットも使えます。
+                                    </td>
+                                    <td>スタート → <code>'block_move'</code> / <code>'run'</code></td>
+                                </tr>
+                                <tr>
+                                    <td><code>'block_move'</code></td>
+                                    <td>ギミック発動</td>
+                                    <td>
+                                        矢印マスやスイッチに置いたブロックが移動するアニメーション時間。盤面操作はロックされます。
+                                    </td>
+                                    <td>完了 → <code>'run'</code>（または特殊演出）</td>
+                                </tr>
+                                <tr>
+                                    <td><code>'run'</code></td>
+                                    <td>キャラクター走行</td>
+                                    <td>
+                                        主人公が土管から出発し、ブロック上を歩行・ジャンプ・落下。レーザー被弾判定も行います。
+                                    </td>
+                                    <td>ゴール → <code>'clear'</code><br>ミス → <code>'respawning'</code> / <code>'laser_death'</code></td>
+                                </tr>
+                                <tr>
+                                    <td><code>'clear'</code></td>
+                                    <td>ステージクリア</td>
+                                    <td>
+                                        スターバースト演出とクリアモーダルを表示し、星評価とクリア記録を保存します。
+                                    </td>
+                                    <td>次ステージ / リトライ → <code>'place'</code></td>
+                                </tr>
+                                <tr>
+                                    <td><code>'respawning'</code></td>
+                                    <td>リスポーン復帰</td>
+                                    <td>
+                                        壁衝突や落下ミス後、キャラクターが放物線を描いて土管へ戻る復帰演出（約0.85秒）。
+                                    </td>
+                                    <td>完了 → <code>'place'</code></td>
+                                </tr>
+                                <tr>
+                                    <td><code>'laser_death'</code></td>
+                                    <td>レーザー被弾演出</td>
+                                    <td>
+                                        レーザーに当たった瞬間のクローズアップ演出と、土管からの再出現シーケンスを実行します。
+                                    </td>
+                                    <td>完了 → <code>'place'</code></td>
+                                </tr>
+                                <tr>
+                                    <td><code>'supernova'</code> / <code>'blackhole'</code> / <code>'dual_event'</code> / <code>'impossible_blackout'</code></td>
+                                    <td>異常系・特殊演出</td>
+                                    <td>
+                                        ブロック同時衝突の超新星爆発、無限ループのブラックホール吸引、同時発生演出、クリア不能時の転送演出を実行します。
+                                    </td>
+                                    <td>演出終了 → <code>'place'</code></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <div class="section">
                     <h2 class="section-heading">4. 画面はどうやって描かれているの？（絵の具の重ね塗りルール）</h2>
                     <p>
-                        ゲームの画面（Canvas）は、油絵を描くのと同じです。
-                        <b>「奥にあるものから順に絵の具を塗り重ねる」</b> ことで、綺麗な1枚のゲーム画面が完成します。
-                        もし順番を間違えると、ブロックが青空の下に埋もれて消えてしまいます！
+                        ゲームの画面（Canvas）は、<b>「奥にあるものから順に描き重ねる」</b> ことで1フレームが完成します。<br>
+                        空のグラデーションと流れる雲は背後の HTML/CSS レイヤー（<code>.cloud</code>）が担当し、Canvas 自体は透明背景の上に以下の順で描画します。
                     </p>
-                    <table class="dict-table">
-                        <tr><th style="width: 70px;">順番</th><th style="width: 150px;">塗るもの</th><th>どうしてこの順番なの？</th></tr>
-                        <tr><td>1番目</td><td>青空の背景</td><td>キャンバス全体を一色の水色で塗りつぶして、前回の絵をリセットします。</td></tr>
-                        <tr><td>2番目</td><td>浮かぶ白い雲</td><td>青空の上に、サイン波でふわふわ揺れる雲を描きます。</td></tr>
-                        <tr><td>3番目</td><td>遠くの山並み</td><td>一番奥にある山や背景の飾りを描きます。</td></tr>
-                        <tr><td>4番目</td><td>地面と土管</td><td>スタート地点の緑の土管や、草と土レンガの地面を描きます。</td></tr>
-                        <tr><td>5番目</td><td>マス目の線</td><td>ブロックを置くための 5×5 の半透明なマス目を薄く引きます。</td></tr>
-                        <tr><td>6番目</td><td>矢印や赤い斜線</td><td>置けないマス（赤斜線）や、矢印タイル（水色・緑）を床にペイントします。</td></tr>
-                        <tr><td>7番目</td><td>木箱ブロック</td><td>床の上に、プレイヤーが置いたブロックを立体的な影付きで置きます。</td></tr>
-                        <tr><td>8番目</td><td>答え合わせの枠</td><td>電球ボタンがONのときだけ、正解のマスをオレンジ色にポワンと光らせます。</td></tr>
-                        <tr><td>9番目</td><td>キャラクター</td><td>ブロックや土管の上に乗るように、主人公のドット絵を描きます。</td></tr>
-                        <tr><td>10番目</td><td>天井バー</td><td>天井があるステージだけ、画面の一番上にオレンジ色の危険バーを描きます。</td></tr>
-                        <tr><td>11番目</td><td>花火やリスポーン</td><td>クリア時の花火や、ミスしたときの吸い込み軌跡を一番手前に飛ばします。</td></tr>
-                    </table>
+                    <div class="table-scroll">
+                        <table class="dict-table">
+                            <tr><th style="min-width: 64px;">順番</th><th style="min-width: 140px;">描くもの</th><th>対応関数と役割</th></tr>
+                            <tr><td>1番目</td><td>キャンバス消去と透過背景</td><td><code>clearRect</code> と <code>drawBackground()</code>。背景を透明にして背後の青空と雲を透過表示します。</td></tr>
+                            <tr><td>2番目</td><td>地面とレンガ壁</td><td><code>drawGround()</code> でスタート側・ゴール側の芝生と土レンガを描きます。</td></tr>
+                            <tr><td>3番目</td><td>グリッド背景とマス目の線</td><td><code>drawGridLines()</code> で 5×5 の配置エリアの枠線を引きます。</td></tr>
+                            <tr><td>4番目</td><td>天井バー</td><td><code>drawCeiling()</code>。<code>hasCeiling: true</code> のステージだけ最上部に警告バーを描きます。</td></tr>
+                            <tr><td>5番目</td><td>ギミックタイル</td><td><code>drawGimmickTile()</code> で水色矢印・緑矢印・黄枠スイッチ・紫枠を床に描きます。</td></tr>
+                            <tr><td>6番目</td><td>配置禁止マス（赤斜線）</td><td><code>drawForbiddenTile()</code>。矢印と重なっても視認できるようギミックの後に描きます。</td></tr>
+                            <tr><td>7番目</td><td>答え合わせ枠</td><td><code>drawSolutionOverlay()</code>。電球ボタンONのときだけ正解マスをオレンジ枠で点滅表示します。</td></tr>
+                            <tr><td>8番目</td><td>配置ブロックとキーガイド</td><td><code>drawMarioBlock()</code> でブロックを描き、配置中は各マスの対応キーも重ねます。</td></tr>
+                            <tr><td>9番目</td><td>レーザー装置とビーム</td><td><code>drawLasers()</code> で照射装置を描き、実行中はブロックで遮断されるレーザービームを描画します。</td></tr>
+                            <tr><td>10番目</td><td>スタート土管とゴール</td><td><code>drawPipe()</code> と <code>drawGoal()</code> を描きます。</td></tr>
+                            <tr><td>11番目</td><td>キャラクター / 復帰演出</td><td><code>drawStickman()</code>、<code>drawRespawnTrail()</code>、<code>drawLaserDeathEffect()</code> で主人公を描きます。</td></tr>
+                            <tr><td>12番目</td><td>パーティクルと最前面効果</td><td><code>updateAndDrawParticles()</code> で土煙・星演出を描き、暗転オーバーレイがあれば最前面に重ねます。</td></tr>
+                        </table>
+                    </div>
                     <div style="margin-top: 10px;">
                         <button class="dict-try-btn" onclick="jumpToCode('main.js', 'function render()')">エディタで render() の実装を見る →</button>
                     </div>
@@ -2143,61 +2278,57 @@
             <!-- ======================================================== -->
             <div id="tab-engine" class="tab-content">
                 <div class="section">
-                    <h2 class="section-heading">1. ブロックが矢印で動く仕組み（ギミック移動エンジン）</h2>
+                    <h2 class="section-heading">1. ブロックが矢印で動く仕組み（離散時間並行シミュレーション）</h2>
                     <p>
-                        スタートボタンを押した瞬間、矢印マスに置いたブロックが動き出します。<br>
-                        一見シンプルに見えますが、実はゲーム開発の中で最も頭を使うパズル物理の仕組みです！
+                        スタートボタンを押した瞬間、矢印やスイッチの上に置いたブロックが動き出します。<br>
+                        現行エンジンでは、複数ブロックの連鎖や同時衝突を正確に扱うため、<b>離散時間並行シミュレーション（Tick-by-Tick）</b> を採用しています。
                     </p>
 
-                    <div class="info-card warning">
-                        <div class="card-title">かつてステージ19が「解けない」と言われていた理由</div>
-                        以前のバージョンでは、狭い通路で2つのブロックが同時に動こうとすると、お互いにぶつかって途中で止まってしまうバグがありました。<br>
-                        そこで、以下の <b>4つのスマートなルール</b> を新開発し、どんなに複雑な連鎖でも正しく動くように強化しました！
+                    <div class="info-card tip">
+                        <div class="card-title">1ティック（1マス）ごとに全ブロックを同時評価</div>
+                        1個ずつ順番に端まで動かすのではなく、全ブロックが同じタイミングで1マスずつ進みます。<br>
+                        これにより、先行ブロックが空けたマスへ後続ブロックがそのまま追従する連鎖移動や、自然な玉突き停止が実現しています。
                     </div>
 
-                    <h3 class="dict-sub">4つのスマート移動ルール</h3>
+                    <h3 class="dict-sub">4つのコア移動ルール</h3>
                     <div class="step-tutorial">
                         <div class="step-card">
                             <div class="step-header">
                                 <span class="step-number">ルール 1</span>
-                                <div class="step-title">満員電車のルール（出口に近いブロックから先に動く）</div>
+                                <div class="step-title">同時1マス進行と追従移動</div>
                             </div>
                             <p style="font-size: 13px; color: #334155; margin: 0;">
-                                奥の人が降りたいとき、ドア付近の人が先に降りてスペースを空けてくれないと、奥の人は出られませんよね。<br>
-                                だから、狭い通路にいるブロック（緑の1マス移動: step）を先に動かして、進路を綺麗に空けます。
+                                各ティックで動いている全ブロックの「次の希望マス」を算出します。前のブロックが同じティックに退出するマスには、後ろのブロックがぶつからずに続けて進入できます。
                             </p>
                         </div>
 
                         <div class="step-card">
                             <div class="step-header">
                                 <span class="step-number">ルール 2</span>
-                                <div class="step-title">発進したあとの『ただの床』ルール（誤爆防止）</div>
+                                <div class="step-title">玉突き停止と正面すれ違い停止</div>
                             </div>
                             <p style="font-size: 13px; color: #334155; margin: 0;">
-                                ブロックが上向き矢印からビューンと発進したあと、そのマスは「空き地（ただの床）」になります。<br>
-                                あとから横向きに滑ってきた別のブロックが、空いたマスに残っている上向き矢印を踏んで勝手に上に曲がってしまわないよう、そのターンだけ普通の床として扱います。
+                                盤面の端や静止ブロックにぶつかったブロックは停止し、そのすぐ後ろに続くブロックも連鎖的に手前のマスで玉突き停止します。隣り合う2ブロックが互いに相手のマスへ正面すれ違いしようとした場合も、マスの境界で互いに停止します。
                             </p>
                         </div>
 
                         <div class="step-card">
                             <div class="step-header">
                                 <span class="step-number">ルール 3</span>
-                                <div class="step-title">直進スライド（水色の矢印）</div>
+                                <div class="step-title">常設ギミックとスイッチの向き切替</div>
                             </div>
                             <p style="font-size: 13px; color: #334155; margin: 0;">
-                                通路が空いたら、水色のブロックが一気に端までシューッと滑ります。<br>
-                                壁や他のブロックに当たるか、元々空いていた新しい矢印マスに乗ると、そこで向きを変えます。
+                                移動先が <code>dash</code>（青矢印）なら向きを変えて端まで直進し、<code>step</code>（緑矢印）なら指定マス数だけ移動します。<code>switch</code>（黄枠）はブロックが通過するたびに配列の次の向きへ切り替わり、最終方向で固定されます。
                             </p>
                         </div>
 
                         <div class="step-card">
                             <div class="step-header">
                                 <span class="step-number">ルール 4</span>
-                                <div class="step-title">ぐるぐる回る無限ループの防止ブレーキ</div>
+                                <div class="step-title">同時進入（超新星爆発）と無限ループ（ブラックホール）</div>
                             </div>
                             <p style="font-size: 13px; color: #334155; margin: 0;">
-                                矢印がぐるぐると円を描いていて、ブロックが永久に回り続けてゲームが終わらなくなるのを防ぐため、
-                                「同じマスを2回通ったらストップ！」という安全ブレーキがついています。
+                                同じティックに2つ以上のブロックが同一の空きマスへ同時進入すると超新星爆発（<code>supernova</code>）が発生します。また全ブロックとスイッチの状態履歴から周期的な無限ループを検出すると、ブラックホール演出（<code>blackhole</code> / 同時発生時は <code>dual_event</code>）へ移行して盤面をリセットします。
                             </p>
                         </div>
                     </div>
@@ -2229,48 +2360,57 @@
                     </p>
 
                     <h3 class="dict-sub">主人公の判断ルール（上から順にチェック！）</h3>
-                    <table class="doc-table">
-                        <thead>
-                            <tr>
-                                <th style="width: 160px;">目の前の状況</th>
-                                <th>主人公はどうする？</th>
-                                <th style="width: 140px;">結果</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><b>目の前に1段のブロックがある</b></td>
-                                <td>
-                                    「よっ！」とジャンプして上に登ります。<br>
-                                    ※ただし、頭上にもブロックがある場合は頭をゴツンとぶつけてアウト（激突ミス）！
-                                </td>
-                                <td>ジャンプ登り</td>
-                            </tr>
-                            <tr>
-                                <td><b>同じ高さに足場がある</b></td>
-                                <td>そのままスタスタと平らな道を駆け抜けます。</td>
-                                <td>平地ダッシュ</td>
-                            </tr>
-                            <tr>
-                                <td><b>足元に足場がない（崖！）</b></td>
-                                <td>
-                                    下を覗き込んで、下にブロックがあればストンと飛び降ります。<br>
-                                    ※一番下まで足場が1つもないときは、奈落へ落ちてアウト！
-                                </td>
-                                <td>落下着地 / 転落</td>
-                            </tr>
-                            <tr>
-                                <td><b>画面の一番上からジャンプした</b></td>
-                                <td>天井があるステージの場合、画面の上のバーに頭をぶつけてアウト！</td>
-                                <td>天井激突</td>
-                            </tr>
-                            <tr>
-                                <td><b>右端のゴール列に着いた！</b></td>
-                                <td>ゴールと同じ高さ、1段上（飛び降り着地）、または1段下（頭上が空いている場合）からGOALマスに飛び込みます！</td>
-                                <td>ステージクリア！</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="table-scroll">
+                        <table class="doc-table">
+                            <thead>
+                                <tr>
+                                    <th style="min-width: 140px;">目の前の状況</th>
+                                    <th>主人公はどうする？</th>
+                                    <th style="min-width: 110px;">結果</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><b>目の前に1段のブロックがある</b></td>
+                                    <td>
+                                        「よっ！」とジャンプして上に登ります。<br>
+                                        ※ただし、頭上や着地先にブロックがある場合はぶつけてアウト（激突ミス）になります。
+                                    </td>
+                                    <td>ジャンプ登り / 衝突</td>
+                                </tr>
+                                <tr>
+                                    <td><b>同じ高さに足場がある</b></td>
+                                    <td>そのままスタスタと平らな道を駆け抜けます。</td>
+                                    <td>平地ダッシュ</td>
+                                </tr>
+                                <tr>
+                                    <td><b>足元に足場がない（崖）</b></td>
+                                    <td>
+                                        下にブロックがあれば着地するまで落下します。<br>
+                                        ※一番下まで足場が1つもないときは、穴へ落ちてアウトになります。
+                                    </td>
+                                    <td>落下着地 / 転落</td>
+                                </tr>
+                                <tr>
+                                    <td><b>画面の一番上からジャンプした</b></td>
+                                    <td><code>hasCeiling: true</code> のステージの場合、画面上の天井バーにぶつけてアウトになります。</td>
+                                    <td>天井激突</td>
+                                </tr>
+                                <tr>
+                                    <td><b>移動経路上にレーザーがある</b></td>
+                                    <td>
+                                        ブロックで遮断されていないビームに接触すると <code>applyLaserCollisionsToKeyframes()</code> が交点を検出し、即座にミス（<code>laser_death</code>）になります。
+                                    </td>
+                                    <td>レーザー被弾</td>
+                                </tr>
+                                <tr>
+                                    <td><b>右端のゴール列に着いた</b></td>
+                                    <td>ゴールと同じ高さ、1段上（飛び降り着地）、または1段下（頭上が空いている場合）からGOALマスに入れます。</td>
+                                    <td>ステージクリア</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                     <div style="margin-top: 10px;">
                         <button class="dict-try-btn" onclick="jumpToCode('main.js', 'function solveRoute')">エディタで solveRoute() の実装を見る →</button>
                     </div>
@@ -2392,11 +2532,11 @@
                         <div class="step-card">
                             <div class="step-header">
                                 <span class="step-number">STEP 4</span>
-                                <div class="step-title">矢印ギミック（gimmicks）で動く仕掛けを作る</div>
+                                <div class="step-title">矢印・スイッチ・レーザーで仕掛けを作る</div>
                             </div>
                             <p style="font-size: 13px; margin: 0; color: #334155;">
-                                水色矢印（<code>type: 'dash'</code>: 端まで滑る）や緑色矢印（<code>type: 'step'</code>: 1マス動く）を配置します。<br>
-                                <code>purpleBorder: true</code> をつければ、必ずブロックを置かないと出発できない必須マスにできます。
+                                水色矢印（<code>type: 'dash'</code>: 端まで滑る）、緑色矢印（<code>type: 'step'</code>: 1マス動く）、黄枠スイッチ（<code>type: 'switch'</code>: 通過ごとに向き切替）を <code>gimmicks</code> に配置します。<br>
+                                <code>purpleBorder: true</code> で必須設置マスにでき、さらにステージ直下に <code>lasers</code> を書くとブロックで遮断できるビームも置けます。
                             </p>
                         </div>
 
@@ -2406,7 +2546,7 @@
                                 <div class="step-title">正解配置（solution）を登録する</div>
                             </div>
                             <p style="font-size: 13px; margin: 0; color: #334155;">
-                                ヒントボタンを押したときに光る「お手本の置き方」を <code>solution: [ { col: 1, row: 3 }, ... ]</code> に登録します。
+                                ヒントボタンを押したときに光る「お手本の置き方」を <code>solution: [ { col: 0, row: 3 }, ... ]</code> に登録します。
                             </p>
                         </div>
                     </div>
@@ -2414,13 +2554,13 @@
 
                 <div class="section">
                     <h2 class="section-heading">新ステージ定義のテンプレート</h2>
-                    <p><code>stages.js</code> の配列末尾に追加して作成します。右側のエディタで直接編集・テストが可能です。</p>
+                    <p><code>stages.js</code> の配列末尾に追加して作成します。下のテンプレートはそのままクリア検証済みの最小5ブロック構成です。</p>
 
                     <button class="code-jump-btn" onclick="openPlaygroundWithTemplate()">エディタを開いて新規ステージテンプレートを挿入する →</button>
 
                     <div class="code-container">
                         <div class="code-header">
-                            <span>新規ステージ用テンプレート (コピペ用)</span>
+                            <span>新規ステージ用テンプレート (コピペ用・クリア検証済み)</span>
                             <div class="code-header-right">
                                 <button class="copy-btn" onclick="copyCode(this)">COPY</button>
                             </div>
@@ -2428,21 +2568,33 @@
                         <pre><code>    {
         id: 99,                          // ステージ番号 (既存と重複しない番号)
         title: 'ステージ 99',             // ステージ名
-        subtitle: '連鎖移動の応用',        // サブタイトル（ヒント）
-        maxBlocks: 6,                    // 最大ブロック数
+        subtitle: '自作オリジナルステージ', // サブタイトル（ヒント）
+        maxBlocks: 5,                    // 最大ブロック数
+        targetBlocks: 5,                 // 星2評価の目標ブロック数
         startRow: 3,                     // スタート土管の行 (0〜4)
         goalRow: 1,                      // ゴールブロックの行 (0〜4)
         hasCeiling: false,               // 最上部の天井バー有無 (true/false)
 
         forbidden: [                     // 置いてはいけない赤斜線マス
-            { col: 1, row: 0 }, { col: 3, row: 2 }
+            { col: 1, row: 0 },
+            { col: 3, row: 2 }
         ],
         gimmicks: [                      // 矢印ギミックマス
             { col: 1, row: 3, type: 'dash', dir: 'right', purpleBorder: true },
             { col: 3, row: 1, type: 'step', dir: 'left', steps: 1 }
         ],
-        solution: [                      // 正解配置（ヒント用のお手本）
-            { col: 1, row: 3 }, { col: 2, row: 2 }, { col: 3, row: 1 }
+        solution: [                      // 正解配置（ヒント用のお手本・5個でクリア可能）
+            { col: 0, row: 3 },
+            { col: 1, row: 3 },
+            { col: 1, row: 2 },
+            { col: 2, row: 1 },
+            { col: 3, row: 1 }
+        ],
+        legends: [                       // 画面右の凡例表示（任意・自動集約対応）
+            { icon: '／', type: 'forbidden', text: '赤の斜線：配置不可' },
+            { icon: '→', type: 'dash', text: '青矢印：矢印方向に端まで移動' },
+            { icon: '→', type: 'step', text: '緑矢印：矢印方向に1マス移動' },
+            { icon: '', type: 'purple', text: '紫枠：必ずブロックを設置' }
         ]
     },</code></pre>
                     </div>
@@ -2462,27 +2614,81 @@
                 <div class="section">
                     <h2 class="section-heading">クリアできない時のチェックリスト</h2>
                     <div class="info-card warning">
-                        <div class="card-title">主な失敗原因</div>
-                        <ul>
+                        <div class="card-title">主な失敗・スタート不可の原因</div>
+                        <ul style="margin: 6px 0 0; padding-left: 20px; line-height: 1.7;">
                             <li><b>1. 1列目の足場不足:</b> スタート土管直前（列0）に足場がないと即落下します。</li>
-                            <li><b>2. 頭上衝突:</b> 1段ブロックを登る際、真上のマスにブロックがあると激突します。</li>
-                            <li><b>3. ゴール高さ不一致:</b> ゴール位置 <code>goalRow</code> と同じ高さ、1マス上、または1マス下からの進入でなければ壁衝突になります。</li>
+                            <li><b>2. 頭上・天井衝突:</b> 1段ブロックを登る際、真上のマスにブロックがある、または <code>hasCeiling: true</code> で最上段からジャンプすると激突します。</li>
+                            <li><b>3. ゴール高さ不一致:</b> ゴール位置 <code>goalRow</code> と同じ高さ、1マス上、または1マス下（頭上が空き）からの進入でなければ壁衝突になります。</li>
+                            <li><b>4. 連結・紫枠の未達:</b> ブロックが縦横斜めで一続きになっていない、または紫枠（<code>purpleBorder: true</code>）に未配置だとスタートできません。</li>
+                            <li><b>5. レーザー未遮断:</b> <code>lasers</code> があるステージでは、移動経路を横切るビームの手前にブロックを置いて遮断する必要があります。</li>
                         </ul>
                     </div>
                 </div>
 
                 <div class="section">
                     <h2 class="section-heading">コンソールデバッグコマンド</h2>
+                    <p>ゲーム本編のページを開いた状態でブラウザの開発者ツール（コンソール）を実行すると、現在のステージや経路を直接確認できます。</p>
                     <div class="code-container">
-                        <div class="code-header"><span>開発者ツール用コマンド</span></div>
-                        <pre><code>// 現在のステージ確認
-console.log(getStage());
+                        <div class="code-header">
+                            <span>開発者ツール用コマンド（ゲーム本編コンソール）</span>
+                            <div class="code-header-right">
+                                <button class="copy-btn" onclick="copyCode(this)">COPY</button>
+                            </div>
+                        </div>
+                        <pre><code>// 現在のステージ定義とフェーズを確認
+console.log(getStage(), window.__game?.getPhase());
 
-// 正解配置を自動適用
+// 正解配置を盤面に自動適用
 applySolutionToGrid();
 
 // 経路走査のキーフレームをシミュレート
-console.log(solveRoute());</code></pre>
+console.log(solveRoute());
+
+// 現在のステージがクリア可能かソルバーで確認
+console.log(window.__game?.isStageSolvable?.(getStage()));</code></pre>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2 class="section-heading">発展課題（ステップアップ演習）</h2>
+                    <p>基本の改造に慣れたら、次の3つの課題に挑戦してみましょう。ライブエディタまたは本格Webエディタですぐに試せます。</p>
+
+                    <div class="step-tutorial">
+                        <div class="step-card">
+                            <div class="step-header">
+                                <span class="step-number">課題 1（初級）</span>
+                                <div class="step-title">最小手数チャレンジステージを作る</div>
+                            </div>
+                            <p style="font-size: 13px; margin: 0 0 8px; color: #334155;">
+                                ステージ1〜3のいずれかをコピーして <code>id: 99</code> を作り、<code>forbidden</code> を2マス増やしたうえで、クリアに必要な最小ブロック数を自分で検証して <code>maxBlocks</code> と <code>targetBlocks</code> を設定してみましょう。
+                            </p>
+                            <button class="code-jump-btn" onclick="openPlaygroundWithTemplate()">ライブエディタで雛形を挿入して挑戦 →</button>
+                        </div>
+
+                        <div class="step-card">
+                            <div class="step-header">
+                                <span class="step-number">課題 2（中級）</span>
+                                <div class="step-title">スイッチとレーザーを組み合わせたパズルを設計する</div>
+                            </div>
+                            <p style="font-size: 13px; margin: 0 0 8px; color: #334155;">
+                                ステージ24・25を参考に、<code>type: 'switch'</code> で1個目と2個目のブロックを別方向へ振り分け、片方のブロックで <code>lasers</code> のビームを遮断し、もう片方を足場にするオリジナルステージを作ってみましょう。
+                            </p>
+                            <button class="code-jump-btn" onclick="jumpToCode('stages.js', 'lasers: [')">ステージ23〜25の定義を参考にする →</button>
+                        </div>
+
+                        <div class="step-card">
+                            <div class="step-header">
+                                <span class="step-number">課題 3（上級）</span>
+                                <div class="step-title">エンジンの速度・デザインを改造して共有する</div>
+                            </div>
+                            <p style="font-size: 13px; margin: 0 0 8px; color: #334155;">
+                                <code>main.js</code> の歩行・ジャンプ速度定数（<code>WALK_SPEED</code> / <code>JUMP_SPEED</code>）や <code>style.css</code> のボタン配色をライブエディタで書き換えて挙動を確かめたあと、本格Webエディタの「ステージを共有」機能で自作ステージURLを友達に遊んでもらいましょう。
+                            </p>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <button class="code-jump-btn" onclick="jumpToCode('main.js', 'const WALK_SPEED')">main.js の速度定数を見る →</button>
+                                <a href="editor/" class="code-jump-btn" style="text-decoration: none;">本格Webエディタを開く →</a>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -2513,7 +2719,7 @@ console.log(solveRoute());</code></pre>
             <!-- 右上：ゲームプレビュー（余計なバーなし・最大化） -->
             <div class="preview-section" id="previewSection">
                 <div class="preview-iframe-wrapper">
-                    <iframe id="gamePreviewFrame" src="index.html?v=20"></iframe>
+                    <iframe id="gamePreviewFrame" src="index.html?v=66"></iframe>
                 </div>
             </div>
 
@@ -2574,23 +2780,29 @@ console.log(solveRoute());</code></pre>
     </div>
 
     <!-- 外部スクリプト読込 -->
-    <script src="stages.js"></script>
+    <script src="stages.js?v=40"></script>
     <script>
         // タブ切り替え
-        function switchTab(tabId) {
+        function switchTab(tabId, skipHashUpdate) {
             document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
 
             const targetBtn = Array.from(document.querySelectorAll('.tab-btn')).find(btn => {
                 const onclick = btn.getAttribute('onclick');
-                return onclick && onclick.includes(tabId);
+                return onclick && onclick.includes("'" + tabId + "'");
             });
             if (targetBtn) targetBtn.classList.add('active');
 
             const targetContent = document.getElementById('tab-' + tabId);
             if (targetContent) targetContent.classList.add('active');
 
-            window.location.hash = tabId;
+            if (!skipHashUpdate) {
+                try {
+                    history.replaceState(null, '', '#' + tabId);
+                } catch (e) {
+                    window.location.hash = tabId;
+                }
+            }
         }
 
         // ========================================================
@@ -2604,29 +2816,45 @@ console.log(solveRoute());</code></pre>
         };
         let currentFile = 'stages.js';
         let projectFetchPromise = null;
+        let lineHighlightTimer = null;
+        let applyBtnResetTimer = null;
+        let activePreviewBlobUrls = [];
+
+        function revokePreviewBlobUrls() {
+            activePreviewBlobUrls.forEach(u => {
+                try { URL.revokeObjectURL(u); } catch (e) {}
+            });
+            activePreviewBlobUrls = [];
+        }
 
         async function fetchProjectFiles() {
             if (projectFetchPromise) return projectFetchPromise;
             projectFetchPromise = (async () => {
-                for (const filename of Object.keys(FILES)) {
-                    try {
-                        const res = await fetch(filename + '?t=' + Date.now());
-                        if (res.ok) {
-                            FILES[filename] = await res.text();
+                try {
+                    await Promise.all(Object.keys(FILES).map(async (filename) => {
+                        try {
+                            const res = await fetch(filename + '?t=' + Date.now());
+                            if (res.ok) {
+                                FILES[filename] = await res.text();
+                            }
+                        } catch (e) {
+                            console.warn('Failed to fetch ' + filename, e);
                         }
-                    } catch (e) {
-                        console.warn('Failed to fetch ' + filename, e);
+                    }));
+
+                    if (!FILES['stages.js'] && typeof STAGES !== 'undefined') {
+                        FILES['stages.js'] = 'const STAGES = ' + JSON.stringify(STAGES, null, 2) + ';';
                     }
-                }
 
-                if (!FILES['stages.js'] && window.STAGES) {
-                    FILES['stages.js'] = 'const STAGES = ' + JSON.stringify(window.STAGES, null, 2) + ';';
-                }
-
-                const editor = document.getElementById('stageCodeEditor');
-                if (editor && !editor.value.trim() && FILES[currentFile]) {
-                    editor.value = FILES[currentFile];
-                    updateLineNumbersAndMinimap();
+                    const editor = document.getElementById('stageCodeEditor');
+                    if (editor && !editor.value.trim() && FILES[currentFile]) {
+                        editor.value = FILES[currentFile];
+                        updateLineNumbersAndMinimap();
+                        updateCursorPos();
+                    }
+                } catch (err) {
+                    projectFetchPromise = null;
+                    console.error('fetchProjectFiles error:', err);
                 }
             })();
             return projectFetchPromise;
@@ -2634,7 +2862,7 @@ console.log(solveRoute());</code></pre>
 
         async function switchEditorFile(filename, targetLineOrPattern) {
             const editor = document.getElementById('stageCodeEditor');
-            if (editor && FILES[currentFile] !== undefined) {
+            if (editor && FILES[currentFile] !== undefined && editor.value.trim()) {
                 FILES[currentFile] = editor.value;
             }
 
@@ -2647,6 +2875,11 @@ console.log(solveRoute());</code></pre>
                 await fetchProjectFiles();
             }
 
+            const tplBtn = document.getElementById('templateInsertBtn');
+            if (tplBtn) {
+                tplBtn.style.display = (filename === 'stages.js') ? 'inline-block' : 'none';
+            }
+
             if (editor) {
                 editor.value = FILES[filename] || '// ' + filename + ' を読み込み中...';
                 updateLineNumbersAndMinimap();
@@ -2654,25 +2887,24 @@ console.log(solveRoute());</code></pre>
                 let resolvedLine = targetLineOrPattern;
                 if (typeof targetLineOrPattern === 'string') {
                     const lines = editor.value.split('\n');
+                    resolvedLine = 1;
                     for (let idx = 0; idx < lines.length; idx++) {
                         if (lines[idx].includes(targetLineOrPattern)) {
                             resolvedLine = idx + 1;
                             break;
                         }
                     }
-                    if (typeof resolvedLine === 'string') resolvedLine = 1;
                 }
 
-                if (resolvedLine !== undefined && typeof resolvedLine === 'number') {
-                    setTimeout(() => scrollToLine(resolvedLine), 100);
+                if (resolvedLine !== undefined && typeof resolvedLine === 'number' && !Number.isNaN(resolvedLine)) {
+                    scrollToLine(resolvedLine);
+                    requestAnimationFrame(() => scrollToLine(resolvedLine));
                 } else {
                     editor.scrollTop = 0;
+                    editor.setSelectionRange(0, 0);
+                    updateCursorPos();
+                    syncScroll();
                 }
-            }
-
-            const tplBtn = document.getElementById('templateInsertBtn');
-            if (tplBtn) {
-                tplBtn.style.display = (filename === 'stages.js') ? 'inline-block' : 'none';
             }
 
             setStatus(`ファイル [${filename}] を表示中`, '#94a3b8');
@@ -2835,16 +3067,16 @@ console.log(solveRoute());</code></pre>
                     const next3 = rawLine.substring(c, c + 4);
                     const next2 = rawLine.substring(c, c + 3);
 
-                    // HTML コメント判定 (<!-- ... -->)
+                    // HTML コメント判定
                     if (isHtml) {
                         if (inHtmlComment) {
-                            if (next2 === '-->') {
+                            if (next2 === '--' + '>') {
                                 inHtmlComment = false;
                                 c += 2;
                             }
                             continue;
                         }
-                        if (!inString && !inBlockComment && next3 === '<!--') {
+                        if (!inString && !inBlockComment && next3 === '<' + '!--') {
                             inHtmlComment = true;
                             c += 3;
                             continue;
@@ -3177,27 +3409,48 @@ console.log(solveRoute());</code></pre>
             }
         }
 
-        // スクロール同期（エディタ -> 行番号 & ミニマップスライダー）
-        function syncScroll() {
+        // ミニマップスライダーの同期
+        function syncMinimapSlider() {
             const editor = document.getElementById('stageCodeEditor');
-            const lineCol = document.getElementById('lineNumbersCol');
             const slider = document.getElementById('minimapSlider');
             const minimap = document.getElementById('minimapCol');
-
-            if (!editor || !lineCol || !slider || !minimap) return;
-
-            lineCol.scrollTop = editor.scrollTop;
+            if (!editor || !slider || !minimap) return;
 
             const totalH = editor.scrollHeight;
             const visibleH = editor.clientHeight;
             const mapH = minimap.clientHeight;
 
             if (totalH > 0 && mapH > 0) {
-                const sliderH = Math.max(16, (visibleH / totalH) * mapH);
-                const sliderTop = (editor.scrollTop / totalH) * mapH;
+                const sliderH = Math.min(mapH, Math.max(16, (visibleH / totalH) * mapH));
+                const maxScroll = Math.max(0, totalH - visibleH);
+                const ratio = maxScroll > 0 ? Math.max(0, Math.min(1, editor.scrollTop / maxScroll)) : 0;
+                const trackH = Math.max(0, mapH - sliderH);
                 slider.style.height = `${sliderH}px`;
-                slider.style.top = `${sliderTop}px`;
+                slider.style.top = `${ratio * trackH}px`;
             }
+        }
+
+        // スクロール同期（エディタ -> 行番号 & ミニマップスライダー）
+        function syncScroll() {
+            const editor = document.getElementById('stageCodeEditor');
+            const lineCol = document.getElementById('lineNumbersCol');
+            if (!editor || !lineCol) return;
+
+            lineCol.scrollTop = editor.scrollTop;
+            syncMinimapSlider();
+        }
+
+        // カーソル行・列の表示更新
+        function updateCursorPos() {
+            const editor = document.getElementById('stageCodeEditor');
+            const el = document.getElementById('cursorPosText');
+            if (!editor || !el) return;
+            const pos = editor.selectionStart || 0;
+            const text = editor.value.substring(0, pos);
+            const lines = text.split('\n');
+            const row = lines.length;
+            const col = lines[lines.length - 1].length + 1;
+            el.textContent = `Line: ${row}, Col: ${col}`;
         }
 
         // 指定行へスクロールジャンプ & 一時ハイライト
@@ -3205,20 +3458,26 @@ console.log(solveRoute());</code></pre>
             const editor = document.getElementById('stageCodeEditor');
             if (!editor) return;
 
-            // カーソルも該当行の先頭へ移動（反映時に編集中のステージを判定するため）
             const ls = editor.value.split('\n');
-            let off = 0;
-            for (let i = 0; i < Math.min(lineNum - 1, ls.length); i++) off += ls[i].length + 1;
-            editor.setSelectionRange(off, off);
+            const clampedLine = Math.max(1, Math.min(lineNum, ls.length));
 
-            const targetScrollTop = Math.max(0, (lineNum - 1) * LINE_HEIGHT - 60);
-            editor.scrollTo({ top: targetScrollTop, behavior: 'smooth' });
+            // カーソルも該当行の先頭へ移動（反映時に編集中のステージを判定するため）
+            let off = 0;
+            for (let i = 0; i < clampedLine - 1; i++) off += ls[i].length + 1;
+            editor.setSelectionRange(off, off);
+            updateCursorPos();
+
+            const targetScrollTop = Math.max(0, (clampedLine - 1) * LINE_HEIGHT - 60);
+            editor.scrollTop = targetScrollTop;
+            syncScroll();
+            renderMinimap(ls);
 
             document.querySelectorAll('.line-num').forEach(el => el.classList.remove('highlighted'));
-            const targetEl = document.getElementById(`ln-${lineNum}`);
+            const targetEl = document.getElementById(`ln-${clampedLine}`);
             if (targetEl) {
                 targetEl.classList.add('highlighted');
-                setTimeout(() => targetEl.classList.remove('highlighted'), 2200);
+                clearTimeout(lineHighlightTimer);
+                lineHighlightTimer = setTimeout(() => targetEl.classList.remove('highlighted'), 2200);
             }
         }
 
@@ -3226,24 +3485,36 @@ console.log(solveRoute());</code></pre>
         async function jumpToCode(filename, lineOrPattern) {
             togglePlayground(true);
             await fetchProjectFiles();
+            await switchEditorFile(filename, lineOrPattern);
             setTimeout(() => {
-                switchEditorFile(filename, lineOrPattern);
-            }, 120);
+                updateLineNumbersAndMinimap();
+                if (typeof lineOrPattern === 'number') {
+                    scrollToLine(lineOrPattern);
+                } else if (typeof lineOrPattern === 'string') {
+                    const editor = document.getElementById('stageCodeEditor');
+                    if (editor) {
+                        const lines = editor.value.split('\n');
+                        const idx = lines.findIndex(l => l.includes(lineOrPattern));
+                        if (idx >= 0) scrollToLine(idx + 1);
+                    }
+                }
+            }, 140);
         }
 
         // ミニマップクリック & ドラッグによるスクロール移動
         const minimapCol = document.getElementById('minimapCol');
         if (minimapCol) {
             let isMapDragging = false;
-            let grabOffsetY = 0;
 
             const handleMapSeek = (e) => {
                 const rect = minimapCol.getBoundingClientRect();
                 const clickY = e.clientY - rect.top;
-                const ratio = Math.max(0, Math.min(1, clickY / rect.height));
+                const ratio = Math.max(0, Math.min(1, clickY / Math.max(1, rect.height)));
                 const editor = document.getElementById('stageCodeEditor');
                 if (editor) {
-                    editor.scrollTop = ratio * editor.scrollHeight - (editor.clientHeight / 2);
+                    const maxScroll = Math.max(0, editor.scrollHeight - editor.clientHeight);
+                    editor.scrollTop = ratio * maxScroll;
+                    renderMinimap(editor.value.split('\n'));
                     syncScroll();
                 }
             };
@@ -3273,23 +3544,25 @@ console.log(solveRoute());</code></pre>
                 if (openBtn) openBtn.textContent = '教材全画面に戻る';
 
                 const editor = document.getElementById('stageCodeEditor');
-                if (!editor.value.trim()) {
+                if (editor && !editor.value.trim()) {
                     fetchProjectFiles();
                 }
 
                 ensureIframeGameView();
-                setTimeout(updateLineNumbersAndMinimap, 150);
+                setTimeout(() => {
+                    updateLineNumbersAndMinimap();
+                    updateCursorPos();
+                }, 150);
             } else {
                 body.classList.remove('playground-active');
                 if (openBtn) openBtn.textContent = 'ライブエディタを開く';
             }
         }
 
-        function openPlaygroundWithTemplate() {
+        async function openPlaygroundWithTemplate() {
             togglePlayground(true);
-            setTimeout(() => {
-                insertStageTemplate();
-            }, 200);
+            await fetchProjectFiles();
+            await insertStageTemplate();
         }
 
         function ensureIframeGameView() {
@@ -3320,16 +3593,63 @@ console.log(solveRoute());</code></pre>
         function reloadPreview() {
             const iframe = document.getElementById('gamePreviewFrame');
             if (iframe) {
-                iframe.src = iframe.src;
+                revokePreviewBlobUrls();
+                iframe.removeAttribute('srcdoc');
+                iframe.src = 'index.html?v=66&t=' + Date.now();
                 ensureIframeGameView();
                 setStatus('ゲームプレビューを再読み込みしました', '#38bdf8');
             }
         }
 
+        function buildCustomPreviewHtml() {
+            let html = FILES['index.html'] || '';
+            if (!html.trim()) return null;
+
+            revokePreviewBlobUrls();
+
+            const baseHref = new URL('./', window.location.href).href;
+            const baseTag = `<base href="${baseHref}">`;
+            if (/<head[^>]*>/i.test(html)) {
+                html = html.replace(/<head([^>]*)>/i, `<head$1>\n    ${baseTag}`);
+            } else {
+                html = baseTag + '\n' + html;
+            }
+
+            if (FILES['style.css']) {
+                const safeCss = FILES['style.css'].replace(/<\/style/gi, '<\\/style');
+                html = html.replace(
+                    /<link[^>]+href=["']style\.css[^"']*["'][^>]*>/i,
+                    `<style id="custom-injected-style">${safeCss}</style>`
+                );
+            }
+
+            if (FILES['stages.js']) {
+                const stagesBlobUrl = URL.createObjectURL(new Blob([FILES['stages.js']], { type: 'text/javascript; charset=utf-8' }));
+                activePreviewBlobUrls.push(stagesBlobUrl);
+                const stagesTagRe = new RegExp('<' + 'script[^>]+src=["\']stages\\.js[^"\']*["\'][^>]*>\\s*</' + 'script>', 'i');
+                html = html.replace(
+                    stagesTagRe,
+                    '<' + `script src="${stagesBlobUrl}" defer></` + 'script>'
+                );
+            }
+
+            if (FILES['main.js']) {
+                const mainBlobUrl = URL.createObjectURL(new Blob([FILES['main.js']], { type: 'text/javascript; charset=utf-8' }));
+                activePreviewBlobUrls.push(mainBlobUrl);
+                const mainTagRe = new RegExp('<' + 'script[^>]+src=["\']main\\.js[^"\']*["\'][^>]*>\\s*</' + 'script>', 'i');
+                html = html.replace(
+                    mainTagRe,
+                    '<' + `script src="${mainBlobUrl}" defer></` + 'script>'
+                );
+            }
+
+            return html;
+        }
+
         // ========================================================
         // エディタコードの即時反映
         // ========================================================
-        function applyEditorContent() {
+        async function applyEditorContent() {
             const editor = document.getElementById('stageCodeEditor');
             const code = editor.value.trim();
             const iframe = document.getElementById('gamePreviewFrame');
@@ -3348,7 +3668,7 @@ console.log(solveRoute());</code></pre>
                 return;
             }
 
-            FILES[currentFile] = code;
+            FILES[currentFile] = editor.value;
 
             if (currentFile === 'stages.js') {
                 try {
@@ -3362,13 +3682,13 @@ console.log(solveRoute());</code></pre>
                     }
 
                     const win = iframe.contentWindow;
+                    const targetIdx = findEditedStageIndex(extractedStages, editor);
                     if (win && typeof win.applyCustomStages === 'function') {
-                        const targetIdx = findEditedStageIndex(extractedStages, editor);
                         win.applyCustomStages(extractedStages, targetIdx);
                         onApplySuccess(extractedStages[targetIdx].title || 'ステージ更新');
-                    } else {
-                        win.postMessage({ type: 'UPDATE_STAGES', stages: extractedStages, targetIndex: findEditedStageIndex(extractedStages, editor) }, '*');
-                        onApplySuccess('ステージ更新');
+                    } else if (win) {
+                        win.postMessage({ type: 'UPDATE_STAGES', stages: extractedStages, targetIndex: targetIdx }, '*');
+                        onApplySuccess(extractedStages[targetIdx].title || 'ステージ更新');
                     }
                 } catch (err) {
                     setStatus('stages.js 構文エラー: ' + err.message, '#ef4444');
@@ -3383,14 +3703,29 @@ console.log(solveRoute());</code></pre>
                         styleTag.id = 'custom-injected-style';
                         iframeDoc.head.appendChild(styleTag);
                     }
-                    styleTag.textContent = code;
+                    styleTag.textContent = editor.value;
                     onApplySuccess('style.css の変更を適用しました');
                 } catch (err) {
                     setStatus('CSS適用エラー: ' + err.message, '#ef4444');
                 }
             } else {
-                setStatus(`${currentFile} を保存しました。プレビューを更新します...`, '#38bdf8');
-                reloadPreview();
+                try {
+                    await fetchProjectFiles();
+                    FILES[currentFile] = editor.value;
+                    const customHtml = buildCustomPreviewHtml();
+                    if (customHtml && iframe) {
+                        iframe.addEventListener('load', () => {
+                            ensureIframeGameView();
+                        }, { once: true });
+                        iframe.srcdoc = customHtml;
+                        onApplySuccess(`${currentFile} の変更をプレビューに反映しました`);
+                    } else {
+                        reloadPreview();
+                        onApplySuccess(`${currentFile} を再読み込みしました`);
+                    }
+                } catch (err) {
+                    setStatus(`${currentFile} 反映エラー: ` + err.message, '#ef4444');
+                }
             }
         }
 
@@ -3410,11 +3745,12 @@ console.log(solveRoute());</code></pre>
             setStatus(`反映完了: ${title}`, '#22c55e');
 
             const btn = document.getElementById('runStageBtn');
-            const originalText = btn.textContent;
+            if (!btn) return;
+            clearTimeout(applyBtnResetTimer);
             btn.textContent = '反映完了';
             btn.style.background = '#22c55e';
-            setTimeout(() => {
-                btn.textContent = originalText;
+            applyBtnResetTimer = setTimeout(() => {
+                btn.textContent = '変更をゲームに反映';
                 btn.style.background = '';
             }, 1200);
         }
@@ -3422,7 +3758,7 @@ console.log(solveRoute());</code></pre>
         function setStatus(msg, color) {
             const el = document.getElementById('editorStatusText');
             if (el) {
-                el.innerHTML = msg;
+                el.textContent = msg;
                 el.style.color = color || '#94a3b8';
             }
         }
@@ -3430,11 +3766,13 @@ console.log(solveRoute());</code></pre>
         // ========================================================
         // 安全な雛形コード挿入（カンマ自動補完 ＆ 自動ID採番）
         // ========================================================
-        function insertStageTemplate() {
+        async function insertStageTemplate() {
+            await fetchProjectFiles();
             if (currentFile !== 'stages.js') {
-                switchEditorFile('stages.js');
+                await switchEditorFile('stages.js');
             }
             const editor = document.getElementById('stageCodeEditor');
+            if (!editor) return;
             let val = editor.value;
 
             // 1. 新規作成ステージは番号を 99 に設定（既に99が存在する場合は連番）
@@ -3448,7 +3786,7 @@ console.log(solveRoute());</code></pre>
             }
             const newId = hasId99 ? Math.max(99, maxId + 1) : 99;
 
-            // 2. テンプレートコードの生成
+            // 2. テンプレートコードの生成（クリア検証済みの最小解5個）
             const templateBody = `    // ------------------------------------------\n` +
 `    // ステージ ${newId} (新規作成ステージ)\n` +
 `    // ------------------------------------------\n` +
@@ -3457,6 +3795,7 @@ console.log(solveRoute());</code></pre>
 `        title: 'ステージ ${newId}',\n` +
 `        subtitle: '自作オリジナルステージ',\n` +
 `        maxBlocks: 5,\n` +
+`        targetBlocks: 5,\n` +
 `        startRow: 3,\n` +
 `        goalRow: 1,\n` +
 `        hasCeiling: false,\n` +
@@ -3469,14 +3808,17 @@ console.log(solveRoute());</code></pre>
 `            { col: 3, row: 1, type: 'step', dir: 'left', steps: 1 }\n` +
 `        ],\n` +
 `        solution: [\n` +
+`            { col: 0, row: 3 },\n` +
 `            { col: 1, row: 3 },\n` +
-`            { col: 2, row: 2 },\n` +
+`            { col: 1, row: 2 },\n` +
+`            { col: 2, row: 1 },\n` +
 `            { col: 3, row: 1 }\n` +
 `        ],\n` +
 `        legends: [\n` +
 `            { icon: '／', type: 'forbidden', text: '赤の斜線：配置不可' },\n` +
-`            { icon: '➔', type: 'dash', text: '水色：置いたブロックが矢印方向に移動' },\n` +
-`            { icon: '▢', type: 'purple', text: '紫枠：必ずブロックを設置' }\n` +
+`            { icon: '→', type: 'dash', text: '青矢印：矢印方向に端まで移動' },\n` +
+`            { icon: '→', type: 'step', text: '緑矢印：矢印方向に1マス移動' },\n` +
+`            { icon: '', type: 'purple', text: '紫枠：必ずブロックを設置' }\n` +
 `        ]\n` +
 `    }`;
 
@@ -3490,23 +3832,19 @@ console.log(solveRoute());</code></pre>
                 const trimmedPrefix = prefix.trimEnd();
                 const lastChar = trimmedPrefix.slice(-1);
 
-                // 末尾の要素の後ろにカンマがなければカンマを自動補完！
-                let separator = '\n';
-                if (lastChar !== ',') {
-                    separator = ',\n\n';
-                } else {
-                    separator = '\n\n';
-                }
-
+                // 末尾の要素の後ろにカンマがなければカンマを自動補完
+                const separator = (lastChar !== ',') ? ',\n\n' : '\n\n';
                 editor.value = trimmedPrefix + separator + templateBody + '\n' + suffix;
             } else {
                 editor.value += '\n' + templateBody;
             }
 
+            FILES['stages.js'] = editor.value;
+
             // 行番号・診断・ミニマップの即時更新
             updateLineNumbersAndMinimap();
 
-            // 挿入した新規ステージの行へスムーズにスクロール
+            // 挿入した新規ステージの行へスクロール
             const newLines = editor.value.split('\n');
             let insertLineNum = 1;
             for (let idx = 0; idx < newLines.length; idx++) {
@@ -3516,8 +3854,9 @@ console.log(solveRoute());</code></pre>
                 }
             }
             scrollToLine(insertLineNum);
+            setTimeout(() => scrollToLine(insertLineNum), 120);
 
-            setStatus(`ステージ ${newId} の雛形コードを挿入しました（エラーなし）。「変更をゲームに反映」を押してください！`, '#22c55e');
+            setStatus(`ステージ ${newId} の雛形コードを挿入しました（エラーなし）。「変更をゲームに反映」を押してください。`, '#22c55e');
         }
 
         // ========================================================
@@ -3586,7 +3925,16 @@ console.log(solveRoute());</code></pre>
 
             const editor = document.getElementById('stageCodeEditor');
             if (editor) {
-                editor.addEventListener('scroll', syncScroll);
+                let scrollRafId = null;
+                editor.addEventListener('scroll', () => {
+                    syncScroll();
+                    if (!scrollRafId) {
+                        scrollRafId = requestAnimationFrame(() => {
+                            scrollRafId = null;
+                            renderMinimap(editor.value.split('\n'));
+                        });
+                    }
+                });
 
                 let inputDebounceTimer = null;
                 editor.addEventListener('input', () => {
@@ -3616,26 +3964,38 @@ console.log(solveRoute());</code></pre>
                         editor.value = editor.value.substring(0, start) + '  ' + editor.value.substring(end);
                         editor.selectionStart = editor.selectionEnd = start + 2;
                         updateLineNumbersAndMinimap();
+                        updateCursorPos();
                     }
                 });
-
-                // カーソル行・列の表示更新
-                const updateCursorPos = () => {
-                    const text = editor.value.substring(0, editor.selectionStart);
-                    const lines = text.split('\n');
-                    const row = lines.length;
-                    const col = lines[lines.length - 1].length + 1;
-                    const el = document.getElementById('cursorPosText');
-                    if (el) el.textContent = `Line: ${row}, Col: ${col}`;
-                };
 
                 editor.addEventListener('keyup', updateCursorPos);
                 editor.addEventListener('click', updateCursorPos);
             }
 
+            // 辞書タブの目次アンカーをスムーズスクロール
+            document.querySelectorAll('.dict-toc a[href^="#"]').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    const targetId = link.getAttribute('href').slice(1);
+                    const targetEl = document.getElementById(targetId);
+                    if (targetEl) {
+                        e.preventDefault();
+                        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        try {
+                            history.replaceState(null, '', '#' + targetId);
+                        } catch (err) {}
+                    }
+                });
+            });
+
             const hash = window.location.hash.replace('#', '');
-            if (hash && ['beginner', 'dictionary', 'architecture', 'code-walkthrough', 'engine', 'stages', 'tips'].includes(hash)) {
-                switchTab(hash);
+            if (hash && ['beginner', 'dictionary', 'architecture', 'engine', 'stages', 'tips'].includes(hash)) {
+                switchTab(hash, true);
+            } else if (hash && hash.startsWith('dict-')) {
+                switchTab('dictionary', true);
+                const targetEl = document.getElementById(hash);
+                if (targetEl) {
+                    setTimeout(() => targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+                }
             }
         });
 
@@ -3664,21 +4024,43 @@ console.log(solveRoute());</code></pre>
         }
         document.addEventListener('DOMContentLoaded', renderMiniGrids);
 
-        // コードコピー機能
+        // コードコピー機能（フォールバック付き）
         function copyCode(btn) {
             const pre = btn.closest('.code-container').querySelector('pre code');
             if (!pre) return;
-            navigator.clipboard.writeText(pre.innerText).then(() => {
-                const origText = btn.textContent;
+            const text = pre.innerText;
+
+            const markCopied = () => {
+                if (btn._copyTimer) clearTimeout(btn._copyTimer);
                 btn.textContent = 'COPIED';
                 btn.style.background = '#22c55e';
                 btn.style.color = '#fff';
-                setTimeout(() => {
-                    btn.textContent = origText;
+                btn._copyTimer = setTimeout(() => {
+                    btn.textContent = 'COPY';
                     btn.style.background = '';
                     btn.style.color = '';
                 }, 1200);
-            });
+            };
+
+            const fallbackCopy = () => {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    markCopied();
+                } catch (e) {}
+                document.body.removeChild(ta);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(markCopied).catch(fallbackCopy);
+            } else {
+                fallbackCopy();
+            }
         }
     </script>
 </body>

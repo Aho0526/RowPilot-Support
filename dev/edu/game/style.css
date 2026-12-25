@@ -520,6 +520,8 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-bottom: 20px;
     border-bottom: 3px dashed rgba(255, 255, 255, 0.3);
     padding-bottom: 14px;
@@ -536,6 +538,7 @@ body {
     cursor: pointer;
     box-shadow: 3px 3px 0 #000;
     transition: transform 0.08s, box-shadow 0.08s;
+    white-space: nowrap;
 }
 
 .nav-back-btn:hover {

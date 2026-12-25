@@ -63,14 +63,26 @@
         'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hgroup', 'search', 'address', 'ul', 'ol', 'li', 'dl', 'dt', 'dd',
         'a', 'button', 'input', 'select', 'option', 'optgroup', 'textarea', 'label', 'form', 'fieldset', 'legend',
         'datalist', 'output', 'progress', 'meter',
-        'canvas', 'img', 'Picture', 'picture', 'source', 'audio', 'video', 'track', 'iframe', 'embed', 'object', 'param',
+        'canvas', 'img', 'picture', 'source', 'audio', 'video', 'track', 'iframe', 'embed', 'object', 'param',
         'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption', 'colgroup', 'col',
         'br', 'hr', 'pre', 'code', 'kbd', 'samp', 'var', 'blockquote', 'q', 'cite', 'abbr', 'dfn', 'time', 'data',
         'strong', 'em', 'b', 'i', 'u', 's', 'small', 'sub', 'sup', 'mark', 'ins', 'del', 'ruby', 'rt', 'rp', 'bdi', 'bdo',
         'figure', 'figcaption', 'details', 'summary', 'dialog', 'template', 'slot', 'wbr', 'area', 'map',
         // SVG関連
         'svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'tspan',
-        'defs', 'use', 'symbol', 'clippath', 'mask', 'pattern', 'lineargradient', 'radialgradient', 'stop', 'filter', 'feBlend', 'feColorMatrix', 'feGaussianBlur', 'feMerge', 'feMergeNode', 'feOffset'
+        'defs', 'use', 'symbol', 'clippath', 'clipPath', 'mask', 'pattern', 'lineargradient', 'linearGradient',
+        'radialgradient', 'radialGradient', 'stop', 'filter', 'feblend', 'feBlend', 'fecolormatrix', 'feColorMatrix',
+        'fegaussianblur', 'feGaussianBlur', 'femerge', 'feMerge', 'femergenode', 'feMergeNode', 'feoffset', 'feOffset'
+    ]);
+
+    const COMMON_HTML_TAGS = new Set([
+        'html', 'head', 'body', 'title', 'meta', 'link', 'style', 'script',
+        'header', 'footer', 'main', 'nav', 'section', 'article', 'aside', 'div', 'span', 'p',
+        'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li',
+        'a', 'button', 'input', 'select', 'option', 'textarea', 'label', 'form',
+        'canvas', 'img', 'audio', 'video', 'iframe',
+        'table', 'thead', 'tbody', 'tr', 'th', 'td',
+        'br', 'hr', 'pre', 'code', 'strong', 'em', 'svg', 'path', 'g'
     ]);
 
     // よくあるHTML属性のスペルミスマップ
@@ -85,7 +97,7 @@
         'tabindx': 'tabindex', 'tabinex': 'tabindex',
         'onclik': 'onclick', 'onlcick': 'onclick',
         'placholder': 'placeholder', 'placehoder': 'placeholder',
-        ' disabeld': 'disabled', 'diabled': 'disabled',
+        'disabeld': 'disabled', 'diabled': 'disabled',
         'chcked': 'checked', 'checekd': 'checked'
     };
 
@@ -203,7 +215,7 @@
         'valid', 'invalid', 'in-range', 'out-of-range', 'required', 'optional', 'read-only', 'read-write',
         'first-child', 'last-child', 'only-child', 'first-of-type', 'last-of-type', 'only-of-type',
         'nth-child', 'nth-last-child', 'nth-of-type', 'nth-last-of-type',
-        'empty', 'root', ' scope', 'scope', 'not', 'is', 'where', 'has', 'lang', 'dir', 'fullscreen', 'modal',
+        'empty', 'root', 'scope', 'not', 'is', 'where', 'has', 'lang', 'dir', 'fullscreen', 'modal',
         'before', 'after', 'first-letter', 'first-line', 'selection', 'placeholder', 'marker', 'backdrop',
         'webkit-scrollbar', 'webkit-scrollbar-thumb', 'webkit-scrollbar-track', 'webkit-scrollbar-corner'
     ]);
@@ -228,17 +240,108 @@
         'tomato', 'turquoise', 'violet', 'wheat', 'whitesmoke', 'yellowgreen', 'transparent', 'currentcolor'
     ]);
 
-    function findClosestInCollection(input, collection, maxDist) {
+    function damerauLevenshtein(a, b) {
+        const lenA = a.length;
+        const lenB = b.length;
+        if (lenA === 0) return lenB;
+        if (lenB === 0) return lenA;
+        const dp = Array.from({ length: lenB + 1 }, () => new Int32Array(lenA + 1));
+        for (let i = 0; i <= lenB; i++) dp[i][0] = i;
+        for (let j = 0; j <= lenA; j++) dp[0][j] = j;
+
+        for (let i = 1; i <= lenB; i++) {
+            for (let j = 1; j <= lenA; j++) {
+                const cost = b.charAt(i - 1) === a.charAt(j - 1) ? 0 : 1;
+                let val = Math.min(
+                    dp[i - 1][j] + 1,
+                    dp[i][j - 1] + 1,
+                    dp[i - 1][j - 1] + cost
+                );
+                if (i > 1 && j > 1 &&
+                    b.charAt(i - 1) === a.charAt(j - 2) &&
+                    b.charAt(i - 2) === a.charAt(j - 1)) {
+                    val = Math.min(val, dp[i - 2][j - 2] + 1);
+                }
+                dp[i][j] = val;
+            }
+        }
+        return dp[lenB][lenA];
+    }
+
+    function commonSubsequenceLen(a, b) {
+        const m = a.length;
+        const n = b.length;
+        if (m === 0 || n === 0) return 0;
+        const dp = new Int32Array(n + 1);
+        for (let i = 1; i <= m; i++) {
+            let prev = 0;
+            for (let j = 1; j <= n; j++) {
+                const temp = dp[j];
+                if (a[i - 1] === b[j - 1]) {
+                    dp[j] = prev + 1;
+                } else if (dp[j - 1] > dp[j]) {
+                    dp[j] = dp[j - 1];
+                }
+                prev = temp;
+            }
+        }
+        return dp[n];
+    }
+
+    function findClosestInCollection(input, collection, maxDist, preferredSet) {
+        if (!input || !collection) return null;
         const low = input.toLowerCase();
+        const inLen = low.length;
+        const allowedMax = maxDist !== undefined ? maxDist : 2;
+
         let bestMatch = null;
-        let minDistance = (maxDist !== undefined ? maxDist : 2) + 1;
+        let bestScore = Infinity;
+
         for (const item of collection) {
-            const itemLow = item.toLowerCase();
-            if (itemLow.startsWith(low) && Math.abs(itemLow.length - low.length) <= 3) return item;
-            if (low.startsWith(itemLow) && Math.abs(itemLow.length - low.length) <= 3) return item;
-            const dist = levenshtein(low, itemLow);
-            if (dist < minDistance) {
-                minDistance = dist;
+            if (!item || typeof item !== 'string') continue;
+            const itemLow = item.toLowerCase().trim();
+            if (!itemLow) continue;
+            const candLen = itemLow.length;
+
+            if (candLen === 1) {
+                if (inLen > 2) continue;
+                if (low[0] !== itemLow[0] && low[inLen - 1] !== itemLow[0]) continue;
+            }
+            if (candLen === 2) {
+                if (inLen >= 4) continue;
+                if (inLen === 3 && commonSubsequenceLen(low, itemLow) < 2) continue;
+            }
+            if (inLen === 1 && candLen > 3) continue;
+            if (Math.abs(inLen - candLen) > allowedMax + 1) continue;
+
+            const dist = damerauLevenshtein(low, itemLow);
+            const isLongPrefix = inLen >= 4 && candLen >= 5 &&
+                (itemLow.startsWith(low) || low.startsWith(itemLow)) &&
+                Math.abs(candLen - inLen) <= 3;
+
+            const maxAllowedForPair = Math.min(
+                allowedMax,
+                Math.max(1, Math.floor((inLen + candLen) / 3))
+            );
+            if (dist > maxAllowedForPair && !isLongPrefix) continue;
+
+            const lcs = commonSubsequenceLen(low, itemLow);
+            if (lcs === 0) continue;
+
+            let score = dist * 100;
+            score += Math.abs(inLen - candLen) * 12;
+            score -= lcs * 8;
+            if (low[0] === itemLow[0]) score -= 6;
+            if (low[inLen - 1] === itemLow[candLen - 1]) score -= 5;
+            if (preferredSet && (preferredSet.has(itemLow) || preferredSet.has(item))) {
+                score -= 18;
+            }
+            if (isLongPrefix) {
+                score = Math.min(score, 85 + Math.abs(candLen - inLen) * 10);
+            }
+
+            if (score < bestScore) {
+                bestScore = score;
                 bestMatch = item;
             }
         }
@@ -2278,8 +2381,42 @@
                 const tagName = rawTagName.toLowerCase();
 
                 // HTMLタグ名のスペルミス検証（カスタム要素のハイフン入りは除外）
+                let resolvedStackTag = tagName;
                 if (!tagName.includes('-') && !KNOWN_HTML_TAGS.has(tagName) && !KNOWN_HTML_TAGS.has(rawTagName)) {
-                    const closestTag = findClosestInCollection(tagName, KNOWN_HTML_TAGS, 2);
+                    let closestTag = null;
+                    if (isClosing && tagStack.length > 0) {
+                        const topCand = tagStack[tagStack.length - 1].tag;
+                        if (damerauLevenshtein(tagName, topCand) <= 3) closestTag = topCand;
+                    } else if (!isClosing) {
+                        const restText = ([line.substring(pos)].concat(lines.slice(i + 1))).join('\n')
+                            .replace(/<!--[\s\S]*?-->/g, ' ')
+                            .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '<script></script>')
+                            .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, '<style></style>');
+                        const localOpenCounts = new Map();
+                        const unmatchedCloseCandidates = new Set();
+                        const tRe = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)\b[\s\S]*?>/g;
+                        let tm;
+                        while ((tm = tRe.exec(restText)) !== null) {
+                            const fullTok = tm[0];
+                            const isCl = tm[1] === '/';
+                            const isSelfCl = /\/\s*>$/.test(fullTok);
+                            const tName = tm[2].toLowerCase();
+                            if (VOID_HTML_TAGS.has(tName) || isSelfCl) continue;
+                            if (!isCl) {
+                                localOpenCounts.set(tName, (localOpenCounts.get(tName) || 0) + 1);
+                            } else {
+                                const cur = localOpenCounts.get(tName) || 0;
+                                if (cur > 0) localOpenCounts.set(tName, cur - 1);
+                                else if (KNOWN_HTML_TAGS.has(tName)) unmatchedCloseCandidates.add(tName);
+                            }
+                        }
+                        if (unmatchedCloseCandidates.size > 0) {
+                            closestTag = findClosestInCollection(tagName, unmatchedCloseCandidates, 2, COMMON_HTML_TAGS);
+                        }
+                    }
+                    if (!closestTag) {
+                        closestTag = findClosestInCollection(tagName, KNOWN_HTML_TAGS, 2, COMMON_HTML_TAGS);
+                    }
                     issues.push(createIssue(
                         i + 1,
                         ltIdx + 2,
@@ -2290,6 +2427,11 @@
                         'error',
                         rawLine
                     ));
+                    if (closestTag) {
+                        resolvedStackTag = closestTag.toLowerCase();
+                    } else {
+                        continue;
+                    }
                 }
 
                 // 開始タグの属性チェック（スペルミス・クォート忘れ等）
@@ -2328,11 +2470,11 @@
                     }
                 }
 
-                if (VOID_HTML_TAGS.has(tagName) || isSelfClosing) continue;
+                if (VOID_HTML_TAGS.has(resolvedStackTag) || isSelfClosing) continue;
 
                 if (!isClosing) {
-                    tagStack.push({ tag: tagName, line: i + 1, col: ltIdx + 1, lineText: rawLine });
-                    if (tagName === 'script') {
+                    tagStack.push({ tag: resolvedStackTag, line: i + 1, col: ltIdx + 1, lineText: rawLine });
+                    if (resolvedStackTag === 'script') {
                         const restOfLine = line.substring(pos);
                         const sameLineClose = restOfLine.match(/<\/script\s*>/i);
                         if (sameLineClose) {
@@ -2365,7 +2507,7 @@
                             }
                             break;
                         }
-                    } else if (tagName === 'style') {
+                    } else if (resolvedStackTag === 'style') {
                         const restOfLine = line.substring(pos);
                         const sameLineClose = restOfLine.match(/<\/style\s*>/i);
                         if (sameLineClose) {
@@ -2400,13 +2542,13 @@
                         ));
                     } else {
                         const top = tagStack[tagStack.length - 1];
-                        if (top.tag === tagName) {
+                        if (top.tag === resolvedStackTag) {
                             tagStack.pop();
                         } else {
                             // スタック内に一致する開始タグがあるか探す（途中のタグの閉じ忘れ）
                             let matchIdx = -1;
                             for (let s = tagStack.length - 1; s >= 0; s--) {
-                                if (tagStack[s].tag === tagName) {
+                                if (tagStack[s].tag === resolvedStackTag) {
                                     matchIdx = s;
                                     break;
                                 }

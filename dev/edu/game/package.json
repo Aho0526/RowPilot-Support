@@ -1,0 +1,20 @@
+{
+  "name": "hako-game-studio",
+  "version": "1.0.0",
+  "description": "Hako Game & Interactive Web Code Editor for Programming Education",
+  "main": "index.html",
+  "scripts": {
+    "start": "python3 -m http.server 8088",
+    "test": "node editor/linter.js && node tests/test_linter.js"
+  },
+  "keywords": [
+    "game",
+    "hako-game",
+    "puzzle",
+    "canvas",
+    "education",
+    "editor"
+  ],
+  "author": "Kaito Nakahira",
+  "license": "MIT"
+}
